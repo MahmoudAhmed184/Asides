@@ -68,8 +68,10 @@ export interface BetaSeedSummary {
   questions: number;
   threads: number;
   threadItems: number;
+  pinnedAnswers: number;
   follows: number;
   likes: number;
+  notifications: number;
   reports: number;
   blocks: number;
 }

@@ -45,6 +45,17 @@ describe("seedDemoAccount", () => {
     expect(database.calls.some(isTargetUserInsert)).toBe(true);
     expect(database.calls.some(isTargetProfileInsert)).toBe(true);
     expect(database.calls.some((call) => call.sql === "commit")).toBe(true);
+
+    const questionInserts = database.calls.filter((call) =>
+      call.sql.startsWith("insert into questions"),
+    );
+    expect(questionInserts.length).toBeGreaterThan(0);
+
+    for (const insertCall of questionInserts) {
+      expect(insertCall.sql).not.toMatch(/\bsource\b/);
+      expect(insertCall.sql).not.toMatch(/\bgeneration_batch_id\b/);
+      expect(insertCall.sql).not.toContain("public_profile");
+    }
   });
 
   it("keeps the explicit failure when target bootstrapping is disabled", async () => {

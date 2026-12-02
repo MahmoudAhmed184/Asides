@@ -720,7 +720,6 @@ async function insertQuestion({ client, now, question, secret }) {
         asker_user_id,
         asker_profile_id,
         identity_mode,
-        source,
         status,
         thread_id,
         original_text,
@@ -733,7 +732,7 @@ async function insertQuestion({ client, now, question, secret }) {
         updated_at
       )
       values (
-        $1, $2, $3, $4, $5, $6, $7, 'public_profile', $8, $9,
+        $1, $2, $3, $4, $5, $6, $7, $8, $9,
         $10, $11, $12, $13, $14, $15, $16, $16
       )
     `,
@@ -1478,7 +1477,7 @@ async function main() {
   }
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
   main().catch((error) => {
     console.error(error instanceof Error ? error.message : error);
     process.exitCode = 1;

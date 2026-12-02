@@ -9,6 +9,16 @@ import pg from "pg";
 const { Pool } = pg;
 const repositoryRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const migrationDirectory = resolve(repositoryRoot, "drizzle");
+
+if (
+  process.env.NODE_ENV === "production" ||
+  process.env.VERCEL_ENV === "production"
+) {
+  throw new Error(
+    "Refusing to run destructive migration rehearsal in production.",
+  );
+}
+
 const databaseUrl = process.env.DIRECT_DATABASE_URL ?? process.env.DATABASE_URL;
 
 if (databaseUrl === undefined || databaseUrl.trim().length === 0) {
@@ -30,49 +40,56 @@ if (migrationFiles.length < 20) {
 }
 
 const pool = new Pool({ connectionString: databaseUrl });
-const client = await pool.connect();
 
 try {
-  await resetSchema(client);
+  const client = await pool.connect();
 
-  for (const migrationFile of migrationFiles.slice(0, 18)) {
-    await applyMigration(client, migrationFile);
+  try {
+    await resetSchema(client);
+
+    for (const migrationFile of migrationFiles.slice(0, 18)) {
+      await applyMigration(client, migrationFile);
+    }
+
+    await seedPrePr2Question(client);
+    await applyMigrationsInOneTransaction(client, migrationFiles.slice(18));
+
+    const latest = await client.query(
+      `
+        select original_text
+        from questions
+        where id = 'migration_rehearsal_question'
+      `,
+    );
+    const removedColumns = await client.query(
+      `
+        select column_name
+        from information_schema.columns
+        where table_schema = 'public'
+          and table_name = 'questions'
+          and column_name in ('source', 'generation_batch_id')
+      `,
+    );
+
+    if (latest.rows[0]?.original_text !== "A preserved question?") {
+      throw new Error("The existing question changed after the latest migration.");
+    }
+
+    if (removedColumns.rowCount !== 0) {
+      throw new Error("Question provenance columns still exist after the latest migration.");
+    }
+
+    console.log("0017 -> latest migration rehearsal preserved questions and removed provenance.");
+  } finally {
+    // Leave the disposable database ready for the normal Drizzle migration and
+    // subsequent integration/E2E jobs.
+    try {
+      await resetSchema(client);
+    } finally {
+      client.release();
+    }
   }
-
-  await seedPrePr2Question(client);
-  await applyMigrationsInOneTransaction(client, migrationFiles.slice(18));
-
-  const latest = await client.query(
-    `
-      select original_text
-      from questions
-      where id = 'migration_rehearsal_question'
-    `,
-  );
-  const removedColumns = await client.query(
-    `
-      select column_name
-      from information_schema.columns
-      where table_schema = 'public'
-        and table_name = 'questions'
-        and column_name in ('source', 'generation_batch_id')
-    `,
-  );
-
-  if (latest.rows[0]?.original_text !== "A preserved question?") {
-    throw new Error("The existing question changed after the latest migration.");
-  }
-
-  if (removedColumns.rowCount !== 0) {
-    throw new Error("Question provenance columns still exist after the latest migration.");
-  }
-
-  console.log("0017 -> latest migration rehearsal preserved questions and removed provenance.");
 } finally {
-  // Leave the disposable database ready for the normal Drizzle migration and
-  // subsequent integration/E2E jobs.
-  await resetSchema(client);
-  client.release();
   await pool.end();
 }
 
