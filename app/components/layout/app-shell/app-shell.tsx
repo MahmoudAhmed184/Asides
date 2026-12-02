@@ -1,5 +1,5 @@
 import { Bell, House, Inbox, Settings, UserRound } from "lucide-react";
-import { useEffect, useMemo, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, type ReactNode } from "react";
 import { useFetcher, useLocation, useNavigation } from "react-router";
 
 import type {
@@ -52,12 +52,9 @@ export function AppShellDataProvider({
 export function AppShell({ children }: AppShellProps) {
   const location = useLocation();
   const navigation = useNavigation();
-  const navigationLocation = navigation.location as
-    | { pathname: string }
-    | undefined;
   const isRouteLoading =
     navigation.state === "loading" &&
-    navigationLocation?.pathname !== location.pathname;
+    navigation.location.pathname !== location.pathname;
 
   return (
     <div className="min-h-screen bg-background text-foreground">
@@ -83,12 +80,9 @@ export function AppNavigation() {
     return null;
   }
 
-  const navigationLocation = navigation.location as
-    | { pathname: string }
-    | undefined;
   const isRouteLoading =
     navigation.state === "loading" &&
-    navigationLocation?.pathname !== location.pathname;
+    navigation.location.pathname !== location.pathname;
   const appNavigation = getAppNavigation({
     hasUnreadNotifications: shell.unreadNotificationCount > 0,
     profileHref: shell.profileHref,
@@ -97,9 +91,9 @@ export function AppNavigation() {
     pathname: location.pathname,
     profileHref: shell.profileHref,
   });
-  const pendingValue = navigationLocation
+  const pendingValue = navigation.location
     ? getActiveNavigationValue({
-        pathname: navigationLocation.pathname,
+        pathname: navigation.location.pathname,
         profileHref: shell.profileHref,
       })
     : undefined;
@@ -131,21 +125,32 @@ function useRefreshUnreadNotificationCount({
   load: (href: string) => Promise<void>;
   state: "idle" | "loading" | "submitting";
 }) {
+  const loadRef = useRef(load);
+  const stateRef = useRef(state);
+
+  useEffect(() => {
+    loadRef.current = load;
+    stateRef.current = state;
+  }, [load, state]);
+
   useEffect(() => {
     if (!enabled) {
       return;
     }
 
     const interval = window.setInterval(() => {
-      if (document.visibilityState === "visible" && state === "idle") {
-        void load(UNREAD_NOTIFICATION_COUNT_ENDPOINT);
+      if (
+        document.visibilityState === "visible" &&
+        stateRef.current === "idle"
+      ) {
+        void loadRef.current(UNREAD_NOTIFICATION_COUNT_ENDPOINT);
       }
     }, UNREAD_NOTIFICATION_COUNT_REFRESH_INTERVAL_MILLISECONDS);
 
     return () => {
       window.clearInterval(interval);
     };
-  }, [enabled, load, state]);
+  }, [enabled]);
 }
 
 function mergeUnreadNotificationCount(

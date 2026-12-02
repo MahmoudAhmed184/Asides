@@ -13,6 +13,7 @@ export function HiddenQuestionPlaceholder({
       aria-label="Question hidden by the profile owner"
       className={cn("min-w-0", className)}
       data-slot="hidden-question-placeholder"
+      role="img"
     >
       <div
         aria-hidden="true"

@@ -23,7 +23,7 @@ export function IdentitySwitch({
   const [isAnonymous, setIsAnonymous] = useState(
     defaultIdentity === "anonymous",
   );
-  const labelId = useId();
+  const switchId = useId();
   const descriptionId = useId();
   const errorId = useId();
 
@@ -37,17 +37,17 @@ export function IdentitySwitch({
           aria-describedby={
             error === undefined ? descriptionId : `${descriptionId} ${errorId}`
           }
-          aria-labelledby={labelId}
           checked={isAnonymous}
           data-identity={isAnonymous ? "anonymous" : "attributed"}
+          id={switchId}
           onCheckedChange={setIsAnonymous}
         />
-        <span
-          className="text-xs font-semibold leading-5 text-foreground"
-          id={labelId}
+        <label
+          className="cursor-pointer text-xs font-semibold leading-5 text-foreground"
+          htmlFor={switchId}
         >
           {isAnonymous ? "Anonymous" : "Your profile"}
-        </span>
+        </label>
         <span className="sr-only" id={descriptionId}>
           {isAnonymous
             ? "Hidden from the recipient and public viewers."
@@ -78,9 +78,12 @@ export function IdentitySwitch({
     >
       <div className="flex items-center justify-between gap-4 rounded-xl border bg-card px-4 py-3">
         <span className="flex min-w-0 flex-col gap-0.5">
-          <span className="text-sm font-medium text-foreground" id={labelId}>
+          <label
+            className="cursor-pointer text-sm font-medium text-foreground"
+            htmlFor={switchId}
+          >
             {isAnonymous ? "Anonymous" : "Your profile"}
-          </span>
+          </label>
           <span
             className="text-sm leading-5 text-muted-foreground"
             id={descriptionId}
@@ -94,9 +97,9 @@ export function IdentitySwitch({
           aria-describedby={
             error === undefined ? descriptionId : `${descriptionId} ${errorId}`
           }
-          aria-labelledby={labelId}
           checked={isAnonymous}
           data-identity={isAnonymous ? "anonymous" : "attributed"}
+          id={switchId}
           onCheckedChange={setIsAnonymous}
         />
       </div>

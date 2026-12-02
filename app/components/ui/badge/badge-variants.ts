@@ -11,8 +11,8 @@ export const badgeVariants = cva(
         outline: "border-border bg-background text-foreground",
         destructive:
           "border-transparent bg-destructive text-destructive-foreground",
-        success: "border-transparent bg-success text-primary-foreground",
-        warning: "border-transparent bg-warning text-foreground",
+        success: "border-transparent bg-success text-success-foreground",
+        warning: "border-transparent bg-warning text-warning-foreground",
       },
     },
     defaultVariants: {

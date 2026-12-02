@@ -67,7 +67,7 @@ export function FloatingPillNav({
     <nav
       aria-label={ariaLabel}
       className={cn(
-        "fixed inset-x-4 bottom-[calc(1.25rem+env(safe-area-inset-bottom))] z-40 mx-auto flex max-w-[35rem] items-center justify-between gap-1 rounded-full border border-primary/15 bg-card/90 p-1.5 shadow-[var(--shadow-navbar)] backdrop-blur-md sm:bottom-7 sm:max-w-[46rem]",
+        "fixed inset-x-4 bottom-[calc(1.25rem+env(safe-area-inset-bottom))] z-40 mx-auto flex max-w-[35rem] items-center justify-between gap-1 rounded-full border border-primary/15 bg-card/90 p-1.5 shadow-navbar backdrop-blur-md sm:bottom-7 sm:max-w-[46rem]",
         className,
       )}
       data-active-value={activeValue}
@@ -95,7 +95,7 @@ export function FloatingPillNav({
             aria-current={isActive ? "page" : undefined}
             aria-label={item.label}
             className={cn(
-              "relative z-10 inline-flex h-11 min-w-11 flex-1 items-center justify-center gap-2 rounded-full px-1 text-xs font-bold leading-none text-muted-foreground outline-none transition-[background-color,color,transform] duration-200 ease-out hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/35 active:translate-y-px motion-reduce:transition-none motion-reduce:active:translate-y-0 sm:h-10 sm:px-3 sm:text-[0.84rem]",
+              "relative z-10 inline-flex h-11 min-w-11 flex-1 items-center justify-center gap-2 rounded-full px-1 text-xs font-bold leading-none text-muted-foreground outline-hidden transition-[background-color,color,transform] duration-200 ease-out hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/35 active:translate-y-px motion-reduce:transition-none motion-reduce:active:translate-y-0 sm:h-10 sm:px-3 sm:text-[0.84rem]",
               isCapsuleTarget &&
                 "text-primary-foreground hover:text-primary-foreground",
               isCapsuleTarget && capsuleStyle === undefined && "bg-primary",

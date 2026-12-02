@@ -35,13 +35,13 @@ export function PublicShell({
               className="flex items-center gap-3 sm:gap-5"
             >
               <Link
-                className="hidden text-sm font-medium text-muted-foreground transition-colors hover:text-foreground sm:inline-flex"
+                className="hidden min-h-6 items-center py-1.5 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground sm:inline-flex"
                 to="/terms"
               >
                 Terms
               </Link>
               <Link
-                className="hidden text-sm font-medium text-muted-foreground transition-colors hover:text-foreground sm:inline-flex"
+                className="hidden min-h-6 items-center py-1.5 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground sm:inline-flex"
                 to="/privacy"
               >
                 Privacy
@@ -63,10 +63,16 @@ export function PublicShell({
         <div className="mx-auto flex w-full max-w-7xl flex-col gap-3 px-4 py-6 text-sm text-muted-foreground sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8">
           <p>Invite-only beta.</p>
           <div className="flex items-center gap-4 sm:hidden">
-            <Link className="hover:text-foreground" to="/terms">
+            <Link
+              className="inline-flex min-h-6 items-center py-1.5 hover:text-foreground"
+              to="/terms"
+            >
               Terms
             </Link>
-            <Link className="hover:text-foreground" to="/privacy">
+            <Link
+              className="inline-flex min-h-6 items-center py-1.5 hover:text-foreground"
+              to="/privacy"
+            >
               Privacy
             </Link>
           </div>

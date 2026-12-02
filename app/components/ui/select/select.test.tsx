@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { useState } from "react";
 import { describe, expect, it } from "vitest";
 
-import { Select } from "~/components/ui/select/select";
+import { NativeSelect, Select } from "~/components/ui/select/select";
 
 describe("Select", () => {
   it("renders a native controlled select for server-side form submission", () => {
@@ -161,8 +161,22 @@ describe("Select", () => {
       throw new Error("expected the hydrated native select");
     }
     expect(nativeSelect).toHaveAttribute("form", "preferences");
+    expect(nativeSelect).toHaveAttribute("hidden");
+    expect(nativeSelect).not.toHaveAttribute("aria-hidden");
     expect(nativeSelect).toBeRequired();
     expect(nativeSelect).toHaveValue("spam");
+  });
+
+  it("renders NativeSelect with a data-slot attribute", () => {
+    render(
+      <NativeSelect aria-label="Fallback" defaultValue="one" name="fallback">
+        <option value="one">One</option>
+      </NativeSelect>,
+    );
+
+    expect(
+      screen.getByRole("combobox", { name: "Fallback" }),
+    ).toHaveAttribute("data-slot", "native-select");
   });
 
   it("serializes an empty sentinel back to an empty value", () => {
