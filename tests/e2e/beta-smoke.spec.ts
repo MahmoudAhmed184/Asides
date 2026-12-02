@@ -202,7 +202,7 @@ test.describe("beta seeded smoke", () => {
     );
     expect(highlightedOptionBackground).not.toBe(idleOptionBackground);
 
-    await dialog.getByLabel("Language").click();
+    await page.getByLabel("Language").click();
     await expect(quantityOption).not.toBeVisible();
     await expect(
       page.getByRole("option", { name: "Egyptian Arabic" }),
