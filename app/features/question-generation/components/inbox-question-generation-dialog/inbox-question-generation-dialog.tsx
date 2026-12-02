@@ -1,5 +1,5 @@
-import { ListPlus, LoaderCircle, MessageCircleQuestion } from "lucide-react";
-import { useEffect, useId, useRef, useState } from "react";
+import { ListPlus, LoaderCircle, MessageCircleQuestionMark } from "lucide-react";
+import { useId, useState } from "react";
 import { Link, useFetcher } from "react-router";
 
 import { ActionToast } from "~/components/shared/action-toast/action-toast";
@@ -81,27 +81,21 @@ export function InboxQuestionGenerationDialog({
   const styleId = useId();
   const countId = useId();
   const errorId = useId();
-  const handledSuccess = useRef<InboxGenerationActionResult | undefined>(undefined);
+  const [lastHandledResult, setLastHandledResult] = useState<
+    InboxGenerationActionResult | undefined
+  >(undefined);
 
-  useEffect(() => {
-    if (result?.status !== "generated" || handledSuccess.current === result) {
-      return;
-    }
+  if (result !== lastHandledResult) {
+    setLastHandledResult(result);
 
-    handledSuccess.current = result;
-
-    const timeoutId = window.setTimeout(() => {
+    if (result?.status === "generated") {
       setOpen(false);
       setTopic("");
       setLanguage("english");
       setStyle("balanced");
       setRequestedCount(5);
-    }, 0);
-
-    return () => {
-      window.clearTimeout(timeoutId);
-    };
-  }, [result]);
+    }
+  }
 
   return (
     <>
@@ -113,7 +107,7 @@ export function InboxQuestionGenerationDialog({
         size="lg"
         type="button"
       >
-        <MessageCircleQuestion data-icon="inline-start" />
+        <MessageCircleQuestionMark data-icon="inline-start" />
         Get Questions
       </Button>
 
@@ -215,15 +209,6 @@ export function InboxQuestionGenerationDialog({
                       : appendRetryAfter(result.formError, result.retryAfterSeconds)
                 }
               />
-              <p aria-live="polite" className="sr-only">
-                {isPending
-                  ? "Creating questions. Please wait."
-                  : result?.status === "generated"
-                    ? formatGeneratedMessage(result.questions.length)
-                    : result === undefined
-                      ? undefined
-                      : appendRetryAfter(result.formError, result.retryAfterSeconds)}
-              </p>
               <DialogFooter>
                 <Button disabled={isPending} onClick={() => {
                   setOpen(false);

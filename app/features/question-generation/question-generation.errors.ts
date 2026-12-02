@@ -18,12 +18,17 @@ export type QuestionGenerationErrorCode =
   | "persistence_failed";
 
 export class QuestionGenerationError extends Error {
+  readonly code: QuestionGenerationErrorCode;
+  readonly retryAfterSeconds: number | undefined;
+
   constructor(
-    public readonly code: QuestionGenerationErrorCode,
-    public readonly retryAfterSeconds?: number,
+    code: QuestionGenerationErrorCode,
+    retryAfterSeconds?: number,
   ) {
     super(getQuestionGenerationErrorMessage(code));
     this.name = "QuestionGenerationError";
+    this.code = code;
+    this.retryAfterSeconds = retryAfterSeconds;
   }
 }
 

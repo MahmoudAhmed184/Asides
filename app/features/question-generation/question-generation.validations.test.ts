@@ -1,8 +1,11 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  normalizeQuestionGenerationInterest,
+  createGeneratedQuestionBatchJsonSchema,
+  generatedQuestionBatchJsonSchema,
   generatedQuestionBatchSchema,
+  normalizeInterestFormValue,
+  normalizeQuestionGenerationInterest,
   questionGenerationPreferencesSchema,
   questionGenerationRequestSchema,
 } from "~/features/question-generation/question-generation.validations";
@@ -101,6 +104,39 @@ describe("question generation preferences validation", () => {
     expect(generatedQuestionBatchSchema.safeParse({
       questions: [{ text: "Question?", extra: "no" }],
     }).success).toBe(false);
+  });
+
+  it("builds Gemini JSON schemas without $schema while preserving bounds", () => {
+    const schema = createGeneratedQuestionBatchJsonSchema(5);
+
+    expect(schema).not.toHaveProperty("$schema");
+    expect(generatedQuestionBatchJsonSchema).not.toHaveProperty("$schema");
+    expect(schema).toMatchObject({
+      type: "object",
+      additionalProperties: false,
+      properties: {
+        questions: {
+          type: "array",
+          minItems: 5,
+          maxItems: 5,
+          items: {
+            type: "object",
+            additionalProperties: false,
+            properties: {
+              text: {
+                type: "string",
+                minLength: 1,
+                maxLength: 500,
+              },
+            },
+          },
+        },
+      },
+    });
+    expect(normalizeInterestFormValue(" Books \n\n Software \n")).toEqual([
+      "Books",
+      "Software",
+    ]);
   });
 
   it.each([

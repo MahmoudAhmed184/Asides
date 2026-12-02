@@ -16,7 +16,7 @@ import {
 const databaseUrl = process.env.DIRECT_DATABASE_URL ?? process.env.DATABASE_URL;
 const runIntegrationTest = databaseUrl === undefined ? it.skip : it;
 
-describe.sequential("question-generation PostgreSQL integration", () => {
+describe("question-generation PostgreSQL integration", () => {
   runIntegrationTest(
     "persists supported batch sizes, rolls back partial inserts, isolates owners, and cleans up safely",
     async () => {
@@ -60,7 +60,7 @@ describe.sequential("question-generation PostgreSQL integration", () => {
             language: "english",
             style: "balanced",
             requestedCount: 3,
-            modelUsed: "gemini-3.6-flash",
+            modelUsed: "gemini-3.8-flash",
             usage: emptyUsage(),
             batchId: rollbackBatchId,
             now: new Date(),
@@ -217,7 +217,7 @@ async function persistProductionBatch(repository, owner, batchId, requestedCount
     language: "english",
     style: "balanced",
     requestedCount,
-    modelUsed: "gemini-3.6-flash",
+    modelUsed: "gemini-3.8-flash",
     usage: emptyUsage(),
     batchId,
     now: new Date(),
@@ -268,7 +268,7 @@ async function assertLegacyHashCompatibility(repository, pool, owner, suffix) {
       language: "english",
       style: "balanced",
       requestedCount: 3,
-      modelUsed: "gemini-3.6-flash",
+      modelUsed: "gemini-3.8-flash",
       usage: emptyUsage(),
       batchId: conflictBatchId,
       now: new Date(),

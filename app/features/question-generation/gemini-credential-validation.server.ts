@@ -1,5 +1,10 @@
 import { GoogleGenAI, type Model } from "@google/genai";
 
+import {
+  classifyGeminiError,
+  type GeminiErrorCategory,
+} from "~/features/question-generation/gemini-error.server";
+
 const GEMINI_CREDENTIAL_VALIDATION_TIMEOUT_MILLISECONDS = 8_000;
 
 export type GeminiCredentialValidationFailure =
@@ -7,6 +12,7 @@ export type GeminiCredentialValidationFailure =
   | "permission_or_billing"
   | "quota"
   | "model_unavailable"
+  | "timeout"
   | "unavailable";
 
 export type GeminiCredentialValidationResult =
@@ -21,6 +27,18 @@ export interface GeminiCredentialValidationClient {
     }): Promise<Model>;
   };
 }
+
+const VALIDATION_FAILURE_MAP: Record<
+  GeminiErrorCategory,
+  GeminiCredentialValidationFailure
+> = {
+  invalid_credential: "invalid_credential",
+  permission: "permission_or_billing",
+  quota: "quota",
+  model_unavailable: "model_unavailable",
+  timeout: "timeout",
+  unavailable: "unavailable",
+};
 
 export async function validateGeminiCredential({
   apiKey,
@@ -58,10 +76,7 @@ export async function validateGeminiCredential({
 }
 
 function createGeminiCredentialValidationClient(apiKey: string) {
-  return new GoogleGenAI({
-    apiKey,
-    httpOptions: { apiVersion: "v1" },
-  });
+  return new GoogleGenAI({ apiKey });
 }
 
 function supportsTextGeneration(metadata: Model) {
@@ -74,36 +89,5 @@ function supportsTextGeneration(metadata: Model) {
 function classifyGeminiValidationError(
   error: unknown,
 ): GeminiCredentialValidationFailure {
-  const status = getProviderStatus(error);
-
-  if (status === 401) {
-    return "invalid_credential";
-  }
-
-  if (status === 403) {
-    return "permission_or_billing";
-  }
-
-  if (status === 429) {
-    return "quota";
-  }
-
-  if (status === 404) {
-    return "model_unavailable";
-  }
-
-  return "unavailable";
-}
-
-function getProviderStatus(error: unknown) {
-  if (
-    typeof error === "object" &&
-    error !== null &&
-    "status" in error &&
-    typeof error.status === "number"
-  ) {
-    return error.status;
-  }
-
-  return undefined;
+  return VALIDATION_FAILURE_MAP[classifyGeminiError(error)];
 }

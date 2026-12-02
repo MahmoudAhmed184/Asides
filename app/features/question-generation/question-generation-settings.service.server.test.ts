@@ -79,6 +79,7 @@ describe("question generation settings", () => {
     ["permission_or_billing", "provider_permission"],
     ["quota", "provider_quota"],
     ["model_unavailable", "provider_model_unavailable"],
+    ["timeout", "provider_unavailable"],
     ["unavailable", "provider_unavailable"],
   ] as const)("preserves actionable provider failure %s", async (reason, status) => {
     const stores = createRepository();
@@ -97,6 +98,56 @@ describe("question generation settings", () => {
     expect(result.status).toBe(status);
     expect(JSON.stringify(result)).not.toMatch(/provider detail|response body|test-key/iu);
     expect(stores.savedCredentials).toEqual([]);
+  });
+
+  it("falls back to the Auto fallback model only when model_unavailable occurs for auto preference", async () => {
+    const stores = createRepository();
+    const modelsChecked: string[] = [];
+    const result = await submitQuestionGenerationSettings({
+      formData: createFormData({
+        intent: "connect",
+        geminiApiKey: "test-key-not-to-store",
+        modelPreference: "auto",
+      }),
+      encryptCredential: () => credentialMaterial,
+      now,
+      repository: stores.repository,
+      rateLimiter: allowRateLimit,
+      session,
+      validateCredential: ({ model }) => {
+        modelsChecked.push(model);
+        if (modelsChecked.length === 1) {
+          return Promise.resolve({ status: "failed", reason: "model_unavailable" } as const);
+        }
+        return Promise.resolve({ status: "validated" } as const);
+      },
+    });
+
+    expect(modelsChecked).toEqual(["gemini-3.8-flash", "gemini-3.6-flash"]);
+    expect(result.status).toBe("credential_connected");
+    expect(stores.savedCredentials).toHaveLength(1);
+  });
+
+  it("does not fall back during explicit model validation", async () => {
+    const stores = createRepository();
+    const modelsChecked: string[] = [];
+    const result = await submitQuestionGenerationSettings({
+      formData: createFormData({
+        intent: "connect",
+        geminiApiKey: "test-key-not-to-store",
+        modelPreference: "gemini-3.8-flash",
+      }),
+      repository: stores.repository,
+      rateLimiter: allowRateLimit,
+      session,
+      validateCredential: ({ model }) => {
+        modelsChecked.push(model);
+        return Promise.resolve({ status: "failed", reason: "model_unavailable" } as const);
+      },
+    });
+
+    expect(modelsChecked).toEqual(["gemini-3.8-flash"]);
+    expect(result.status).toBe("provider_model_unavailable");
   });
 
   it("returns a safe configuration error when credential encryption is unavailable", async () => {

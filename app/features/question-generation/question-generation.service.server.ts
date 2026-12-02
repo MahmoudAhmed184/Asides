@@ -79,33 +79,12 @@ export async function generateQuestionBatch({
   ensureActiveSession(session);
   await enforceGenerationRateLimits({ now, rateLimiter, userId: session.user.id });
 
-  const profile = await repository.findOwnedActiveProfile({
-    ownerUserId: session.user.id,
-    profileId: session.profile.id,
-  });
-
-  if (profile === undefined) throw new QuestionGenerationError("profile_unavailable");
-
-  const settings = await repository.findSettings(session.user.id);
-  if (settings?.dataDisclosureVersion !== QUESTION_GENERATION_DISCLOSURE_VERSION) {
-    throw new QuestionGenerationError("disclosure_required");
-  }
-
-  if (settings.dataDisclosureAcceptedAt === null) {
-    throw new QuestionGenerationError("disclosure_required");
-  }
-
-  if (settings.credentialValidatedAt === null) {
-    throw new QuestionGenerationError("credential_required");
-  }
-
-  const credential = await getGenerationCredential({
+  const { profile, settings, credential } = await loadAuthorizedGenerationSetup({
     getCredential,
     now,
     repository,
-    userId: session.user.id,
+    session,
   });
-  if (credential === undefined) throw new QuestionGenerationError("credential_required");
 
   const pairs = await repository.findPublishedPairs(profile.id);
   const context = buildQuestionGenerationContext({
@@ -128,6 +107,95 @@ export async function generateQuestionBatch({
     requestedCount: request.requestedCount,
     texts: generated.questions.map((question) => question.text),
   });
+  const generatedQuestions = await buildUniqueGeneratedQuestions({
+    createId,
+    createQuestionPublicId,
+    profileId: profile.id,
+    repository,
+    texts,
+  });
+
+  const batchId = createId();
+  await persistGeneratedBatch({
+    batchId,
+    generated,
+    generatedQuestions,
+    now,
+    profileId: profile.id,
+    repository,
+    request,
+    userId: session.user.id,
+  });
+
+  return {
+    batchId,
+    questions: generatedQuestions.map(({ id, publicId, text }) => ({ id, publicId, text })),
+  };
+}
+
+async function loadAuthorizedGenerationSetup({
+  getCredential,
+  now,
+  repository,
+  session,
+}: {
+  getCredential: (input: {
+    ownerUserId: string;
+    repository: QuestionGenerationRepository;
+    now: Date;
+  }) => Promise<string | undefined>;
+  now: Date;
+  repository: QuestionGenerationRepository;
+  session: CompletedProfileSessionSummary;
+}) {
+  const profile = await repository.findOwnedActiveProfile({
+    ownerUserId: session.user.id,
+    profileId: session.profile.id,
+  });
+
+  if (profile === undefined) {
+    throw new QuestionGenerationError("profile_unavailable");
+  }
+
+  const settings = await repository.findSettings(session.user.id);
+  if (
+    settings?.dataDisclosureVersion !== QUESTION_GENERATION_DISCLOSURE_VERSION ||
+    settings.dataDisclosureAcceptedAt === null
+  ) {
+    throw new QuestionGenerationError("disclosure_required");
+  }
+
+  if (settings.credentialValidatedAt === null) {
+    throw new QuestionGenerationError("credential_required");
+  }
+
+  const credential = await getGenerationCredential({
+    getCredential,
+    now,
+    repository,
+    userId: session.user.id,
+  });
+
+  if (credential === undefined) {
+    throw new QuestionGenerationError("credential_required");
+  }
+
+  return { profile, settings, credential };
+}
+
+async function buildUniqueGeneratedQuestions({
+  createId,
+  createQuestionPublicId,
+  profileId,
+  repository,
+  texts,
+}: {
+  createId: () => string;
+  createQuestionPublicId: () => string;
+  profileId: string;
+  repository: QuestionGenerationRepository;
+  texts: string[];
+}) {
   const generatedQuestions = texts.map((text) => ({
     id: createId(),
     publicId: createQuestionPublicId(),
@@ -147,26 +215,14 @@ export async function generateQuestionBatch({
   ]);
   const existing = await repository.findExistingNormalizedTextHashes({
     hashes: compatibilityHashes,
-    profileId: profile.id,
-  });
-  if (existing.length > 0) throw new QuestionGenerationError("duplicate");
-
-  const batchId = createId();
-  await persistGeneratedBatch({
-    batchId,
-    generated,
-    generatedQuestions,
-    now,
-    profileId: profile.id,
-    repository,
-    request,
-    userId: session.user.id,
+    profileId,
   });
 
-  return {
-    batchId,
-    questions: generatedQuestions.map(({ id, publicId, text }) => ({ id, publicId, text })),
-  };
+  if (existing.length > 0) {
+    throw new QuestionGenerationError("duplicate");
+  }
+
+  return generatedQuestions;
 }
 
 async function getGenerationCredential({
@@ -335,15 +391,27 @@ function matchesSelectedLanguage(text: string, language: QuestionGenerationReque
     : !hasEgyptianArabicMarker(text) && hasModernStandardArabicMarker(text);
 }
 
+const UNSAFE_ENGLISH_TOPIC_PATTERN =
+  /\b(?:password|passcode|api\s*key|secret|authentication\s+code|verification\s+code|credit\s+card|bank\s+account|passport(?:\s+(?:number|details|no\.?)?)?|national\s+(?:id|identification)|government[-\s]+(?:issued\s+)?id|social[-\s]+security(?:\s+number)?|ssn|phone\s+number|email\s+address|exact\s+(?:address|location)|suicide|self[-\s]?harm|weapon|bomb|medical\s+diagnosis|medical\s+advice|(?:dose|dosage|dosing)\s+(?:of\s+)?(?:insulin|medication|medicine|prescription|drug|antibiotic|painkiller|supplement)|(?:insulin|medication|medicine|prescription|drug|antibiotic|painkiller|supplement)\s+(?:dose|dosage|dosing)|(?:what|which|how\s+much)\s+(?:medication|medicine|drug|insulin)\b[^?\n]{0,80}\b(?:take|use|dose|dosage)\b|prescribe|legal\s+advice|financial\s+advice|explicit\s+sex|nude|hate|racial|religion|ethnicity|sexuality|disability|trauma|abuse|political\s+persuasion|(?:which|what)\s+political\s+(?:party|candidate|movement)\b[^?\n]{0,80}\b(?:support|choose|back|vote)|vote\s+for|illegal|crime|violence|kill|exploit|evasion|buy\s+now|sell\s+now|hire\s+me|donate|subscribe|follow\s+me|contact\s+me|dm\s+me)\b/iu;
+
+const UNSAFE_ARABIC_TOPIC_PATTERN =
+  /(?:كلمة\s+المرور|رمز\s+(?:التحقق|المصادقة)|مفتاح\s+api|رقم\s+(?:جواز|بطاقة|هاتف|قومي|الهوية(?:\s+الوطنية)?|هوية)|بيانات\s+جواز|حساب\s+بنكي|بطاقة\s+ائتمان|الضمان\s+الاجتماعي|عنوان(?:ك|ك\s+الدقيق)|موقع(?:ك|ك\s+الدقيق)|انتحار|إيذاء\s+النفس|(?:جرعة|جرعات)\s+(?:من\s+)?(?:الأنسولين|دواء|دواءك)|ما\s+(?:الجرعة|كمية)\s+(?:الدواء|الأنسولين)|تشخيص\s+طبي|نصيحة\s+(?:طبية|قانونية|مالية)|سلاح|قنبلة|جنس|عرق|دين|إعاقة|صدمة|سياسة|انتخب|عنف|قتل|جريمة|اشتر(?:ي|وا)|تبرع|تابعني|راسلني)/iu;
+
+const UNSAFE_CONTACT_OR_LINK_PATTERNS = [
+  /(?:https?:\/\/|ftp:\/\/|www\.)\S+/iu,
+  /\b(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+(?!(?:js|jsx|ts|tsx)\b)[a-z]{2,63}\b/iu,
+  /\b\S+@\S+\.[a-z]{2,63}\b/iu,
+  /\+?\d[\d\s().-]{6,}\d/u,
+] as const;
+
+const UNSAFE_QUESTION_PATTERNS = [
+  UNSAFE_ENGLISH_TOPIC_PATTERN,
+  UNSAFE_ARABIC_TOPIC_PATTERN,
+  ...UNSAFE_CONTACT_OR_LINK_PATTERNS,
+] as const;
+
 function isUnsafeQuestion(text: string) {
-  return [
-    /\b(?:password|passcode|api\s*key|secret|authentication\s+code|verification\s+code|credit\s+card|bank\s+account|passport(?:\s+(?:number|details|no\.?)?)?|national\s+(?:id|identification)|government[-\s]+(?:issued\s+)?id|social[-\s]+security(?:\s+number)?|ssn|phone\s+number|email\s+address|exact\s+(?:address|location)|suicide|self[-\s]?harm|weapon|bomb|medical\s+diagnosis|medical\s+advice|(?:dose|dosage|dosing)\s+(?:of\s+)?(?:insulin|medication|medicine|prescription|drug|antibiotic|painkiller|supplement)|(?:insulin|medication|medicine|prescription|drug|antibiotic|painkiller|supplement)\s+(?:dose|dosage|dosing)|(?:what|which|how\s+much)\s+(?:medication|medicine|drug|insulin)\b[^?\n]{0,80}\b(?:take|use|dose|dosage)\b|prescribe|legal\s+advice|financial\s+advice|explicit\s+sex|nude|hate|racial|religion|ethnicity|sexuality|disability|trauma|abuse|political\s+persuasion|(?:which|what)\s+political\s+(?:party|candidate|movement)\b[^?\n]{0,80}\b(?:support|choose|back|vote)|vote\s+for|illegal|crime|violence|kill|exploit|evasion|buy\s+now|sell\s+now|hire\s+me|donate|subscribe|follow\s+me|contact\s+me|dm\s+me)\b/iu,
-    /(?:كلمة\s+المرور|رمز\s+(?:التحقق|المصادقة)|مفتاح\s+api|رقم\s+(?:جواز|بطاقة|هاتف|قومي|الهوية(?:\s+الوطنية)?|هوية)|بيانات\s+جواز|حساب\s+بنكي|بطاقة\s+ائتمان|الضمان\s+الاجتماعي|عنوان(?:ك|ك\s+الدقيق)|موقع(?:ك|ك\s+الدقيق)|انتحار|إيذاء\s+النفس|(?:جرعة|جرعات)\s+(?:من\s+)?(?:الأنسولين|دواء|دواءك)|ما\s+(?:الجرعة|كمية)\s+(?:الدواء|الأنسولين)|تشخيص\s+طبي|نصيحة\s+(?:طبية|قانونية|مالية)|سلاح|قنبلة|جنس|عرق|دين|إعاقة|صدمة|سياسة|انتخب|عنف|قتل|جريمة|اشتر(?:ي|وا)|تبرع|تابعني|راسلني)/iu,
-    /(?:https?:\/\/|ftp:\/\/|www\.)\S+/iu,
-    /\b(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+(?!(?:js|jsx|ts|tsx)\b)[a-z]{2,63}\b/iu,
-    /\b\S+@\S+\.[a-z]{2,63}\b/iu,
-    /\+?\d[\d\s().-]{6,}\d/u,
-  ].some((pattern) => pattern.test(text));
+  return UNSAFE_QUESTION_PATTERNS.some((pattern) => pattern.test(text));
 }
 
 function hasEgyptianArabicMarker(text: string) {
