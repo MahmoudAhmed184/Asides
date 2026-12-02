@@ -10,7 +10,7 @@ export function ThreadContextPreview({ context }: ThreadContextPreviewProps) {
   return (
     <section
       aria-labelledby="thread-context-title"
-      className="flex flex-col gap-5 rounded-3xl border bg-card p-6 text-card-foreground shadow-[var(--shadow-card)]"
+      className="flex flex-col gap-5 rounded-3xl border bg-card p-6 text-card-foreground shadow-card"
     >
       <div className="flex flex-col gap-1">
         <h2 className="text-lg font-semibold" id="thread-context-title">

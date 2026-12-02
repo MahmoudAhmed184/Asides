@@ -10,6 +10,7 @@ import type { PublicProfileView } from "~/features/profiles/types/profiles.types
 import { FollowButton } from "~/features/social/components/follow-button";
 import type { FollowControlState } from "~/features/social/types/social.types";
 import { PublicReportDialog } from "~/features/moderation/components/public-report-dialog";
+import { cn } from "~/lib/utils";
 
 interface ProfileHeaderProps {
   profile: PublicProfileView;
@@ -27,13 +28,13 @@ export function ProfileHeader({
   profile,
 }: ProfileHeaderProps) {
   return (
-    <section className="overflow-hidden rounded-3xl border bg-card text-card-foreground shadow-[var(--shadow-card)] transition-[border-color] duration-[250ms] ease-[ease] hover:border-border-strong">
+    <section className="overflow-hidden rounded-3xl border bg-card text-card-foreground shadow-card transition-[border-color] duration-[250ms] ease-[ease] hover:border-border-strong">
       <div className="relative">
         <div
           aria-hidden="true"
           className="h-40 overflow-hidden bg-[image:var(--gradient-brand)] sm:h-52"
         >
-          <div className="absolute inset-0 opacity-15 [background-image:linear-gradient(to_right,var(--primary)_1px,transparent_1px),linear-gradient(to_bottom,var(--primary)_1px,transparent_1px)] [background-size:20px_20px]" />
+          <div className="absolute inset-0 opacity-15 [background-image:linear-gradient(to_right,var(--primary)_1px,transparent_1px),linear-gradient(to_bottom,var(--primary)_1px,transparent_1px)] bg-size-[20px_20px]" />
         </div>
         {isOwnerView || backFallbackHref === undefined ? null : (
           <div className="absolute left-3 top-3 sm:left-4 sm:top-4">
@@ -130,7 +131,10 @@ function ProfileAvatar({ profile }: ProfileHeaderProps) {
     return (
       <img
         alt=""
-        className={`size-[84px] shrink-0 rounded-full border-[3px] border-card bg-muted object-cover sm:size-[108px] ${sharedRing}`}
+        className={cn(
+          "size-[84px] shrink-0 rounded-full border-[3px] border-card bg-muted object-cover sm:size-[108px]",
+          sharedRing,
+        )}
         src={getAvatarImageSource(profile.avatarUrl)}
       />
     );
@@ -138,7 +142,11 @@ function ProfileAvatar({ profile }: ProfileHeaderProps) {
 
   return (
     <span
-      className={`flex size-[84px] shrink-0 items-center justify-center rounded-full border-[3px] border-card bg-secondary font-serif text-[1.7rem] font-bold text-primary sm:size-[108px] sm:text-[2.1rem] ${sharedRing}`}
+      aria-hidden="true"
+      className={cn(
+        "flex size-[84px] shrink-0 items-center justify-center rounded-full border-[3px] border-card bg-secondary font-serif text-[1.7rem] font-bold text-primary sm:size-[108px] sm:text-[2.1rem]",
+        sharedRing,
+      )}
     >
       {profile.displayName.slice(0, 1).toUpperCase()}
     </span>
@@ -167,7 +175,10 @@ function ProfileCounts({ profile }: ProfileHeaderProps) {
       {items.map((item, index) => (
         <div
           key={item.label}
-          className={`flex flex-1 flex-col items-center gap-0.5 px-4 py-3 sm:px-6 sm:py-4 ${index > 0 ? "border-l" : ""}`}
+          className={cn(
+            "flex flex-1 flex-col items-center gap-0.5 px-4 py-3 sm:px-6 sm:py-4",
+            index > 0 && "border-l",
+          )}
         >
           <dd className="font-mono text-lg font-bold tabular-nums leading-none text-foreground sm:text-xl">
             {item.value}

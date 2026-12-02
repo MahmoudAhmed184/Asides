@@ -17,12 +17,8 @@ export const optionalReportDetailsSchema = z.preprocess(
     typeof value === "string" && value.trim().length === 0 ? undefined : value,
   z
     .string()
-    .transform((value) => value.trim())
-    .pipe(
-      z
-        .string()
-        .max(500, "Report details must be 500 characters or fewer."),
-    )
+    .trim()
+    .max(500, "Report details must be 500 characters or fewer.")
     .optional(),
 );
 

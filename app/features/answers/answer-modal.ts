@@ -95,19 +95,6 @@ export function hasAnswerModalSearchParamChange(
   );
 }
 
-export function isAnswerModalOnlySearchParamChange(
-  currentUrl: URL,
-  nextUrl: URL,
-) {
-  return (
-    currentUrl.pathname === nextUrl.pathname &&
-    currentUrl.hash === nextUrl.hash &&
-    hasAnswerModalSearchParamChange(currentUrl, nextUrl) &&
-    getSearchWithoutAnswerModalParams(currentUrl) ===
-      getSearchWithoutAnswerModalParams(nextUrl)
-  );
-}
-
 export function removeAnswerModalSearchParams(
   location: AnswerModalLocation,
 ): To {
@@ -122,28 +109,6 @@ export function removeAnswerModalSearchParams(
     pathname: location.pathname,
     search: toSearchString(searchParams),
   };
-}
-
-function getSearchWithoutAnswerModalParams(url: URL) {
-  const searchParams = new URLSearchParams(url.search);
-
-  for (const param of answerModalSearchParams) {
-    searchParams.delete(param);
-  }
-
-  return serializeSearchParams(searchParams);
-}
-
-function serializeSearchParams(searchParams: URLSearchParams) {
-  return new URLSearchParams(
-    [...searchParams.entries()].sort(([leftKey, leftValue], [rightKey, rightValue]) => {
-      if (leftKey !== rightKey) {
-        return leftKey.localeCompare(rightKey);
-      }
-
-      return leftValue.localeCompare(rightValue);
-    }),
-  ).toString();
 }
 
 function toSearchString(searchParams: URLSearchParams) {

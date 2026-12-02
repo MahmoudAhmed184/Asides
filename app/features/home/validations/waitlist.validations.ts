@@ -9,5 +9,3 @@ export const waitlistEmailSchema = z.preprocess(
 export const waitlistSubmissionSchema = z.object({
   email: waitlistEmailSchema,
 });
-
-export type WaitlistSubmission = z.infer<typeof waitlistSubmissionSchema>;

@@ -1,4 +1,4 @@
-import { AlertCircle, Link2 } from "lucide-react";
+import { CircleAlert, Link2 } from "lucide-react";
 import { useState } from "react";
 import { data, redirect, useActionData } from "react-router";
 
@@ -123,7 +123,7 @@ function getProfileSetupResponseStatus(result: ProfileSetupFormResult) {
 function SuspendedNotice() {
   return (
     <Alert variant="warning">
-      <AlertCircle aria-hidden="true" />
+      <CircleAlert aria-hidden="true" />
       <AlertTitle>Account suspended</AlertTitle>
       <AlertDescription>
         Profile setup is locked while this account is suspended.
@@ -143,7 +143,7 @@ function SetupFormError({
 
   return (
     <Alert variant="destructive">
-      <AlertCircle aria-hidden="true" />
+      <CircleAlert aria-hidden="true" />
       <AlertTitle>Profile could not be created</AlertTitle>
       <AlertDescription>{result.formError}</AlertDescription>
     </Alert>
@@ -163,13 +163,16 @@ function SetupLivePreview({
 
   return (
     <aside
-      aria-label="Live profile preview"
+      aria-labelledby="setup-preview-heading"
       className="flex flex-col gap-3 lg:sticky lg:top-24"
     >
-      <p className="text-xs font-bold uppercase tracking-wide text-muted-foreground">
+      <h2
+        className="text-xs font-bold uppercase tracking-wide text-muted-foreground"
+        id="setup-preview-heading"
+      >
         Preview — how visitors see you
-      </p>
-      <div className="overflow-hidden rounded-3xl border bg-card text-card-foreground shadow-[var(--shadow-card)]">
+      </h2>
+      <div className="overflow-hidden rounded-3xl border bg-card text-card-foreground shadow-card">
         <div
           aria-hidden="true"
           className="h-20 bg-[image:var(--gradient-brand)]"

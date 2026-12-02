@@ -7,8 +7,9 @@ import {
   UserPlus,
   type LucideIcon,
 } from "lucide-react";
-import { Form, Link, useFetcher, useLocation } from "react-router";
+import { Link, useFetcher, useLocation } from "react-router";
 
+import { ActionToast } from "~/components/shared/action-toast/action-toast";
 import { EmptyState } from "~/components/shared/empty-state/empty-state";
 import { ToastResultInput } from "~/components/shared/toast-result/toast-result-input";
 import { Badge } from "~/components/ui/badge/badge";
@@ -18,7 +19,10 @@ import { getAvatarImageSource } from "~/features/profiles/avatar-url";
 import { createThreadModalLink } from "~/features/threads/thread-modal";
 import { formatMediumDateTime } from "~/lib/date-format";
 import { cn } from "~/lib/utils";
-import type { NotificationView } from "~/features/notifications/types/notifications.types";
+import type {
+  NotificationActionResult,
+  NotificationView,
+} from "~/features/notifications/types/notifications.types";
 
 interface NotificationListProps {
   notifications: NotificationView[];
@@ -46,7 +50,7 @@ export function NotificationList({ notifications }: NotificationListProps) {
   return (
     <section
       aria-label="Notifications"
-      className="overflow-hidden rounded-3xl border bg-card text-card-foreground shadow-[var(--shadow-card)]"
+      className="overflow-hidden rounded-3xl border bg-card text-card-foreground shadow-card"
     >
       <div className="p-5 sm:p-7">
         <div className="relative flex flex-col gap-6">
@@ -70,11 +74,12 @@ function NotificationTimelineItem({
   isLast: boolean;
   notification: NotificationView;
 }) {
-  const fetcher = useFetcher();
+  const fetcher = useFetcher<{ notification?: NotificationActionResult }>();
   const location = useLocation();
   const unread = notification.readAt === null;
   const hasAction = notification.targetHref !== undefined || unread;
   const Icon = notificationIcons[notification.type];
+  const toastCopy = getMarkReadToastCopy(fetcher.data?.notification);
   const targetLink =
     notification.targetHref === undefined
       ? undefined
@@ -135,8 +140,13 @@ function NotificationTimelineItem({
 
           {hasAction ? (
             <div className="flex flex-wrap gap-2 sm:flex-col sm:items-stretch">
+              <ActionToast
+                message={toastCopy.message}
+                tone={toastCopy.tone}
+                trigger={fetcher.data?.notification}
+              />
               {unread ? (
-                <Form className="sm:w-full" method="post">
+                <fetcher.Form className="sm:w-full" method="post">
                   <ToastResultInput />
                   <input name="intent" type="hidden" value="mark_read" />
                   <input
@@ -147,13 +157,14 @@ function NotificationTimelineItem({
                   <input name="redirectTo" type="hidden" value="notifications" />
                   <Button
                     className="w-full"
+                    disabled={fetcher.state !== "idle"}
                     size="sm"
                     type="submit"
                     variant="outline"
                   >
                     Mark read
                   </Button>
-                </Form>
+                </fetcher.Form>
               ) : (
                 <Button
                   className="w-full sm:w-full"
@@ -194,7 +205,7 @@ function markNotificationRead({
   fetcher,
   notification,
 }: {
-  fetcher: ReturnType<typeof useFetcher>;
+  fetcher: ReturnType<typeof useFetcher<{ notification?: NotificationActionResult }>>;
   notification: NotificationView;
 }) {
   const formData = new FormData();
@@ -310,7 +321,10 @@ function ActorAvatar({
   }
 
   return (
-    <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-secondary text-xs font-semibold text-secondary-foreground">
+    <span
+      aria-hidden="true"
+      className="flex size-6 shrink-0 items-center justify-center rounded-full bg-secondary text-xs font-semibold text-secondary-foreground"
+    >
       {actor.displayName.slice(0, 1).toUpperCase()}
     </span>
   );
@@ -332,4 +346,25 @@ function getNotificationActionLabel(type: NotificationView["type"]) {
 
 function formatNotificationDate(value: string) {
   return formatMediumDateTime(value);
+}
+
+function getMarkReadToastCopy(
+  result: NotificationActionResult | undefined,
+): {
+  message: string | undefined;
+  tone: "error" | "success";
+} {
+  if (result === undefined) {
+    return { message: undefined, tone: "success" };
+  }
+
+  if (result.status === "marked_read") {
+    return { message: "Notification marked read.", tone: "success" };
+  }
+
+  if (result.status === "marked_all_read") {
+    return { message: "All notifications marked read.", tone: "success" };
+  }
+
+  return { message: result.formError, tone: "error" };
 }

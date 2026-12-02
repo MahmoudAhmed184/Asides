@@ -1,8 +1,8 @@
 import {
-  AlertTriangle,
   RotateCcw,
   ShieldOff,
   Trash2,
+  TriangleAlert,
   Undo2,
 } from "lucide-react";
 import { useRef, useState, type ComponentProps, type ReactNode } from "react";
@@ -167,7 +167,7 @@ function ProfileLifecycleAction({
   if (settings.profile.deactivationReason !== "user") {
     return (
       <p className="flex items-start gap-2 text-sm leading-6 text-muted-foreground">
-        <AlertTriangle
+        <TriangleAlert
           aria-hidden="true"
           className="mt-1 size-4 shrink-0 text-destructive"
         />
@@ -309,7 +309,9 @@ function ConfirmationActionForm({
   const [clientError, setClientError] = useState<string | undefined>();
   const [dialogOpen, setDialogOpen] = useState(false);
   const navigation = useNavigation();
-  const isSubmitting = navigation.state === "submitting";
+  const isSubmitting =
+    navigation.state === "submitting" &&
+    navigation.formData?.get("intent") === intent;
   const error = clientError ?? getConfirmationError(result, intent);
   const inputId = `${intent}-confirmation`;
   const descriptionId = `${intent}-description`;

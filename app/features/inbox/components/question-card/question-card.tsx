@@ -24,6 +24,7 @@ import { QuestionModerationControls } from "~/features/inbox/components/question
 import type { InboxActionResult } from "~/features/inbox/types/inbox.types";
 import type { InboxQuestionView } from "~/features/inbox/types/inbox.types";
 import { createAnswerModalLink } from "~/features/answers/answer-modal";
+import { useHydrated } from "~/hooks/use-hydrated";
 import { formatMediumDateTime } from "~/lib/date-format";
 
 interface QuestionCardProps {
@@ -79,7 +80,7 @@ function QuestionCardFrame({
   });
 
   return (
-    <article className="flex flex-col gap-5 rounded-3xl border bg-card p-6 text-card-foreground shadow-[var(--shadow-card)] transition-[border-color] duration-[250ms] ease-[ease] hover:border-border-strong sm:p-7">
+    <article className="flex flex-col gap-5 rounded-3xl border bg-card p-6 text-card-foreground shadow-card transition-[border-color] duration-[250ms] ease-[ease] hover:border-border-strong sm:p-7">
       <header className="flex items-start justify-between gap-3">
         <QuestionSenderIdentity question={question} />
         <QuestionModerationControls
@@ -188,6 +189,27 @@ function DeleteQuestionAction({
   label: string;
   questionPublicId: string;
 }) {
+  const hydrated = useHydrated();
+
+  if (!hydrated) {
+    return (
+      <form method="post">
+        <input name="intent" type="hidden" value="delete" />
+        <input name="questionPublicId" type="hidden" value={questionPublicId} />
+        <Button
+          className="w-full text-destructive hover:bg-destructive/10 hover:text-destructive"
+          disabled={disabled}
+          size="lg"
+          type="submit"
+          variant="outline"
+        >
+          <Trash2 data-icon="inline-start" />
+          {label}
+        </Button>
+      </form>
+    );
+  }
+
   return (
     <AlertDialog>
       <AlertDialogTrigger asChild>
@@ -220,13 +242,12 @@ function DeleteQuestionAction({
               value={questionPublicId}
             />
             <AlertDialogAction
-              asChild
               className={buttonVariants({ variant: "destructive" })}
+              disabled={disabled}
+              type="submit"
             >
-              <Button disabled={disabled} type="submit" variant="destructive">
-                <Trash2 data-icon="inline-start" />
-                {label}
-              </Button>
+              <Trash2 data-icon="inline-start" />
+              {label}
             </AlertDialogAction>
           </fetcher.Form>
         </AlertDialogFooter>

@@ -3,6 +3,7 @@ import { useId, useRef, useState } from "react";
 import { Form, useNavigation } from "react-router";
 
 import { ActionToast } from "~/components/shared/action-toast/action-toast";
+import { PendingButton } from "~/components/shared/pending-button/pending-button";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -13,7 +14,6 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "~/components/ui/alert-dialog/alert-dialog";
-import { Button } from "~/components/ui/button/button";
 import { buttonVariants } from "~/components/ui/button/button-variants";
 import {
   Card,
@@ -142,10 +142,10 @@ export function AdminActionForm({
             <FieldError id="notes-error" message={notesError} />
           </Field>
 
-          <Button className="w-fit gap-2" disabled={isSubmitting} type="submit">
+          <PendingButton className="w-fit" pendingText="Applying" type="submit">
             <ShieldCheck data-icon="inline-start" />
-            {isSubmitting ? "Applying" : "Apply action"}
-          </Button>
+            Apply action
+          </PendingButton>
         </Form>
 
         <ConfirmAdminActionDialog
@@ -220,20 +220,15 @@ function ConfirmAdminActionDialog({
         <AlertDialogFooter>
           <AlertDialogCancel disabled={disabled}>Cancel</AlertDialogCancel>
           <AlertDialogAction
-            asChild
-            className={buttonVariants({
-              variant: destructive ? "destructive" : "default",
-            })}
+            className={
+              destructive ? buttonVariants({ variant: "destructive" }) : undefined
+            }
+            disabled={disabled}
+            onClick={onConfirm}
+            type="button"
           >
-            <Button
-              disabled={disabled}
-              onClick={onConfirm}
-              type="button"
-              variant={destructive ? "destructive" : "default"}
-            >
-              <ShieldCheck data-icon="inline-start" />
-              Apply {label}
-            </Button>
+            <ShieldCheck data-icon="inline-start" />
+            Apply {label}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>

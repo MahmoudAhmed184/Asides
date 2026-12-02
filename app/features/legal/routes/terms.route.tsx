@@ -9,7 +9,7 @@ export default function TermsRoute() {
   return (
     <PublicShell>
       <div className="mx-auto grid max-w-5xl gap-7 py-4 lg:grid-cols-[260px_minmax(0,1fr)]">
-        <aside className="flex h-fit flex-col gap-4 rounded-3xl border bg-card p-6 text-sm leading-6 text-muted-foreground shadow-[var(--shadow-card)]">
+        <aside className="flex h-fit flex-col gap-4 rounded-3xl border bg-card p-6 text-sm leading-6 text-muted-foreground shadow-card">
           <p className="font-medium text-foreground">Beta policy</p>
           <p>
             A practical placeholder for invite-controlled beta use. Final
@@ -17,7 +17,7 @@ export default function TermsRoute() {
             the app.
           </p>
         </aside>
-        <article className="overflow-hidden rounded-3xl border bg-card text-card-foreground shadow-[var(--shadow-card)]">
+        <article className="overflow-hidden rounded-3xl border bg-card text-card-foreground shadow-card">
           <header className="border-b bg-secondary/70 p-6 sm:p-7">
             <div className="mb-4 flex flex-wrap items-center gap-2">
               <Badge variant="outline">Service rules</Badge>

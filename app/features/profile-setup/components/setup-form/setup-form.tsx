@@ -66,7 +66,7 @@ export function SetupForm({
   return (
     <Form
       aria-label="Set up profile"
-      className="rounded-3xl border bg-card p-6 text-card-foreground shadow-[var(--shadow-card)] sm:p-7"
+      className="rounded-3xl border bg-card p-6 text-card-foreground shadow-card sm:p-7"
       method="post"
     >
       <FieldGroup className="gap-6">

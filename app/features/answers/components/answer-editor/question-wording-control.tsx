@@ -1,5 +1,6 @@
 import { ChevronDown, Eye, EyeOff, PencilLine } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
+import { useId } from "react";
 
 import { Button } from "~/components/ui/button/button";
 import {
@@ -55,6 +56,7 @@ export function QuestionWordingControl({
   onChange,
   value,
 }: QuestionWordingControlProps) {
+  const triggerId = useId();
   const selectedOption =
     value === customQuestionWording.value
       ? customQuestionWording
@@ -66,7 +68,7 @@ export function QuestionWordingControl({
     <Field data-invalid={error === undefined ? undefined : true}>
       <div className="flex min-w-0 flex-wrap items-center justify-between gap-3">
         <div className="min-w-0">
-          <FieldLabel id="questionTextMode-label">
+          <FieldLabel htmlFor={triggerId} id="questionTextMode-label">
             Public question wording
           </FieldLabel>
           <p
@@ -84,17 +86,14 @@ export function QuestionWordingControl({
               aria-invalid={error !== undefined}
               aria-label={`Public question wording: ${selectedLabel}`}
               className="max-w-full justify-start px-3.5"
+              id={triggerId}
               size="lg"
               type="button"
               variant="outline"
             >
               <SelectedIcon aria-hidden="true" data-icon="inline-start" />
               <span className="truncate">{selectedLabel}</span>
-              <ChevronDown
-                aria-hidden="true"
-                className="ml-auto"
-                data-icon="inline-end"
-              />
+              <ChevronDown aria-hidden="true" data-icon="inline-end" />
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent
@@ -102,10 +101,10 @@ export function QuestionWordingControl({
             className="w-[min(20rem,calc(100vw-2rem))]"
             collisionPadding={16}
           >
-            <DropdownMenuLabel>
-              Show the original question or hide it
-            </DropdownMenuLabel>
             <DropdownMenuGroup>
+              <DropdownMenuLabel>
+                Show the original question or hide it
+              </DropdownMenuLabel>
               <DropdownMenuRadioGroup
                 onValueChange={(nextValue) => {
                   const nextOption = questionWordingOptions.find(

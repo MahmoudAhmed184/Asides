@@ -22,12 +22,16 @@ export const accountActionValues = [
   "cancel_deletion",
 ] as const;
 
-const trimmedRequiredString = z.string().transform((value) => value.trim());
+const trimmedRequiredString = z.string().trim();
 
 const optionalTrimmedString = z.preprocess(
   (value) =>
     typeof value === "string" && value.trim().length === 0 ? undefined : value,
-  z.string().transform((value) => value.trim()).optional(),
+  z
+    .string()
+    .trim()
+    .max(160, "Bio must be 160 characters or fewer.")
+    .optional(),
 );
 
 const checkboxBooleanSchema = z.preprocess(
@@ -49,11 +53,9 @@ export const profileSettingsSubmissionSchema = z.object({
     }
   }),
   displayName: trimmedRequiredString
-    .pipe(z.string().min(1, "Enter a display name."))
-    .pipe(z.string().max(50, "Display name must be 50 characters or fewer.")),
-  bio: optionalTrimmedString.pipe(
-    z.string().max(160, "Bio must be 160 characters or fewer.").optional(),
-  ),
+    .min(1, "Enter a display name.")
+    .max(50, "Display name must be 50 characters or fewer."),
+  bio: optionalTrimmedString,
   avatarSource: z.enum(avatarSourceValues, {
     error: "Choose an avatar source.",
   }),

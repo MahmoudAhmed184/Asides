@@ -1,31 +1,11 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
-import { beforeAll, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 
 import { PublicThread } from "~/features/threads/components/public-thread";
 import type { PublicThreadPageData } from "~/features/threads/queries/public-thread.queries.server";
 
 describe("PublicThread", () => {
-  beforeAll(() => {
-    globalThis.IntersectionObserver = class IntersectionObserver {
-      disconnect() {
-        return undefined;
-      }
-
-      observe() {
-        return undefined;
-      }
-
-      takeRecords() {
-        return [];
-      }
-
-      unobserve() {
-        return undefined;
-      }
-    } as unknown as typeof IntersectionObserver;
-  });
-
   it("renders answers as escaped plain text with preserved line breaks", () => {
     const { container } = renderPublicThread(
       createAvailablePage({

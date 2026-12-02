@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import {
   LockKeyhole,
-  MessageCircleQuestion,
+  MessageCircleQuestionMark,
   Settings2,
   ShieldCheck,
   SunMoon,
@@ -43,7 +43,7 @@ const settingsLinks = [
   {
     to: "/settings/question-generation",
     label: "Questions",
-    icon: MessageCircleQuestion,
+    icon: MessageCircleQuestionMark,
     description: "Connect Gemini and choose what Askora should ask you about.",
   },
   {
@@ -83,7 +83,7 @@ export function SettingsShell({ isSuspended, children }: SettingsShellProps) {
       <div className="grid gap-6 md:grid-cols-[200px_minmax(0,1fr)] md:items-start">
         <SettingsNavigation />
 
-        <section className="min-w-0 overflow-hidden rounded-3xl border bg-card text-card-foreground shadow-[var(--shadow-card)]">
+        <section className="min-w-0 overflow-hidden rounded-3xl border bg-card text-card-foreground shadow-card">
           <div className="border-b bg-secondary/70 p-5 sm:px-7">
             <h2 className="font-serif text-2xl font-extrabold leading-tight text-foreground">
               {panel.label}
@@ -108,7 +108,7 @@ function SettingsNavigation() {
       aria-label="Settings navigation"
       className="min-w-0 md:sticky md:top-6"
     >
-      <div className="no-scrollbar flex gap-1 overflow-x-auto rounded-full border bg-card/92 p-1.5 shadow-[var(--shadow-card)] md:flex-col md:gap-0 md:rounded-[1.25rem] md:p-2">
+      <div className="no-scrollbar flex gap-1 overflow-x-auto rounded-full border bg-card/92 p-1.5 shadow-card md:flex-col md:gap-0 md:rounded-[1.25rem] md:p-2">
         <div className="hidden px-3 pb-1.5 pt-2 font-mono text-[0.62rem] font-bold uppercase text-muted-foreground md:block">
           Sections
         </div>
@@ -150,7 +150,7 @@ function SettingsNavigationLink({
       to={to}
     >
       <Icon aria-hidden="true" className="hidden size-4 shrink-0 md:block" />
-      <span className="truncate whitespace-nowrap">{label}</span>
+      <span className="truncate">{label}</span>
     </NavLink>
   );
 }

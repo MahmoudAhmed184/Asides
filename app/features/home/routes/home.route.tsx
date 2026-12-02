@@ -1,6 +1,6 @@
 import {
   ArrowRight,
-  CheckCircle2,
+  CircleCheck,
   EyeOff,
   Flag,
   Heart,
@@ -177,7 +177,7 @@ function WaitlistForm({
     >
       {submitted ? (
         <Alert variant="success">
-          <CheckCircle2 aria-hidden="true" />
+          <CircleCheck aria-hidden="true" />
           <AlertTitle>You&apos;re on the list.</AlertTitle>
           <AlertDescription>
             Invites go out in batches — we&apos;ll email you when yours is
@@ -243,7 +243,7 @@ function HeroDemo() {
   return (
     <div aria-hidden="true" className="relative mx-auto w-full max-w-md">
       <div className="flex flex-col gap-3">
-        <article className="rounded-3xl border bg-card p-5 text-card-foreground shadow-[var(--shadow-card)]">
+        <article className="rounded-3xl border bg-card p-5 text-card-foreground shadow-card">
           <div className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-2.5">
               <Avatar className="size-8">
@@ -251,8 +251,8 @@ function HeroDemo() {
               </Avatar>
               <span className="text-sm font-semibold">Anonymous</span>
             </div>
-            <Badge variant="outline">
-              <EyeOff aria-hidden="true" className="mr-1 size-3" />
+            <Badge className="gap-1.5" variant="outline">
+              <EyeOff aria-hidden="true" data-icon="inline-start" />
               Only you see this
             </Badge>
           </div>
@@ -269,7 +269,7 @@ function HeroDemo() {
           <Separator className="flex-1" />
         </div>
 
-        <article className="rounded-3xl border border-primary/25 bg-card p-5 text-card-foreground shadow-[var(--shadow-card-hover)]">
+        <article className="rounded-3xl border border-primary/25 bg-card p-5 text-card-foreground shadow-card-hover">
           <div className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-2.5">
               <Avatar className="size-8">
@@ -370,7 +370,7 @@ const trustPoints = [
     title: "You control what's public",
     description:
       "Nothing appears on your profile until you decide to publish it. Drafts and skipped questions stay private.",
-    icon: <CheckCircle2 aria-hidden="true" />,
+    icon: <CircleCheck aria-hidden="true" />,
   },
   {
     title: "Anonymous, with accountability",

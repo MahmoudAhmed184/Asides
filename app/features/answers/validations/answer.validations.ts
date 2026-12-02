@@ -17,9 +17,9 @@ export const publishedAnswerActionIntentValues = [
 
 const trimmedAnswerTextSchema = z
   .string()
-  .transform((value) => value.trim())
-  .pipe(z.string().min(1, "Write an answer."))
-  .pipe(z.string().max(3_000, "Answers must be 3,000 characters or fewer."));
+  .trim()
+  .min(1, "Write an answer.")
+  .max(3_000, "Answers must be 3,000 characters or fewer.");
 
 const optionalFollowUpPermissionOverrideSchema = z.preprocess(
   (value) =>
@@ -42,7 +42,7 @@ export const answerSubmissionSchema = z
     }),
     editedQuestionText: z
       .string()
-      .transform((value) => value.trim())
+      .trim()
       .optional()
       .default(""),
     followUpPermissionOverride: optionalFollowUpPermissionOverrideSchema,

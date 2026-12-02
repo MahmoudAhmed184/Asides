@@ -8,7 +8,7 @@ import {
 
 import type { Route } from "./+types/report.route";
 
-export interface PublicReportRouteActionData {
+interface PublicReportRouteActionData {
   report: PublicContentReportResult;
 }
 

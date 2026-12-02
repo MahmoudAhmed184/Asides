@@ -3,7 +3,6 @@ import { describe, expect, it } from "vitest";
 import {
   createAnswerModalLink,
   getAnswerModalParams,
-  isAnswerModalOnlySearchParamChange,
   removeAnswerModalSearchParams,
 } from "~/features/answers/answer-modal";
 
@@ -55,14 +54,5 @@ describe("answer modal routing helpers", () => {
         ),
       ),
     ).toBeUndefined();
-  });
-
-  it("detects a contextual-only URL change", () => {
-    expect(
-      isAnswerModalOnlySearchParamChange(
-        new URL("https://askora.local/inbox?folder=all"),
-        new URL("https://askora.local/inbox?folder=all&answerQuestionId=qst_1"),
-      ),
-    ).toBe(true);
   });
 });

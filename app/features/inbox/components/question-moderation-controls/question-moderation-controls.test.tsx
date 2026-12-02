@@ -67,39 +67,39 @@ describe("QuestionModerationControls", () => {
     expect(markup).toContain('name="alsoBlockSender"');
   });
 
-  it("removes generated safety actions while retaining the no-JavaScript delete path", () => {
+  it("opens delete confirmation when deletion is enabled", async () => {
+    renderModerationControls({ canDelete: true });
+
+    openActionsMenu();
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Drop" }));
+
+    expect(
+      screen.getByRole("alertdialog", { name: /delete this question/i }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Drop" })).toBeInTheDocument();
+  });
+
+  it("includes the delete form in the no-JavaScript fallback when deletion is enabled", () => {
     const markup = renderToStaticMarkup(
       <QuestionModerationNoScriptFallback
         action="/inbox"
-        allowSafetyActions={false}
         canDelete
         deleteLabel="Drop"
         disabled={false}
-        questionPublicId="generated_qst"
+        questionPublicId="qst_1"
       />,
     );
 
     expect(markup).toContain('name="intent" value="delete"');
-    expect(markup).not.toContain('name="intent" value="report"');
-    expect(markup).not.toContain('name="intent" value="block"');
-  });
-
-  it("keeps generated owner controls limited to delete", async () => {
-    renderModerationControls({ allowSafetyActions: false, canDelete: true });
-
-    openActionsMenu();
-    expect(await screen.findByRole("menuitem", { name: "Drop" })).toBeInTheDocument();
-    expect(screen.queryByRole("menuitem", { name: /report/i })).not.toBeInTheDocument();
-    expect(screen.queryByRole("menuitem", { name: /block/i })).not.toBeInTheDocument();
+    expect(markup).toContain('name="intent" value="report"');
+    expect(markup).toContain('name="intent" value="block"');
   });
 });
 
 function renderModerationControls({
-  allowSafetyActions = true,
   canDelete = false,
   variant = "menu",
 }: {
-  allowSafetyActions?: boolean;
   canDelete?: boolean;
   variant?: "menu" | "inline";
 } = {}) {
@@ -109,7 +109,6 @@ function renderModerationControls({
         path: "/",
         element: (
           <QuestionModerationControls
-            allowSafetyActions={allowSafetyActions}
             canDelete={canDelete}
             deleteLabel="Drop"
             disabled={false}

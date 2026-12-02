@@ -1,11 +1,11 @@
 import {
-  AlertTriangle,
   AtSign,
   IdCard,
   Image,
   MessageSquareText,
   RotateCcw,
   Save,
+  TriangleAlert,
 } from "lucide-react";
 import { useState } from "react";
 import { Form } from "react-router";
@@ -295,7 +295,7 @@ function AvatarSourceOption({
 function LockedNotice() {
   return (
     <div className="flex items-start gap-3 rounded-2xl border bg-secondary/70 px-4 py-3 text-sm leading-6 text-muted-foreground">
-      <AlertTriangle
+      <TriangleAlert
         aria-hidden="true"
         className="mt-0.5 size-4 shrink-0 text-destructive"
       />

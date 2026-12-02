@@ -86,7 +86,7 @@ export function PublicAnswerList({
       {nextCursor === undefined ? null : (
         <div className="flex justify-center pt-2">
           <Link
-            className="inline-flex h-10 items-center justify-center rounded-full border bg-background px-5 text-sm font-semibold text-foreground transition-colors hover:bg-secondary focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/30"
+            className="inline-flex h-10 items-center justify-center rounded-full border bg-background px-5 text-sm font-semibold text-foreground transition-colors hover:bg-secondary focus-visible:outline-hidden focus-visible:ring-[3px] focus-visible:ring-ring/30"
             to={`?answers=${encodeURIComponent(nextCursor)}#published-answers`}
           >
             Older answers
@@ -122,7 +122,7 @@ function PublicAnswerArticle({
   });
 
   return (
-    <article className="flex flex-col gap-5 rounded-3xl border bg-card p-6 text-card-foreground shadow-[var(--shadow-card)] transition-[border-color] duration-[250ms] ease-[ease] hover:border-border-strong">
+    <article className="flex flex-col gap-5 rounded-3xl border bg-card p-6 text-card-foreground shadow-card transition-[border-color] duration-[250ms] ease-[ease] hover:border-border-strong">
       <header className="flex items-start justify-between gap-3">
         <ProfileIdentityLink
           meta={
@@ -216,7 +216,7 @@ function PublicAnswerArticle({
       <footer className="flex flex-wrap items-center gap-3 border-t border-dashed pt-4">
         <LikeButton like={answer.like} />
         <Link
-          className="inline-flex h-9 items-center gap-2 rounded-full border bg-secondary px-3.5 text-sm font-semibold text-secondary-foreground transition-[border-color,background-color,box-shadow,transform] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-px hover:border-primary/40 hover:bg-primary/10 hover:shadow-[0_4px_14px_var(--accent-glow)] focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/30 motion-reduce:transition-none motion-reduce:hover:translate-y-0"
+          className="inline-flex h-9 items-center gap-2 rounded-full border bg-secondary px-3.5 text-sm font-semibold text-secondary-foreground transition-[border-color,background-color,box-shadow,transform] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-px hover:border-primary/40 hover:bg-primary/10 hover:shadow-[0_4px_14px_var(--accent-glow)] focus-visible:outline-hidden focus-visible:ring-[3px] focus-visible:ring-ring/30 motion-reduce:transition-none motion-reduce:hover:translate-y-0"
           defaultShouldRevalidate={false}
           id={threadHref.focusReturnId}
           mask={threadHref.mask}

@@ -1,5 +1,5 @@
 import {
-  FileCheck2,
+  FileCheckCorner,
   KeyRound,
   Plus,
   Save,
@@ -29,12 +29,15 @@ import {
 import { Input } from "~/components/ui/input/input";
 import { Select } from "~/components/ui/select/select";
 import {
+  QUESTION_GENERATION_AUTO_MODEL,
+  QUESTION_GENERATION_MODEL_LABELS,
   questionGenerationModelPreferenceValues,
   type QuestionGenerationModelPreference,
 } from "~/features/question-generation/question-generation.constants";
 import {
   MAX_QUESTION_GENERATION_INTEREST_LENGTH,
   MIN_QUESTION_GENERATION_INTEREST_LENGTH,
+  normalizeQuestionGenerationInterest,
 } from "~/features/question-generation/question-generation.validations";
 import type {
   QuestionGenerationSettingsFieldErrors,
@@ -47,12 +50,6 @@ interface QuestionGenerationSettingsFormProps {
   result: QuestionGenerationSettingsSubmissionResult | undefined;
   settings: QuestionGenerationSettingsViewData;
 }
-
-const modelLabels: Record<QuestionGenerationModelPreference, string> = {
-  auto: "Auto",
-  "gemini-3.6-flash": "Gemini 3.6 Flash",
-  "gemini-3.5-flash-lite": "Gemini 3.5 Flash-Lite",
-};
 
 export function QuestionGenerationSettingsForm({
   disabled,
@@ -83,7 +80,7 @@ export function QuestionGenerationSettingsForm({
     pendingInterest === undefined ? interests : [...interests, pendingInterest];
 
   useEffect(() => {
-    if (result !== undefined) {
+    if (result?.values.intent === "connect" && result.status !== "invalid") {
       apiKeyInputRef.current?.form?.reset();
     }
   }, [result]);
@@ -227,13 +224,13 @@ export function QuestionGenerationSettingsForm({
                 >
                   {questionGenerationModelPreferenceValues.map((model) => (
                     <option key={model} value={model}>
-                      {modelLabels[model]}
+                      {QUESTION_GENERATION_MODEL_LABELS[model]}
                     </option>
                   ))}
                 </Select>
                 <FieldDescription id="modelPreference-description">
-                  Auto uses Gemini 3.6 Flash. Choose a specific model to avoid
-                  automatic fallback.
+                  Auto uses {QUESTION_GENERATION_MODEL_LABELS[QUESTION_GENERATION_AUTO_MODEL]}.
+                  Choose a specific model to avoid automatic fallback.
                 </FieldDescription>
                 <FieldError
                   id="modelPreference-message"
@@ -310,7 +307,7 @@ export function QuestionGenerationSettingsForm({
       <section aria-labelledby="data-use-heading" className="grid gap-4 border-t pt-8">
         <SectionHeading
           description="Review this once before Askora can suggest questions."
-          icon={<FileCheck2 aria-hidden="true" className="mt-1 size-4 shrink-0" />}
+          icon={<FileCheckCorner aria-hidden="true" className="mt-1 size-4 shrink-0" />}
           id="data-use-heading"
           title="Data use"
         />
@@ -355,10 +352,6 @@ export function QuestionGenerationSettingsForm({
           </Form>
         )}
       </section>
-
-      <p aria-live="polite" className="sr-only">
-        {getLiveMessage(result)}
-      </p>
     </div>
   );
 }
@@ -431,14 +424,13 @@ function getValidPendingInterest({
 }) {
   const normalized = value.trim();
   const characterCount = Array.from(normalized).length;
+  const normalizedKey = normalizeQuestionGenerationInterest(normalized);
 
   if (
     characterCount < MIN_QUESTION_GENERATION_INTEREST_LENGTH ||
     characterCount > MAX_QUESTION_GENERATION_INTEREST_LENGTH ||
     interests.some(
-      (interest) =>
-        interest.normalize("NFKC").trim().toLocaleLowerCase("und") ===
-        normalized.normalize("NFKC").toLocaleLowerCase("und"),
+      (interest) => normalizeQuestionGenerationInterest(interest) === normalizedKey,
     )
   ) {
     return undefined;
@@ -508,10 +500,4 @@ function formatRetryAfter(seconds: number) {
 
   const minutes = Math.ceil(seconds / 60);
   return `${String(minutes)} minute${minutes === 1 ? "" : "s"}`;
-}
-
-function getLiveMessage(
-  result: QuestionGenerationSettingsSubmissionResult | undefined,
-) {
-  return getSettingsToastMessage(result);
 }

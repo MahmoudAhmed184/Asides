@@ -267,6 +267,93 @@ describe("AnswerEditor", () => {
       expect(onDraftSavedBeforeClose).toHaveBeenCalledOnce();
     });
   });
+
+  it("restores focus to the edit wording trigger after cancelling inline edit", async () => {
+    renderAnswerEditor();
+
+    openQuestionEditor();
+    fireEvent.click(screen.getByRole("button", { name: "Cancel editing" }));
+
+    await waitFor(() => {
+      expect(
+        screen.getByRole("button", { name: "Edit public question wording" }),
+      ).toHaveFocus();
+    });
+  });
+
+  it("renders an h2 heading when used inside a modal action", () => {
+    const router = createMemoryRouter(
+      [
+        {
+          path: "/",
+          element: (
+            <AnswerEditor
+              action="/answer/qst_1"
+              actionResult={undefined}
+              disabled={false}
+              editor={createEditor()}
+            />
+          ),
+        },
+      ],
+      { initialEntries: ["/"] },
+    );
+
+    render(<RouterProvider router={router} />);
+
+    expect(
+      screen.getByRole("heading", { level: 2, name: "Answer question" }),
+    ).toBeInTheDocument();
+  });
+
+  it("lets a subsequent fetcher draft save supersede a prior failed route actionResult", async () => {
+    const failedPublishResult: AnswerActionResult = {
+      status: "invalid",
+      formError: "Write an answer before publishing.",
+      fieldErrors: { answerText: "Write an answer before publishing." },
+      values: {
+        intent: "publish",
+        answerText: "",
+        questionTextMode: "original",
+        editedQuestionText: "",
+        followUpPermissionOverride: null,
+      },
+    };
+    const router = createMemoryRouter(
+      [
+        {
+          path: "/",
+          action: () => createDraftSavedActionData(),
+          element: (
+            <AnswerEditor
+              actionResult={failedPublishResult}
+              disabled={false}
+              editor={createEditor()}
+            />
+          ),
+        },
+      ],
+      { initialEntries: ["/"] },
+    );
+
+    render(<RouterProvider router={router} />);
+
+    expect(
+      screen.getByText("Write an answer before publishing."),
+    ).toBeInTheDocument();
+
+    const answer = screen.getByRole("textbox", { name: "Answer" });
+    fireEvent.change(answer, {
+      target: { value: "Saved draft after validation failure" },
+    });
+    fireEvent.blur(answer);
+
+    await waitFor(() => {
+      expect(
+        screen.queryByText("Write an answer before publishing."),
+      ).not.toBeInTheDocument();
+    });
+  });
 });
 
 function renderAnswerEditor(

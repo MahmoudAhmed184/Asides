@@ -1,4 +1,4 @@
-import { and, eq, isNull, lte, not, or } from "drizzle-orm";
+import { and, eq, isNull, lte, or } from "drizzle-orm";
 import type { ZodError } from "zod";
 
 import { getRuntimeDatabase, type RuntimeDatabase } from "~/db/client.server";
@@ -316,31 +316,32 @@ function getSuspensionChangePredicate({
   nextSuspendedUntil: Date | null;
   now: Date;
 }) {
-  if (nextStatus === "warned") {
-    return or(
-      isNull(authUsers.suspensionStatus),
-      eq(authUsers.suspensionStatus, "warned"),
-      lte(authUsers.suspendedUntil, now),
-    );
+  const predicates = [];
+
+  if (isSuspensionChangeAllowed(null, nextStatus)) {
+    predicates.push(isNull(authUsers.suspensionStatus));
   }
 
-  if (nextStatus === "suspended") {
-    return or(
-      isNull(authUsers.suspensionStatus),
-      eq(authUsers.suspensionStatus, "warned"),
-      and(
-        eq(authUsers.suspensionStatus, "suspended"),
-        nextSuspendedUntil === null
-          ? isNull(authUsers.suspendedUntil)
-          : lte(authUsers.suspendedUntil, nextSuspendedUntil),
-      ),
-    );
+  if (isSuspensionChangeAllowed("warned", nextStatus)) {
+    predicates.push(eq(authUsers.suspensionStatus, "warned"));
   }
 
-  return or(
-    isNull(authUsers.suspensionStatus),
-    not(eq(authUsers.suspensionStatus, "permanent")),
-  );
+  if (isSuspensionChangeAllowed("suspended", nextStatus)) {
+    predicates.push(
+      nextStatus === "suspended"
+        ? and(
+            eq(authUsers.suspensionStatus, "suspended"),
+            nextSuspendedUntil === null
+              ? isNull(authUsers.suspendedUntil)
+              : lte(authUsers.suspendedUntil, nextSuspendedUntil),
+          )
+        : eq(authUsers.suspensionStatus, "suspended"),
+    );
+  } else if (nextStatus === "warned") {
+    predicates.push(lte(authUsers.suspendedUntil, now));
+  }
+
+  return or(...predicates);
 }
 
 async function removePublicThreadItem({

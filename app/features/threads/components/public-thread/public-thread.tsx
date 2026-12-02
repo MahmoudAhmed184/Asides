@@ -101,6 +101,9 @@ function PublicThreadPage({
 }) {
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
+      <h1 className="sr-only">
+        {page.profile.displayName}&apos;s answer thread
+      </h1>
       {betaNoindex ? (
         <div className="flex justify-end">
           <BetaNoindexBadge />
@@ -124,7 +127,7 @@ function PublicThreadCard({
   const answerCount = page.items.filter(isAnswerItem).length;
 
   return (
-    <section className="overflow-hidden rounded-3xl border bg-card text-card-foreground shadow-[var(--shadow-card)]">
+    <section className="overflow-hidden rounded-3xl border bg-card text-card-foreground shadow-card">
       <PublicThreadHeader
         answerCount={answerCount}
         canReport={page.canReport}
@@ -367,14 +370,14 @@ function AnswerThreadItem({
             index={index}
             isHiddenQuestionRevealed={isHiddenQuestionRevealed}
             item={item}
-            time={formatDate(item.publishedAt)}
+            publishedAt={item.publishedAt}
           />
         )}
         <ThreadAnswerEntry
           body={item.answerText}
           index={index}
           profile={profile}
-          time={formatDate(item.publishedAt)}
+          publishedAt={item.publishedAt}
         />
       </div>
 
@@ -411,12 +414,12 @@ function ThreadQuestionEntry({
   index,
   isHiddenQuestionRevealed,
   item,
-  time,
+  publishedAt,
 }: {
   index: number;
   isHiddenQuestionRevealed: boolean;
   item: PublicThreadAnswerItem;
-  time: string;
+  publishedAt: string;
 }) {
   return (
     <div className="flex gap-3">
@@ -430,7 +433,7 @@ function ThreadQuestionEntry({
           <ThreadAskerAttribution asker={item.asker} />
           <span className="whitespace-nowrap font-mono text-[0.72rem] text-muted-foreground">
             <span aria-hidden="true">· </span>
-            {time}
+            <time dateTime={publishedAt}>{formatDate(publishedAt)}</time>
           </span>
         </div>
         {item.questionTextMode === "hidden" &&
@@ -473,18 +476,18 @@ function ThreadAnswerEntry({
   body,
   index,
   profile,
-  time,
+  publishedAt,
 }: {
   body: string;
   index: number;
   profile: PublicThreadProfileView;
-  time: string;
+  publishedAt: string;
 }) {
   return (
     <div className="flex gap-3">
       <Link
         aria-label={`View ${profile.displayName}'s profile`}
-        className="shrink-0 rounded-full outline-none focus-visible:ring-[3px] focus-visible:ring-ring/35"
+        className="shrink-0 rounded-full outline-hidden focus-visible:ring-[3px] focus-visible:ring-ring/35"
         to={`/${profile.username}`}
       >
         <ProfileAvatar profile={profile} size="sm" />
@@ -503,7 +506,7 @@ function ThreadAnswerEntry({
           </Link>
           <span className="whitespace-nowrap font-mono text-[0.72rem] text-muted-foreground">
             <span aria-hidden="true">· </span>
-            {time}
+            <time dateTime={publishedAt}>{formatDate(publishedAt)}</time>
           </span>
         </div>
         <p className="whitespace-pre-wrap break-words text-[0.96rem] leading-8 text-foreground/90 sm:text-base">
@@ -570,7 +573,7 @@ function ThreadAskerAvatar({
   return (
     <Link
       aria-label={`View ${asker.displayName}'s profile`}
-      className="shrink-0 rounded-full outline-none focus-visible:ring-[3px] focus-visible:ring-ring/35"
+      className="shrink-0 rounded-full outline-hidden focus-visible:ring-[3px] focus-visible:ring-ring/35"
       to={`/${asker.username}`}
     >
       <ProfileAvatar profile={asker} size="sm" />
@@ -581,7 +584,6 @@ function ThreadAskerAvatar({
 function RemovedThreadItem({ item }: { item: PublicThreadRemovedItem }) {
   return (
     <div
-      aria-label="Answer removed"
       className="flex flex-wrap items-center gap-3 rounded-2xl bg-destructive/5 px-4 py-3 text-sm text-muted-foreground"
       data-position={item.position}
     >

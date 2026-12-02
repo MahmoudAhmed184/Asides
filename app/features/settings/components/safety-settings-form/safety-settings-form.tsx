@@ -1,10 +1,10 @@
 import {
-  AlertTriangle,
   Ban,
   MessageCircleOff,
   Save,
   Shield,
   Trash2,
+  TriangleAlert,
   Undo2,
 } from "lucide-react";
 import { useState } from "react";
@@ -355,7 +355,7 @@ function FieldError({
 function LockedNotice() {
   return (
     <div className="flex items-start gap-3 rounded-2xl border bg-secondary/70 px-4 py-3 text-sm leading-6 text-muted-foreground">
-      <AlertTriangle
+      <TriangleAlert
         aria-hidden="true"
         className="mt-0.5 size-4 shrink-0 text-destructive"
       />
