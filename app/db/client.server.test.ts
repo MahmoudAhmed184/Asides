@@ -21,6 +21,11 @@ describe("database URL selection", () => {
     const database = createRuntimeDatabase(runtimeUrl);
 
     expect(database.$client).toBeInstanceOf(NodePostgresPool);
+    expect(database.$client.options).toMatchObject({
+      max: 10,
+      idleTimeoutMillis: 20_000,
+      connectionTimeoutMillis: 5_000,
+    });
     expect(typeof database.transaction).toBe("function");
 
     await database.$client.end();

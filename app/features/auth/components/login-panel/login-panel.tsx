@@ -1,4 +1,4 @@
-import { AlertCircle, ChevronDown, KeyRound, MailCheck } from "lucide-react";
+import { ChevronDown, CircleAlert, KeyRound, MailCheck } from "lucide-react";
 import { Form, Link } from "react-router";
 
 import { PendingButton } from "~/components/shared/pending-button/pending-button";
@@ -13,7 +13,6 @@ import {
   CardDescription,
   CardFooter,
   CardHeader,
-  CardTitle,
 } from "~/components/ui/card/card";
 import {
   Field,
@@ -53,11 +52,14 @@ export function LoginPanel({ auth, result }: LoginPanelProps) {
   const hasInviteError = result?.status === "invalid_invite";
 
   return (
-    <Card className="hover:translate-y-0 hover:border-border hover:shadow-[var(--shadow-card)]">
+    <Card className="hover:translate-y-0 hover:border-border hover:shadow-card">
       <CardHeader className="gap-2 p-6 sm:p-7">
-        <CardTitle className="font-serif text-2xl font-extrabold leading-tight">
+        <h2
+          className="font-serif text-2xl font-extrabold leading-tight"
+          data-slot="card-title"
+        >
           Sign in to Askora
-        </CardTitle>
+        </h2>
         <CardDescription>
           Existing accounts sign in directly. New accounts need an unused
           invite code.
@@ -119,7 +121,7 @@ export function LoginPanel({ auth, result }: LoginPanelProps) {
               className="group rounded-2xl border bg-surface px-4 py-3"
               open={hasInviteError || undefined}
             >
-              <summary className="flex cursor-pointer list-none items-center justify-between gap-3 text-sm font-semibold text-foreground outline-none [&::-webkit-details-marker]:hidden">
+              <summary className="flex cursor-pointer list-none items-center justify-between gap-3 rounded-md text-sm font-semibold text-foreground outline-hidden focus-visible:ring-[3px] focus-visible:ring-ring/30 [&::-webkit-details-marker]:hidden">
                 <span className="flex items-center gap-2">
                   <KeyRound
                     aria-hidden="true"
@@ -200,7 +202,7 @@ function LoginResultAlert({
 
   return (
     <Alert className="mb-5" variant="destructive">
-      <AlertCircle aria-hidden="true" />
+      <CircleAlert aria-hidden="true" />
       <AlertTitle>Could not sign you in</AlertTitle>
       <AlertDescription>{result.message}</AlertDescription>
     </Alert>
@@ -220,7 +222,7 @@ function AuthConfigurationStatus({ auth }: { auth: AuthProviderStatus }) {
 
   return (
     <Alert className="mt-5" variant="warning">
-      <AlertCircle aria-hidden="true" />
+      <CircleAlert aria-hidden="true" />
       <AlertDescription>
         Not configured in this environment: {missing.join(", ")}.
       </AlertDescription>

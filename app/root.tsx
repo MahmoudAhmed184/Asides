@@ -34,6 +34,7 @@ import { currentSessionContext } from "~/features/auth/auth.context";
 import {
   getCurrentSessionSummaryWithHeaders,
   getCurrentSessionSummaryFromContext,
+  isAuthRoutePathname,
   shouldBypassSessionCookieCache,
   toPublicSessionSummary,
   type PublicSessionSummary,
@@ -62,13 +63,15 @@ export interface RootLoaderData {
   answerModal: Awaited<ReturnType<typeof loadAnswerModalData>>;
 }
 
-// eslint-disable-next-line react-refresh/only-export-components
 export const middleware: Route.MiddlewareFunction[] = [
-  async ({ context, request }, next) => {
+  async ({ context, request, url }, next) => {
+    if (isAuthRoutePathname(url.pathname)) {
+      context.set(currentSessionContext, { status: "anonymous" });
+      return next();
+    }
+
     const sessionResult = await getCurrentSessionSummaryWithHeaders(request, {
-      disableCookieCache: shouldBypassSessionCookieCache(
-        new URL(request.url).pathname,
-      ),
+      disableCookieCache: shouldBypassSessionCookieCache(url.pathname),
     });
 
     context.set(currentSessionContext, sessionResult.session);

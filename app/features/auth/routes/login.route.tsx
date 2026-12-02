@@ -16,6 +16,7 @@ import {
   validateInviteCodeForSignIn,
 } from "~/features/auth/services/invite.service.server";
 import { magicLinkRequestSchema } from "~/features/auth/validations/magic-link.validations";
+import { checkGoogleSignInRateLimit } from "~/features/auth/services/google-sign-in-rate-limit.server";
 import { checkMagicLinkRateLimit } from "~/features/auth/services/magic-link-rate-limit.server";
 import { checkInviteValidationRateLimit } from "~/features/auth/services/invite-validation-rate-limit.server";
 import { LoginPanel, type LoginActionData } from "~/features/auth/components/login-panel";
@@ -61,19 +62,11 @@ export async function action({ request }: Route.ActionArgs) {
   });
 
   if (!inviteRateLimit.allowed) {
-    return data<LoginActionData>(
-      {
-        login: {
-          status: "rate_limited",
-          message: "Too many sign-in attempts. Try again later.",
-          retryAfterSeconds: inviteRateLimit.retryAfterSeconds,
-        },
-      },
-      {
-        status: 429,
-        headers: getHeadersWithInviteCookie(clearTemporaryInviteCookieHeader()),
-      },
-    );
+    return rateLimitedResponse({
+      inviteCookieHeader: clearTemporaryInviteCookieHeader(),
+      message: "Too many sign-in attempts. Try again later.",
+      retryAfterSeconds: inviteRateLimit.retryAfterSeconds,
+    });
   }
 
   const inviteCookie = await getInviteCookieHeader(formData);
@@ -220,6 +213,16 @@ async function startGoogleSignIn({
     return providerDisabledResponse(inviteCookieHeader);
   }
 
+  const rateLimitDecision = await checkGoogleSignInRateLimit({ request });
+
+  if (!rateLimitDecision.allowed) {
+    return rateLimitedResponse({
+      inviteCookieHeader,
+      message: "Too many Google sign-in requests. Try again later.",
+      retryAfterSeconds: rateLimitDecision.retryAfterSeconds,
+    });
+  }
+
   try {
     const authResponse = await auth.api.signInSocial({
       body: {
@@ -285,19 +288,11 @@ async function sendMagicLinkSignIn({
   });
 
   if (!rateLimitDecision.allowed) {
-    return data<LoginActionData>(
-      {
-        login: {
-          status: "rate_limited",
-          message: "Too many magic-link requests. Try again later.",
-          retryAfterSeconds: rateLimitDecision.retryAfterSeconds,
-        },
-      },
-      {
-        status: 429,
-        headers: getHeadersWithInviteCookie(inviteCookieHeader),
-      },
-    );
+    return rateLimitedResponse({
+      inviteCookieHeader,
+      message: "Too many magic-link requests. Try again later.",
+      retryAfterSeconds: rateLimitDecision.retryAfterSeconds,
+    });
   }
 
   try {
@@ -330,6 +325,30 @@ async function sendMagicLinkSignIn({
   } catch {
     return genericAuthErrorResponse(inviteCookieHeader);
   }
+}
+
+function rateLimitedResponse({
+  inviteCookieHeader,
+  message,
+  retryAfterSeconds,
+}: {
+  inviteCookieHeader: string;
+  message: string;
+  retryAfterSeconds: number;
+}) {
+  return data<LoginActionData>(
+    {
+      login: {
+        status: "rate_limited",
+        message,
+        retryAfterSeconds,
+      },
+    },
+    {
+      status: 429,
+      headers: getHeadersWithInviteCookie(inviteCookieHeader),
+    },
+  );
 }
 
 function providerDisabledResponse(inviteCookieHeader: string) {
