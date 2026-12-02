@@ -4,13 +4,15 @@ import {
   createHash,
   createHmac,
   randomBytes,
-  timingSafeEqual,
 } from "node:crypto";
 
-import { serverEnv, type ServerEnv } from "~/lib/env.server";
+import {
+  DEVELOPMENT_AUTH_SECRET,
+  serverEnv,
+  type ServerEnv,
+} from "~/lib/env.server";
 
-export const DEVELOPMENT_AUTH_SECRET =
-  "development-only-better-auth-secret-change-before-production";
+export { DEVELOPMENT_AUTH_SECRET };
 
 const SEALED_COOKIE_VERSION = "v1";
 const SEALED_COOKIE_SEPARATOR = ".";
@@ -27,16 +29,6 @@ export function hashWithHmacSha256(value: string, purpose: string) {
     .update("\0")
     .update(value)
     .digest("hex");
-}
-
-export function isEqualDigest(left: string, right: string) {
-  const leftBuffer = Buffer.from(left, "hex");
-  const rightBuffer = Buffer.from(right, "hex");
-
-  return (
-    leftBuffer.length === rightBuffer.length &&
-    timingSafeEqual(leftBuffer, rightBuffer)
-  );
 }
 
 export function sealJsonForCookie(value: unknown, purpose: string) {

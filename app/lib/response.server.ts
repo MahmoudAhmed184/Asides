@@ -59,17 +59,3 @@ function appendVaryHeader(headers: Headers, value: string) {
 
   headers.set("Vary", `${existing}, ${value}`);
 }
-
-export function notFoundResponse(message = "Not found") {
-  return new Response(message, {
-    status: 404,
-    statusText: "Not Found",
-  });
-}
-
-export function methodNotAllowedResponse(message = "Method not allowed") {
-  return new Response(message, {
-    status: 405,
-    statusText: "Method Not Allowed",
-  });
-}

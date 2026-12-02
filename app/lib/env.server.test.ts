@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { parseServerEnv } from "~/lib/env.server";
+import { DEVELOPMENT_AUTH_SECRET, parseServerEnv } from "~/lib/env.server";
 
 describe("parseServerEnv", () => {
   it("provides local development defaults without secrets", () => {
@@ -124,5 +124,36 @@ describe("parseServerEnv", () => {
     expect(environment.NODE_ENV).toBe("production");
     expect(environment.VERCEL_ENV).toBe("preview");
     expect(environment.DATABASE_URL).toBeUndefined();
+  });
+
+  it("requires a non-default BETTER_AUTH_SECRET on database-backed Vercel previews", () => {
+    expect(() =>
+      parseServerEnv({
+        NODE_ENV: "production",
+        VERCEL_ENV: "preview",
+        APP_URL: "https://preview.example.com",
+        DATABASE_URL: "postgres://user:password@example.com:5432/app",
+      }),
+    ).toThrow(/BETTER_AUTH_SECRET/);
+
+    expect(() =>
+      parseServerEnv({
+        NODE_ENV: "production",
+        VERCEL_ENV: "preview",
+        APP_URL: "https://preview.example.com",
+        DATABASE_URL: "postgres://user:password@example.com:5432/app",
+        BETTER_AUTH_SECRET: DEVELOPMENT_AUTH_SECRET,
+      }),
+    ).toThrow(/BETTER_AUTH_SECRET/);
+
+    const environment = parseServerEnv({
+      NODE_ENV: "production",
+      VERCEL_ENV: "preview",
+      APP_URL: "https://preview.example.com",
+      DATABASE_URL: "postgres://user:password@example.com:5432/app",
+      BETTER_AUTH_SECRET: "x".repeat(32),
+    });
+
+    expect(environment.BETTER_AUTH_SECRET).toBe("x".repeat(32));
   });
 });
