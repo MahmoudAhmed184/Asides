@@ -6,7 +6,8 @@ export default defineConfig({
   },
   test: {
     environment: "jsdom",
-    globals: true,
+    execArgv: ["--no-experimental-webstorage"],
+    globals: false,
     setupFiles: ["./tests/setup.ts"],
     include: [
       "app/**/*.test.ts",

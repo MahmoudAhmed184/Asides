@@ -11,6 +11,7 @@ const reactRouterRouteExports = [
   "action",
   "clientAction",
   "clientLoader",
+  "clientMiddleware",
   "ErrorBoundary",
   "handle",
   "headers",
@@ -18,6 +19,7 @@ const reactRouterRouteExports = [
   "links",
   "loader",
   "meta",
+  "middleware",
   "shouldRevalidate",
 ];
 
@@ -26,7 +28,9 @@ export default defineConfig(
     name: "askora/ignores",
     ignores: [
       ".agents/**",
+      ".claude/**",
       ".codex/**",
+      ".local/**",
       ".react-router/**",
       "build/**",
       "coverage/**",
@@ -45,16 +49,21 @@ export default defineConfig(
     name: "askora/linter-options",
     linterOptions: {
       reportUnusedDisableDirectives: "error",
+      reportUnusedInlineConfigs: "error",
     },
   },
-  js.configs.recommended,
-  tseslint.configs.strictTypeChecked,
-  tseslint.configs.stylisticTypeChecked,
-  reactHooks.configs.flat["recommended-latest"],
-  reactRefresh.configs.vite(),
   {
     name: "askora/typescript-react",
     files: ["**/*.{ts,tsx}"],
+    extends: [
+      js.configs.recommended,
+      tseslint.configs.strictTypeChecked,
+      tseslint.configs.stylisticTypeChecked,
+      reactHooks.configs.flat["recommended-latest"],
+      reactRefresh.configs.vite({
+        allowExportNames: reactRouterRouteExports,
+      }),
+    ],
     languageOptions: {
       parserOptions: {
         projectService: true,
@@ -90,13 +99,6 @@ export default defineConfig(
         "error",
         {
           allowDefaultCaseForExhaustiveSwitch: false,
-        },
-      ],
-      "react-refresh/only-export-components": [
-        "error",
-        {
-          allowConstantExport: true,
-          allowExportNames: reactRouterRouteExports,
         },
       ],
     },
