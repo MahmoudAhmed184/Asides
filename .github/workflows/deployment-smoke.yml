@@ -14,16 +14,24 @@ jobs:
     name: Verify production
     if: >-
       github.event.deployment.environment == 'Production' &&
-      github.event.deployment_status.state == 'success' &&
-      startsWith(vars.PRODUCTION_URL, 'https://')
+      github.event.deployment_status.state == 'success'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "26.x"
+
       - name: Verify public page and database readiness
         env:
           PRODUCTION_URL: ${{ vars.PRODUCTION_URL }}
         run: |
           set -euo pipefail
+          if [[ -z "$PRODUCTION_URL" || "$PRODUCTION_URL" != https://* ]]; then
+            echo "::error::PRODUCTION_URL repository variable must be set to an https:// URL"
+            exit 1
+          fi
           base_url="${PRODUCTION_URL%/}"
 
           curl \
@@ -51,6 +59,13 @@ jobs:
             | node --input-type=module --eval '
                 const chunks = [];
                 for await (const chunk of process.stdin) chunks.push(chunk);
-                const readiness = JSON.parse(Buffer.concat(chunks).toString());
+                const raw = Buffer.concat(chunks).toString();
+                let readiness;
+                try {
+                  readiness = JSON.parse(raw);
+                } catch {
+                  console.error("Invalid JSON from /up:", raw.slice(0, 200));
+                  process.exit(1);
+                }
                 if (readiness.status !== "ok") process.exit(1);
               '

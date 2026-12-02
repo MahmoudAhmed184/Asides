@@ -10,16 +10,16 @@ interface AdminHeroProps {
 
 export function AdminHero({ stats, title = "Moderation Queue" }: AdminHeroProps) {
   return (
-    <header className="overflow-hidden rounded-3xl border bg-card text-card-foreground shadow-[var(--shadow-card)]">
+    <header className="overflow-hidden rounded-3xl border bg-card text-card-foreground shadow-card">
       <div
         aria-hidden="true"
         className="relative h-32 bg-[image:var(--gradient-brand)] sm:h-44"
       >
-        <div className="absolute inset-0 opacity-15 [background-image:linear-gradient(to_right,var(--primary)_1px,transparent_1px),linear-gradient(to_bottom,var(--primary)_1px,transparent_1px)] [background-size:20px_20px]" />
+        <div className="absolute inset-0 opacity-15 [background-image:linear-gradient(to_right,var(--primary)_1px,transparent_1px),linear-gradient(to_bottom,var(--primary)_1px,transparent_1px)] bg-size-[20px_20px]" />
       </div>
       <div className="p-6 pt-0 sm:p-8 sm:pt-0">
         <div className="flex min-w-0 flex-col gap-5 sm:flex-row sm:items-start">
-          <div className="relative z-10 -mt-14 flex size-24 shrink-0 items-center justify-center rounded-full border-4 border-card bg-secondary font-serif text-3xl font-extrabold text-primary shadow-[var(--shadow-card)] sm:-mt-16 sm:size-28">
+          <div className="relative z-10 -mt-14 flex size-24 shrink-0 items-center justify-center rounded-full border-4 border-card bg-secondary font-serif text-3xl font-extrabold text-primary shadow-card sm:-mt-16 sm:size-28">
             AD
           </div>
           <div className="min-w-0 sm:pt-8">

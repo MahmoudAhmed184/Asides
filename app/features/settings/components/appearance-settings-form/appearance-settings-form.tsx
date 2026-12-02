@@ -1,5 +1,7 @@
 import { Monitor, Moon, Sun, type LucideIcon } from "lucide-react";
-import { useState, useSyncExternalStore } from "react";
+import { useState } from "react";
+
+import { useHydrated } from "~/hooks/use-hydrated";
 
 import {
   applyThemePreference,
@@ -35,11 +37,7 @@ const themeOptions = [
 }[];
 
 export function AppearanceSettingsForm() {
-  const mounted = useSyncExternalStore(
-    subscribe,
-    getClientSnapshot,
-    getServerSnapshot,
-  );
+  const mounted = useHydrated();
   const [preference, setPreference] = useState<ThemePreference | undefined>(
     undefined,
   );
@@ -100,20 +98,4 @@ export function AppearanceSettingsForm() {
       </p>
     </div>
   );
-}
-
-function subscribe() {
-  return unsubscribe;
-}
-
-function unsubscribe() {
-  return undefined;
-}
-
-function getClientSnapshot() {
-  return true;
-}
-
-function getServerSnapshot() {
-  return false;
 }

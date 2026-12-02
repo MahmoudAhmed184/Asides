@@ -1,4 +1,4 @@
-import { betterAuth } from "better-auth";
+import { betterAuth } from "better-auth/minimal";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { magicLink } from "better-auth/plugins/magic-link";
 import { eq } from "drizzle-orm";
@@ -156,7 +156,7 @@ export const auth = betterAuth({
       }),
 });
 
-export async function getCurrentSessionSummary(
+async function getCurrentSessionSummary(
   request: Request,
   options: GetCurrentSessionSummaryOptions = {},
 ): Promise<CurrentSessionSummary> {
@@ -211,9 +211,17 @@ export function getBetterAuthSessionWithHeaders(
   });
 }
 
+export function isAuthRoutePathname(pathname: string) {
+  return pathname === "/api/auth" || pathname.startsWith("/api/auth/");
+}
+
+export function isAccountSettingsPathname(pathname: string) {
+  return pathname === "/settings/account" || pathname === "/settings/account/";
+}
+
 export function shouldBypassSessionCookieCache(pathname: string) {
   return (
-    pathname === "/settings/account" ||
+    isAccountSettingsPathname(pathname) ||
     pathname === "/admin" ||
     pathname.startsWith("/admin/")
   );
@@ -240,10 +248,6 @@ export function withSessionCookieHeaders(
     status: response.status,
     statusText: response.statusText,
   });
-}
-
-export async function getPublicSessionSummary(request: Request) {
-  return toPublicSessionSummary(await getCurrentSessionSummary(request));
 }
 
 export function getCurrentSessionSummaryFromContext(
@@ -304,19 +308,6 @@ export function requireAuthenticatedSessionFromContext(
   return session as AuthenticatedSessionSummary;
 }
 
-export async function requireIncompleteProfileSession(
-  request: Request,
-): Promise<IncompleteProfileSessionSummary | Response> {
-  const session = await getCurrentSessionSummary(request);
-  const redirectPath = getIncompleteProfileGuardRedirectPath(session);
-
-  if (redirectPath !== undefined) {
-    return redirect(redirectPath);
-  }
-
-  return session as IncompleteProfileSessionSummary;
-}
-
 export function requireIncompleteProfileSessionFromContext(
   context: CurrentSessionContextReader,
 ): IncompleteProfileSessionSummary | Response {
@@ -328,19 +319,6 @@ export function requireIncompleteProfileSessionFromContext(
   }
 
   return session as IncompleteProfileSessionSummary;
-}
-
-export async function requireCompletedProfileSession(
-  request: Request,
-): Promise<CompletedProfileSessionSummary | Response> {
-  const session = await getCurrentSessionSummary(request);
-  const redirectPath = getCompletedProfileGuardRedirectPath(session);
-
-  if (redirectPath !== undefined) {
-    return redirect(redirectPath);
-  }
-
-  return session as CompletedProfileSessionSummary;
 }
 
 export function requireCompletedProfileSessionFromContext(

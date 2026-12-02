@@ -1,12 +1,13 @@
 import { PencilLine, Send, X } from "lucide-react";
 import {
-  forwardRef,
   useCallback,
   useEffect,
+  useEffectEvent,
   useId,
   useImperativeHandle,
   useRef,
   useState,
+  type Ref,
 } from "react";
 import { Form, useFetcher } from "react-router";
 
@@ -43,7 +44,9 @@ interface AnswerEditorProps {
   actionResult?: AnswerActionResult | undefined;
   disabled: boolean;
   editor: AnswerEditorViewData;
+  headingLevel?: 1 | 2;
   onDraftSavedBeforeClose?: (() => void) | undefined;
+  ref?: Ref<AnswerEditorHandle> | undefined;
 }
 
 export interface AnswerEditorHandle {
@@ -57,310 +60,394 @@ interface QuestionEditSnapshot {
 
 const answerCharacterLimit = 3_000;
 
-export const AnswerEditor = forwardRef<AnswerEditorHandle, AnswerEditorProps>(
-  function AnswerEditor(
-    { action, actionResult, disabled, editor, onDraftSavedBeforeClose },
-    ref,
-  ) {
-    const formId = useId();
-    const fetcher = useFetcher<{ answer: AnswerActionResult }>();
-    const draftActionResult = fetcher.data?.answer;
-    const effectiveActionResult = actionResult ?? draftActionResult;
-    const initialValues = getInitialValues(actionResult, editor.values);
-    const [values, setValues] = useState(initialValues);
-    const [cleanValues, setCleanValues] = useState(initialValues);
-    const [questionEditSnapshot, setQuestionEditSnapshot] =
-      useState<QuestionEditSnapshot>();
-    const closeAfterDraftSaveRef = useRef(false);
-    const submittedDraftRef = useRef<AnswerFormValues | undefined>(undefined);
-    const previousDraftActionResultRef = useRef<AnswerActionResult | undefined>(
-      draftActionResult,
-    );
+export function AnswerEditor({
+  action,
+  actionResult,
+  disabled,
+  editor,
+  headingLevel,
+  onDraftSavedBeforeClose,
+  ref,
+}: AnswerEditorProps) {
+  const formId = useId();
+  const fetcher = useFetcher<{ answer: AnswerActionResult }>();
+  const draftActionResult = fetcher.data?.answer;
+  const initialValues = getInitialValues(actionResult, editor.values);
+  const [values, setValues] = useState(initialValues);
+  const [cleanValues, setCleanValues] = useState(initialValues);
+  const [questionEditSnapshot, setQuestionEditSnapshot] =
+    useState<QuestionEditSnapshot>();
+  const [submittedDraft, setSubmittedDraft] = useState<
+    AnswerFormValues | undefined
+  >(undefined);
+  const [closeRequested, setCloseRequested] = useState(false);
+  const [readyToCloseSignal, setReadyToCloseSignal] = useState<
+    AnswerActionResult | undefined
+  >(undefined);
+  const [pendingResubmit, setPendingResubmit] = useState<
+    { id: AnswerActionResult; values: AnswerFormValues } | undefined
+  >(undefined);
+  const [previousRouteActionResult, setPreviousRouteActionResult] = useState<
+    AnswerActionResult | undefined
+  >(actionResult);
+  const [previousDraftActionResult, setPreviousDraftActionResult] = useState<
+    AnswerActionResult | undefined
+  >(draftActionResult);
+  const [latestActionSource, setLatestActionSource] = useState<
+    "route" | "draft" | undefined
+  >(
+    actionResult !== undefined
+      ? "route"
+      : draftActionResult !== undefined
+        ? "draft"
+        : undefined,
+  );
 
-    useEffect(() => {
-      if (
-        effectiveActionResult?.status === "invalid" ||
-        effectiveActionResult?.status === "denied"
-      ) {
-        // Server validation is the external source of truth for these fields.
-        // eslint-disable-next-line react-hooks/set-state-in-effect
-        setValues(effectiveActionResult.values);
-      }
-    }, [effectiveActionResult]);
+  if (actionResult !== previousRouteActionResult) {
+    setPreviousRouteActionResult(actionResult);
 
-    const fieldErrors = getFieldErrors(effectiveActionResult);
-    const formError = getFormError(effectiveActionResult);
-    const answerCharactersRemaining =
-      answerCharacterLimit - values.answerText.length;
-    const isSubmitting = fetcher.state !== "idle";
-    const FormComponent = action === undefined ? Form : fetcher.Form;
-    const submitDraftValues = useCallback(
-      (draftValues: AnswerFormValues) => {
-        submittedDraftRef.current = draftValues;
-        void fetcher.submit(createDraftFormData(draftValues), {
-          ...(action === undefined ? {} : { action }),
-          method: "post",
-        });
-      },
-      [action, fetcher],
-    );
-    const saveDraftIfNeeded = useCallback(
-      (closeAfterSave: boolean) => {
-        if (
-          values.answerText.trim().length === 0 ||
-          areAnswerValuesEqual(values, cleanValues)
-        ) {
-          return false;
-        }
+    if (actionResult !== undefined) {
+      setLatestActionSource("route");
+    }
+  }
 
-        if (
-          fetcher.state !== "idle" &&
-          fetcher.formData?.get("intent") === "publish"
-        ) {
-          return true;
-        }
+  let nextLatestActionSource = latestActionSource;
 
-        closeAfterDraftSaveRef.current = closeAfterSave;
+  if (draftActionResult !== previousDraftActionResult) {
+    setPreviousDraftActionResult(draftActionResult);
 
-        if (
-          fetcher.state !== "idle" &&
-          submittedDraftRef.current !== undefined &&
-          areAnswerValuesEqual(values, submittedDraftRef.current)
-        ) {
-          return true;
-        }
+    if (draftActionResult !== undefined) {
+      nextLatestActionSource = "draft";
+      setLatestActionSource("draft");
+    }
 
-        submitDraftValues(values);
-        return true;
-      },
-      [cleanValues, fetcher.formData, fetcher.state, submitDraftValues, values],
-    );
-
-    useImperativeHandle(
-      ref,
-      () => ({
-        saveDraftBeforeClose: () => saveDraftIfNeeded(true),
-      }),
-      [saveDraftIfNeeded],
-    );
-
-    useEffect(() => {
-      const isNewResult =
-        previousDraftActionResultRef.current !== draftActionResult;
-
-      if (draftActionResult?.status === "draft_saved" && isNewResult) {
-        const savedValues = submittedDraftRef.current;
-
-        if (savedValues !== undefined) {
-          setCleanValues(savedValues);
-        }
-
-        if (closeAfterDraftSaveRef.current) {
-          if (
-            savedValues !== undefined &&
-            values.answerText.trim().length > 0 &&
-            !areAnswerValuesEqual(values, savedValues)
-          ) {
-            submitDraftValues(values);
-          } else {
-            closeAfterDraftSaveRef.current = false;
-            onDraftSavedBeforeClose?.();
-          }
-        }
-      } else if (
-        isNewResult &&
-        (draftActionResult?.status === "invalid" ||
-          draftActionResult?.status === "denied")
-      ) {
-        closeAfterDraftSaveRef.current = false;
+    if (draftActionResult?.status === "draft_saved") {
+      if (submittedDraft !== undefined) {
+        setCleanValues(submittedDraft);
       }
 
-      previousDraftActionResultRef.current = draftActionResult;
-    }, [draftActionResult, onDraftSavedBeforeClose, submitDraftValues, values]);
+      if (closeRequested) {
+        if (
+          submittedDraft !== undefined &&
+          values.answerText.trim().length > 0 &&
+          !areAnswerValuesEqual(values, submittedDraft)
+        ) {
+          setSubmittedDraft(values);
+          setPendingResubmit({ id: draftActionResult, values });
+        } else {
+          setCloseRequested(false);
+          setReadyToCloseSignal(draftActionResult);
+        }
+      }
+    } else if (
+      draftActionResult?.status === "invalid" ||
+      draftActionResult?.status === "denied"
+    ) {
+      setCloseRequested(false);
+    }
+  }
 
-    const changeQuestionTextMode = (questionTextMode: QuestionTextMode) => {
-      setQuestionEditSnapshot(undefined);
-      setValues((current) => ({
-        ...current,
-        questionTextMode,
-      }));
-    };
-    const startQuestionEditing = () => {
-      setQuestionEditSnapshot({
-        editedQuestionText: values.editedQuestionText,
-        questionTextMode: values.questionTextMode,
+  const effectiveActionResult =
+    nextLatestActionSource === "draft"
+      ? (draftActionResult ?? actionResult)
+      : (actionResult ?? draftActionResult);
+  const [previousEffectiveActionResult, setPreviousEffectiveActionResult] =
+    useState<AnswerActionResult | undefined>(effectiveActionResult);
+  const lastHandledCloseSignalRef = useRef<AnswerActionResult | undefined>(
+    undefined,
+  );
+  const lastHandledResubmitRef = useRef<
+    { id: AnswerActionResult; values: AnswerFormValues } | undefined
+  >(undefined);
+  const editQuestionButtonRef = useRef<HTMLButtonElement>(null);
+
+  if (effectiveActionResult !== previousEffectiveActionResult) {
+    setPreviousEffectiveActionResult(effectiveActionResult);
+
+    if (
+      effectiveActionResult?.status === "invalid" ||
+      effectiveActionResult?.status === "denied"
+    ) {
+      setValues(effectiveActionResult.values);
+    }
+  }
+
+  const fieldErrors = getFieldErrors(effectiveActionResult);
+  const formError = getFormError(effectiveActionResult);
+  const answerCharactersRemaining =
+    answerCharacterLimit - values.answerText.length;
+  const isSubmitting = fetcher.state !== "idle";
+  const FormComponent = action === undefined ? Form : fetcher.Form;
+  const Heading =
+    (headingLevel ?? (action === undefined ? 1 : 2)) === 2 ? "h2" : "h1";
+  const submitDraftValues = useCallback(
+    (draftValues: AnswerFormValues) => {
+      setSubmittedDraft(draftValues);
+      void fetcher.submit(createDraftFormData(draftValues), {
+        ...(action === undefined ? {} : { action }),
+        method: "post",
       });
-      setValues((current) => ({
-        ...current,
-        editedQuestionText:
-          current.editedQuestionText.length === 0
-            ? editor.question.text
-            : current.editedQuestionText,
-      }));
-    };
-    const cancelQuestionEditing = () => {
-      if (questionEditSnapshot === undefined) {
-        return;
+    },
+    [action, fetcher],
+  );
+  const saveDraftIfNeeded = useCallback(
+    (closeAfterSave: boolean) => {
+      if (
+        values.answerText.trim().length === 0 ||
+        areAnswerValuesEqual(values, cleanValues)
+      ) {
+        return false;
       }
 
-      setValues((current) => ({
-        ...current,
-        ...questionEditSnapshot,
-      }));
-      setQuestionEditSnapshot(undefined);
-    };
+      if (
+        fetcher.state !== "idle" &&
+        fetcher.formData?.get("intent") === "publish"
+      ) {
+        return true;
+      }
 
-    return (
-      <section
-        aria-labelledby="answer-editor-title"
-        className="flex max-h-full w-full max-w-[44rem] flex-col overflow-hidden rounded-3xl border bg-card text-card-foreground shadow-[var(--shadow-card)]"
+      if (closeAfterSave) {
+        setCloseRequested(true);
+      }
+
+      if (
+        fetcher.state !== "idle" &&
+        submittedDraft !== undefined &&
+        areAnswerValuesEqual(values, submittedDraft)
+      ) {
+        return true;
+      }
+
+      submitDraftValues(values);
+      return true;
+    },
+    [
+      cleanValues,
+      fetcher.formData,
+      fetcher.state,
+      submitDraftValues,
+      submittedDraft,
+      values,
+    ],
+  );
+
+  useImperativeHandle(
+    ref,
+    () => ({
+      saveDraftBeforeClose: () => saveDraftIfNeeded(true),
+    }),
+    [saveDraftIfNeeded],
+  );
+
+  const handleDraftSavedBeforeClose = useEffectEvent(() => {
+    onDraftSavedBeforeClose?.();
+  });
+  const handlePendingResubmit = useEffectEvent(
+    (draftValues: AnswerFormValues) => {
+      void fetcher.submit(createDraftFormData(draftValues), {
+        ...(action === undefined ? {} : { action }),
+        method: "post",
+      });
+    },
+  );
+
+  useEffect(() => {
+    if (
+      readyToCloseSignal !== undefined &&
+      lastHandledCloseSignalRef.current !== readyToCloseSignal
+    ) {
+      lastHandledCloseSignalRef.current = readyToCloseSignal;
+      handleDraftSavedBeforeClose();
+    }
+  }, [readyToCloseSignal]);
+
+  useEffect(() => {
+    if (
+      pendingResubmit !== undefined &&
+      lastHandledResubmitRef.current !== pendingResubmit
+    ) {
+      lastHandledResubmitRef.current = pendingResubmit;
+      handlePendingResubmit(pendingResubmit.values);
+    }
+  }, [pendingResubmit]);
+
+  const changeQuestionTextMode = (questionTextMode: QuestionTextMode) => {
+    setQuestionEditSnapshot(undefined);
+    setValues((current) => ({
+      ...current,
+      questionTextMode,
+    }));
+  };
+  const startQuestionEditing = () => {
+    setQuestionEditSnapshot({
+      editedQuestionText: values.editedQuestionText,
+      questionTextMode: values.questionTextMode,
+    });
+    setValues((current) => ({
+      ...current,
+      editedQuestionText:
+        current.editedQuestionText.length === 0
+          ? editor.question.text
+          : current.editedQuestionText,
+    }));
+  };
+  const cancelQuestionEditing = () => {
+    if (questionEditSnapshot === undefined) {
+      return;
+    }
+
+    setValues((current) => ({
+      ...current,
+      ...questionEditSnapshot,
+    }));
+    setQuestionEditSnapshot(undefined);
+    window.requestAnimationFrame(() => {
+      editQuestionButtonRef.current?.focus();
+    });
+  };
+
+  return (
+    <section
+      aria-labelledby="answer-editor-title"
+      className="flex max-h-full w-full max-w-[44rem] flex-col overflow-hidden rounded-3xl border bg-card text-card-foreground shadow-card"
+    >
+      <ActionToast
+        message={getAnswerActionToastMessage(effectiveActionResult, formError)}
+        tone={
+          effectiveActionResult?.status === "draft_saved" ? "success" : "error"
+        }
+        trigger={effectiveActionResult}
+      />
+      <Heading className="sr-only" id="answer-editor-title">
+        Answer question
+      </Heading>
+      <FormComponent
+        {...(action === undefined ? {} : { action })}
+        aria-label="Answer editor"
+        className="min-h-0 flex-1 overflow-y-auto"
+        id={formId}
+        method="post"
       >
-        <ActionToast
-          message={getAnswerActionToastMessage(
-            effectiveActionResult,
-            formError,
-          )}
-          tone={
-            effectiveActionResult?.status === "draft_saved"
-              ? "success"
-              : "error"
-          }
-          trigger={effectiveActionResult}
-        />
-        <h1 className="sr-only" id="answer-editor-title">
-          Answer question
-        </h1>
-        <FormComponent
-          {...(action === undefined ? {} : { action })}
-          aria-label="Answer editor"
-          className="min-h-0 flex-1 overflow-y-auto"
-          id={formId}
-          method="post"
-        >
-          <FieldGroup className="gap-5 p-5 sm:p-6">
-            <fieldset className="contents" disabled={disabled}>
-              <QuestionContext
-                editedQuestionError={fieldErrors.editedQuestionText}
-                editedQuestionText={values.editedQuestionText}
-                isEditingQuestion={questionEditSnapshot !== undefined}
-                onCancelQuestionEditing={cancelQuestionEditing}
-                onEditQuestion={startQuestionEditing}
-                onEditedQuestionChange={(editedQuestionText) => {
-                  setValues((current) => ({
-                    ...current,
-                    editedQuestionText,
-                    questionTextMode:
-                      editedQuestionText === editor.question.text
-                        ? "original"
-                        : "edited",
-                  }));
-                }}
-                question={editor.question}
-              />
+        <FieldGroup className="gap-5 p-5 sm:p-6">
+          <fieldset className="contents" disabled={disabled}>
+            <QuestionContext
+              editQuestionButtonRef={editQuestionButtonRef}
+              editedQuestionError={fieldErrors.editedQuestionText}
+              editedQuestionText={values.editedQuestionText}
+              isEditingQuestion={questionEditSnapshot !== undefined}
+              onCancelQuestionEditing={cancelQuestionEditing}
+              onEditQuestion={startQuestionEditing}
+              onEditedQuestionChange={(editedQuestionText) => {
+                setValues((current) => ({
+                  ...current,
+                  editedQuestionText,
+                  questionTextMode:
+                    editedQuestionText === editor.question.text
+                      ? "original"
+                      : "edited",
+                }));
+              }}
+              question={editor.question}
+            />
 
-              <QuestionWordingControl
-                error={fieldErrors.questionTextMode}
-                onChange={changeQuestionTextMode}
-                value={values.questionTextMode}
-              />
+            <QuestionWordingControl
+              error={fieldErrors.questionTextMode}
+              onChange={changeQuestionTextMode}
+              value={values.questionTextMode}
+            />
 
-              <Field
-                data-invalid={
-                  fieldErrors.answerText !== undefined ? true : undefined
-                }
-              >
-                <div className="flex items-center justify-between gap-4">
-                  <FieldLabel htmlFor="answerText">Answer</FieldLabel>
-                  <span
-                    aria-live="polite"
-                    className={cn(
-                      "font-mono text-xs",
-                      answerCharactersRemaining < 0
-                        ? "text-destructive"
-                        : "text-muted-foreground",
-                    )}
-                    id="answerText-counter"
-                  >
-                    {formatCharacterCount(
-                      Math.max(answerCharactersRemaining, 0),
-                    )}{" "}
-                    left
-                  </span>
-                </div>
-                <Textarea
-                  aria-describedby="answerText-description answerText-counter answerText-message"
-                  aria-invalid={fieldErrors.answerText !== undefined}
-                  className="scroll-mb-32"
-                  id="answerText"
-                  maxLength={answerCharacterLimit}
-                  name="answerText"
-                  onChange={(event) => {
-                    setValues((current) => ({
-                      ...current,
-                      answerText: event.target.value,
-                    }));
-                  }}
-                  onBlur={(event) => {
-                    if (
-                      event.relatedTarget instanceof HTMLButtonElement &&
-                      event.relatedTarget.type === "submit"
-                    ) {
-                      return;
-                    }
-
-                    saveDraftIfNeeded(false);
-                  }}
-                  placeholder="Write the answer you will publish..."
-                  rows={4}
-                  value={values.answerText}
-                />
-                <FieldDescription id="answerText-description">
-                  3,000 characters max. Line breaks are preserved when
-                  published.
-                </FieldDescription>
-                <FieldError
-                  id="answerText-message"
-                  message={fieldErrors.answerText}
-                />
-              </Field>
-
-              <FollowUpPermissionControl
-                defaultPermission={editor.followUpPermissionDefault}
-                error={fieldErrors.followUpPermissionOverride}
-                onChange={(followUpPermissionOverride) => {
-                  setValues((current) => ({
-                    ...current,
-                    followUpPermissionOverride,
-                  }));
-                }}
-                value={values.followUpPermissionOverride}
-              />
-            </fieldset>
-          </FieldGroup>
-        </FormComponent>
-        <footer className="shrink-0 border-t border-border/60 bg-secondary p-4 sm:p-5">
-          <div className="flex justify-end">
-            <PendingButton
-              disabled={disabled || isSubmitting}
-              form={formId}
-              name="intent"
-              pending={
-                isSubmitting && fetcher.formData?.get("intent") === "publish"
+            <Field
+              data-invalid={
+                fieldErrors.answerText !== undefined ? true : undefined
               }
-              pendingText="Publishing"
-              size="sm"
-              type="submit"
-              value="publish"
             >
-              <Send data-icon="inline-start" />
-              Publish answer
-            </PendingButton>
-          </div>
-        </footer>
-      </section>
-    );
-  },
-);
+              <div className="flex items-center justify-between gap-4">
+                <FieldLabel htmlFor="answerText">Answer</FieldLabel>
+                <span
+                  className={cn(
+                    "font-mono text-xs",
+                    answerCharactersRemaining < 0
+                      ? "text-destructive"
+                      : "text-muted-foreground",
+                  )}
+                  id="answerText-counter"
+                >
+                  {formatCharacterCount(Math.max(answerCharactersRemaining, 0))}{" "}
+                  left
+                </span>
+              </div>
+              <Textarea
+                aria-describedby="answerText-description answerText-counter answerText-message"
+                aria-invalid={fieldErrors.answerText !== undefined}
+                className="scroll-mb-32"
+                id="answerText"
+                maxLength={answerCharacterLimit}
+                name="answerText"
+                onChange={(event) => {
+                  setValues((current) => ({
+                    ...current,
+                    answerText: event.target.value,
+                  }));
+                }}
+                onBlur={(event) => {
+                  if (
+                    event.relatedTarget instanceof HTMLButtonElement &&
+                    event.relatedTarget.type === "submit"
+                  ) {
+                    return;
+                  }
+
+                  saveDraftIfNeeded(false);
+                }}
+                placeholder="Write the answer you will publish..."
+                rows={4}
+                value={values.answerText}
+              />
+              <FieldDescription id="answerText-description">
+                3,000 characters max. Line breaks are preserved when published.
+              </FieldDescription>
+              <FieldError
+                id="answerText-message"
+                message={fieldErrors.answerText}
+              />
+            </Field>
+
+            <FollowUpPermissionControl
+              defaultPermission={editor.followUpPermissionDefault}
+              error={fieldErrors.followUpPermissionOverride}
+              onChange={(followUpPermissionOverride) => {
+                setValues((current) => ({
+                  ...current,
+                  followUpPermissionOverride,
+                }));
+              }}
+              value={values.followUpPermissionOverride}
+            />
+          </fieldset>
+        </FieldGroup>
+      </FormComponent>
+      <footer className="shrink-0 border-t border-border/60 bg-secondary p-4 sm:p-5">
+        <div className="flex justify-end">
+          <PendingButton
+            disabled={disabled || isSubmitting}
+            form={formId}
+            name="intent"
+            pending={
+              isSubmitting && fetcher.formData?.get("intent") === "publish"
+            }
+            pendingText="Publishing"
+            size="sm"
+            type="submit"
+            value="publish"
+          >
+            <Send data-icon="inline-start" />
+            Publish answer
+          </PendingButton>
+        </div>
+      </footer>
+    </section>
+  );
+}
 
 function getInitialValues(
   actionResult: AnswerActionResult | undefined,
@@ -392,6 +479,7 @@ function getAnswerActionToastMessage(
 }
 
 function QuestionContext({
+  editQuestionButtonRef,
   editedQuestionError,
   editedQuestionText,
   isEditingQuestion,
@@ -400,6 +488,7 @@ function QuestionContext({
   onEditedQuestionChange,
   question,
 }: {
+  editQuestionButtonRef: Ref<HTMLButtonElement>;
   editedQuestionError?: string | undefined;
   editedQuestionText: string;
   isEditingQuestion: boolean;
@@ -437,14 +526,15 @@ function QuestionContext({
         ) : (
           <Button
             aria-label="Edit public question wording"
-            className="size-11 p-0"
+            className="size-11"
             onClick={onEditQuestion}
-            size="lg"
+            ref={editQuestionButtonRef}
+            size="icon"
             title="Edit public question wording"
             type="button"
             variant="ghost"
           >
-            <PencilLine aria-hidden="true" data-icon="inline-start" />
+            <PencilLine aria-hidden="true" className="size-4" />
           </Button>
         )}
       </div>

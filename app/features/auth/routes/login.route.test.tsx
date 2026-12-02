@@ -25,7 +25,10 @@ describe("LoginRoute", () => {
     });
 
     expect(
-      screen.getByRole("heading", { name: /sign in to askora/i }),
+      screen.getByRole("heading", { level: 1, name: /your questions are waiting/i }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { level: 2, name: /sign in to askora/i }),
     ).toBeInTheDocument();
     expect(
       screen.getByText(/not configured in this environment/i),

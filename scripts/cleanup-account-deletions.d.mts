@@ -25,3 +25,7 @@ export function createPoolCleanupStore(pool: unknown): {
   }): Promise<{ status: string }>;
   cleanupRetentionData(options: { now: Date }): Promise<unknown>;
 };
+
+export function createAnonymizedEmail(userId: string): string;
+
+export function createAnonymizedUsername(profileId: string): string;

@@ -23,7 +23,6 @@ import {
   encodeFeedCursor,
   type FeedCursor,
 } from "~/features/social/validations/social.validations";
-import { isPublicThreadItemVisible } from "~/features/threads/thread-visibility";
 import {
   getQuestionDirection,
   type QuestionDisplayDirection,
@@ -279,15 +278,6 @@ function toSocialFeedItem(
       },
     }),
   };
-}
-
-export function isVisibleSocialFeedRow(row: SocialFeedRow) {
-  return (
-    isPublicThreadItemVisible(row) &&
-    row.ownerIsActive &&
-    row.ownerUserDeletedAt === null &&
-    !row.blockedByOwner
-  );
 }
 
 function createCursorFromRow(row: SocialFeedRow | undefined): FeedCursor {

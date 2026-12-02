@@ -1,4 +1,4 @@
-import { AlertTriangle, Inbox, Search } from "lucide-react";
+import { Inbox, Search, TriangleAlert } from "lucide-react";
 import { Link } from "react-router";
 
 import { Badge } from "~/components/ui/badge/badge";
@@ -19,7 +19,7 @@ interface ReportQueueProps {
 
 export function ReportQueue({ queue }: ReportQueueProps) {
   return (
-    <section className="overflow-hidden rounded-3xl border bg-card text-card-foreground shadow-[var(--shadow-card)]">
+    <section className="overflow-hidden rounded-3xl border bg-card text-card-foreground shadow-card">
       <div className="border-b bg-secondary px-5 py-4 sm:px-6">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
           <div>
@@ -164,7 +164,7 @@ function ReportQueueRow({
         </span>
         {report.targetStatus === "missing" ? (
           <span className="inline-flex items-center gap-1 rounded-full bg-destructive/10 px-2.5 py-1 text-destructive">
-            <AlertTriangle aria-hidden="true" className="size-3" />
+            <TriangleAlert aria-hidden="true" className="size-3" />
             Missing
           </span>
         ) : null}

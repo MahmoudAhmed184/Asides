@@ -15,9 +15,3 @@ export const notificationActionSchema = z.discriminatedUnion("intent", [
     intent: z.literal("mark_all_read"),
   }),
 ]);
-
-export type NotificationActionSubmission = z.infer<
-  typeof notificationActionSchema
->;
-export type NotificationActionIntent =
-  (typeof notificationActionIntentValues)[number];

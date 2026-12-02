@@ -381,6 +381,76 @@ describe("public profile components", () => {
     });
   });
 
+  it("keeps the silent edit dialog open with inline error on failure and closes on success", async () => {
+    let callCount = 0;
+    const router = createMemoryRouter(
+      [
+        {
+          path: "/",
+          element: (
+            <PublicAnswerList
+              answers={[createPublishedAnswer()]}
+              controls={{ canManage: true, disabled: false }}
+              profile={answerListProfile}
+            />
+          ),
+        },
+        {
+          path: "/answers/:threadItemPublicId/actions",
+          action: async ({ request }) => {
+            await request.formData();
+            callCount += 1;
+            if (callCount === 1) {
+              return {
+                publishedAnswer: {
+                  status: "invalid",
+                  values: { intent: "edit", answerText: "" },
+                  fieldErrors: { answerText: "Write an answer." },
+                  formError: "Write an answer.",
+                },
+              };
+            }
+
+            return {
+              publishedAnswer: {
+                status: "edited",
+                threadItemPublicId: "titem_1",
+                redirectTo: "/person#published-answers",
+              },
+            };
+          },
+        },
+      ],
+      { initialEntries: ["/"] },
+    );
+
+    render(<RouterProvider router={router} />);
+    openPublishedAnswerMenu();
+    fireEvent.click(screen.getByRole("menuitem", { name: "Edit silently" }));
+
+    const dialog = screen.getByRole("dialog", { name: "Silent edit" });
+    fireEvent.change(screen.getByRole("textbox", { name: "Answer text" }), {
+      target: { value: "" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Save answer" }));
+
+    await waitFor(() => {
+      expect(screen.getByText("Write an answer.")).toBeInTheDocument();
+    });
+    expect(dialog).toBeInTheDocument();
+
+    fireEvent.change(screen.getByRole("textbox", { name: "Answer text" }), {
+      target: { value: "Updated answer" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Save answer" }));
+
+    await waitFor(() => {
+      expect(
+        screen.queryByRole("dialog", { name: "Silent edit" }),
+      ).not.toBeInTheDocument();
+    });
+  });
+
   it("renders profile side rail pinned threads without ask state", () => {
     renderWithRouter(
       <ProfileSideRail

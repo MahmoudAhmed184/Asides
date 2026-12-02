@@ -15,8 +15,8 @@ export const adminActionNotesSchema = z.preprocess(
     typeof value === "string" && value.trim().length === 0 ? undefined : value,
   z
     .string()
-    .transform((value) => value.trim())
-    .pipe(z.string().max(1_000, "Notes must be 1,000 characters or fewer."))
+    .trim()
+    .max(1_000, "Notes must be 1,000 characters or fewer.")
     .optional(),
 );
 

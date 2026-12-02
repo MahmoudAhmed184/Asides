@@ -2,11 +2,11 @@
 
 ## Project Structure & Module Organization
 
-Askora is a React Router 7 application written in TypeScript. Production code lives in `app/`: feature slices are under `app/features/<feature>`, shared UI under `app/components`, common utilities under `app/lib`, and database code under `app/db`. Within a feature, keep routes in `routes/`, UI in `components/`, reads in `queries/`, server workflows in `services/`, DTOs in `types/`, and Zod schemas in `validations/`. Drizzle migrations live in `drizzle/`, static assets in `public/`, operational scripts in `scripts/`, and Playwright tests in `tests/e2e/`. `design/prototype/` is a separate Vite prototype and is excluded from main lint and typecheck runs.
+Askora is a React Router 8 application written in TypeScript. Production code lives in `app/`: feature slices are under `app/features/<feature>`, shared UI under `app/components`, common utilities under `app/lib`, and database code under `app/db`. Within a feature, keep routes in `routes/`, UI in `components/`, reads in `queries/`, server workflows in `services/`, DTOs in `types/`, and Zod schemas in `validations/`. Drizzle migrations live in `drizzle/`, static assets in `public/`, operational scripts in `scripts/`, and Playwright tests in `tests/e2e/`. `design/prototype/` is a separate Vite prototype and is excluded from main lint and typecheck runs.
 
 ## Build, Test, and Development Commands
 
-- `npm ci`: install locked dependencies; Node 22.12 or newer is required.
+- `npm ci`: install locked dependencies; Node 24.15 or newer is required.
 - `npm run dev`: start the React Router development server.
 - `npm run build && npm start`: build and serve the production bundle.
 - `npm run typecheck`: generate route types and run strict TypeScript checks.

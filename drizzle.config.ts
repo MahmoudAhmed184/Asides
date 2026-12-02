@@ -11,19 +11,18 @@ const optionalUrl = z.preprocess(
 );
 
 const drizzleEnvSchema = z.object({
-  DATABASE_URL: z.preprocess(emptyStringToUndefined, z.url()),
+  DATABASE_URL: optionalUrl,
   DIRECT_DATABASE_URL: optionalUrl,
 });
 
 const drizzleEnv = drizzleEnvSchema.parse(process.env);
+const databaseUrl = drizzleEnv.DIRECT_DATABASE_URL ?? drizzleEnv.DATABASE_URL;
 
 export default defineConfig({
   schema: "./app/db/schema/index.ts",
   out: "./drizzle",
   dialect: "postgresql",
-  dbCredentials: {
-    url: drizzleEnv.DIRECT_DATABASE_URL ?? drizzleEnv.DATABASE_URL,
-  },
+  ...(databaseUrl !== undefined ? { dbCredentials: { url: databaseUrl } } : {}),
   strict: true,
   verbose: true,
 });

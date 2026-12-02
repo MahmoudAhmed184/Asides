@@ -37,4 +37,29 @@ describe("question-generation migration", () => {
     );
     expect(cleanupMigration).toContain('DROP TYPE "public"."question_source"');
   });
+
+  it("upgrades model preference enum to gemini-3.8-flash while keeping historical model_used values", async () => {
+    const upgradeMigration = await readFile(
+      resolve("drizzle/0022_upgrade-gemini-3-8-flash.sql"),
+      "utf8",
+    );
+    const journal = JSON.parse(
+      await readFile(resolve("drizzle/meta/_journal.json"), "utf8"),
+    );
+
+    expect(upgradeMigration).toContain(
+      `UPDATE "question_generation_settings" SET "model_preference" = 'gemini-3.8-flash' WHERE "model_preference" = 'gemini-3.6-flash'`,
+    );
+    expect(upgradeMigration).toContain(
+      `CREATE TYPE "public"."question_generation_model_preference" AS ENUM('auto', 'gemini-3.8-flash', 'gemini-3.5-flash-lite')`,
+    );
+    expect(upgradeMigration).toContain(
+      `CHECK ("question_generation_batches"."model_used" in ('gemini-3.8-flash', 'gemini-3.6-flash', 'gemini-3.5-flash', 'gemini-3.5-flash-lite', 'gemini-3.1-flash-lite'))`,
+    );
+    expect(
+      journal.entries.some(
+        (entry) => entry.tag === "0022_upgrade-gemini-3-8-flash",
+      ),
+    ).toBe(true);
+  });
 });

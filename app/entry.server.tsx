@@ -1,29 +1,36 @@
 import { PassThrough } from "node:stream";
 import { randomUUID } from "node:crypto";
 import { createReadableStreamFromReadable } from "@react-router/node";
-import type { AppLoadContext, EntryContext } from "react-router";
+import { isbot } from "isbot";
+import type { EntryContext, RouterContextProvider } from "react-router";
 import { ServerRouter } from "react-router";
 import { renderToPipeableStream } from "react-dom/server";
 
-const ABORT_DELAY = 5_000;
+export const streamTimeout = 5_000;
 
 export default function handleRequest(
   request: Request,
   responseStatusCode: number,
   responseHeaders: Headers,
   routerContext: EntryContext,
-  _loadContext: AppLoadContext,
+  _loadContext: RouterContextProvider,
 ) {
-  void _loadContext;
-
   return new Promise<Response>((resolve, reject) => {
-    const body = new PassThrough();
-    const stream = createReadableStreamFromReadable(body);
+    let shellRendered = false;
+    const userAgent = request.headers.get("user-agent");
+    const readyOption =
+      (userAgent !== null && isbot(userAgent)) || routerContext.isSpaMode
+        ? "onAllReady"
+        : "onShellReady";
 
     const { pipe, abort } = renderToPipeableStream(
       <ServerRouter context={routerContext} url={request.url} />,
       {
-        onShellReady() {
+        [readyOption]() {
+          shellRendered = true;
+          const body = new PassThrough();
+          const stream = createReadableStreamFromReadable(body);
+
           responseHeaders.set("Content-Type", "text/html");
           resolve(
             new Response(stream, {
@@ -39,12 +46,14 @@ export default function handleRequest(
         },
         onError(error) {
           responseStatusCode = 500;
-          handleError(error, { request });
+          if (shellRendered) {
+            handleError(error, { request });
+          }
         },
       },
     );
 
-    setTimeout(abort, ABORT_DELAY);
+    setTimeout(abort, streamTimeout + 1_000);
   });
 }
 

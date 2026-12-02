@@ -67,7 +67,7 @@ function DraftCard({
   });
 
   return (
-    <article className="flex flex-col gap-4 rounded-3xl border bg-card p-6 text-card-foreground shadow-[var(--shadow-card)] transition-[border-color] duration-[250ms] ease-[ease] hover:border-border-strong">
+    <article className="flex flex-col gap-4 rounded-3xl border bg-card p-6 text-card-foreground shadow-card transition-[border-color] duration-[250ms] ease-[ease] hover:border-border-strong">
       <header className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
         <div className="flex min-w-0 flex-col gap-2">
           <DraftQuestionSender draft={draft} />

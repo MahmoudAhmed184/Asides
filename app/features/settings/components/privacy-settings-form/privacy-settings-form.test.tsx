@@ -64,6 +64,13 @@ describe("PrivacySettingsForm", () => {
       screen.getByRole("switch", { name: "Reaction counts" }),
     ).not.toBeChecked();
     expect(new FormData(form).get("showLikeCounts")).toBe("false");
+
+    fireEvent.click(screen.getByText("Reaction counts"));
+
+    expect(
+      screen.getByRole("switch", { name: "Reaction counts" }),
+    ).toBeChecked();
+    expect(new FormData(form).get("showLikeCounts")).toBe("true");
   });
 
   it("disables the switches while the account is suspended", () => {

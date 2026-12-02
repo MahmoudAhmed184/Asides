@@ -1,4 +1,4 @@
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, X } from "lucide-react";
 import { useEffect, useRef, type KeyboardEvent, type ReactNode } from "react";
 import { data, Link, redirect, useActionData, useNavigate } from "react-router";
 
@@ -117,29 +117,42 @@ export default function AnswerRoute({ loaderData }: Route.ComponentProps) {
   }
 
   const editor = (
-    <div className="flex min-h-0 w-full max-w-[44rem]">
-      <AnswerEditor
-        actionResult={actionData?.answer}
-        disabled={isSuspended}
-        editor={editorData}
-        key={editorData.question.publicId}
-        onDraftSavedBeforeClose={finishClose}
-        ref={editorRef}
-      />
+    <div className="flex min-h-0 w-full max-w-[44rem] flex-col gap-2">
+      <div className="flex justify-end">
+        <Button
+          asChild
+          className="bg-card/95 backdrop-blur-sm"
+          size="sm"
+          variant="outline"
+        >
+          <Link
+            aria-label="Close answer editor"
+            onClick={(event) => {
+              event.preventDefault();
+              requestClose();
+            }}
+            to={closeHref}
+          >
+            <X aria-hidden="true" data-icon="inline-start" />
+            Close
+          </Link>
+        </Button>
+      </div>
+      <div className="flex min-h-0 flex-1">
+        <AnswerEditor
+          actionResult={actionData?.answer}
+          disabled={isSuspended}
+          editor={editorData}
+          key={editorData.question.publicId}
+          onDraftSavedBeforeClose={finishClose}
+          ref={editorRef}
+        />
+      </div>
     </div>
   );
 
   return (
-    <div className="fixed inset-0 z-[70] flex items-center justify-center overflow-hidden px-4 pb-[calc(7rem+env(safe-area-inset-bottom))] pt-6 sm:px-6 sm:pb-28 sm:pt-10">
-      <Link
-        aria-label="Close answer editor"
-        className="absolute inset-0 bg-background/92"
-        onClick={(event) => {
-          event.preventDefault();
-          requestClose();
-        }}
-        to={closeHref}
-      />
+    <div className="fixed inset-0 z-[70] flex items-center justify-center overflow-hidden bg-background/92 px-4 pb-[calc(7rem+env(safe-area-inset-bottom))] pt-6 sm:px-6 sm:pb-28 sm:pt-10">
       <AnswerRouteDialog onRequestClose={requestClose}>
         {editor}
       </AnswerRouteDialog>
@@ -205,10 +218,15 @@ function AnswerRouteDialog({
   return (
     <dialog
       aria-labelledby="answer-editor-title"
-      className="fixed inset-0 z-10 m-auto max-h-[calc(100svh_-_9rem_-_env(safe-area-inset-bottom))] w-full max-w-[44rem] overflow-hidden border-0 bg-transparent p-0 backdrop:bg-background/88 open:flex sm:max-h-[calc(100svh_-_9rem)]"
+      className="fixed inset-0 m-auto max-h-[calc(100svh-9rem-env(safe-area-inset-bottom))] w-full max-w-[44rem] overflow-hidden border-0 bg-transparent p-0 backdrop:bg-background/88 open:flex sm:max-h-[calc(100svh-9rem)]"
       onCancel={(event) => {
         event.preventDefault();
         onRequestClose();
+      }}
+      onClick={(event) => {
+        if (event.target === event.currentTarget) {
+          onRequestClose();
+        }
       }}
       onKeyDown={handleKeyDown}
       open

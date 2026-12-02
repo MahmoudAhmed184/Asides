@@ -1,17 +1,20 @@
 import {
+  Ellipsis,
   EyeOff,
   Flag,
-  MoreHorizontal,
   Pin,
   PinOff,
   Save,
   Trash2,
 } from "lucide-react";
-import type { ReactNode } from "react";
 import { useState } from "react";
 import { useFetcher } from "react-router";
 
 import { ActionToast } from "~/components/shared/action-toast/action-toast";
+import {
+  TOAST_RESULT_FIELD_NAME,
+  TOAST_RESULT_FIELD_VALUE,
+} from "~/components/shared/toast-result/toast-result";
 import { ToastResultInput } from "~/components/shared/toast-result/toast-result-input";
 import {
   AlertDialog,
@@ -42,6 +45,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "~/components/ui/dropdown-menu/dropdown-menu";
+import { Field, FieldError, FieldLabel } from "~/components/ui/field/field";
 import { Textarea } from "~/components/ui/textarea/textarea";
 import type { PublishedAnswerActionIntent } from "~/features/answers/validations/answer.validations";
 import type { PublishedAnswerActionResult } from "~/features/answers/types/answers.types";
@@ -71,10 +75,6 @@ type ConfirmIntent = Extract<
   PublishedAnswerActionIntent,
   "delete" | "unpublish"
 >;
-type MenuFormIntent = Exclude<
-  PublishedAnswerActionIntent,
-  "edit" | ConfirmIntent
->;
 
 export function PublishedAnswerActions({
   answer,
@@ -88,12 +88,42 @@ export function PublishedAnswerActions({
   const [confirmIntent, setConfirmIntent] =
     useState<ConfirmIntent>("unpublish");
   const fetcher = useFetcher<PublishedAnswerActionFetcherData>();
-  const disabled = controls.disabled || fetcher.state !== "idle";
+  const isPending = fetcher.state !== "idle";
+  const disabled = controls.disabled || isPending;
   const action = `/answers/${answer.publicId}/actions`;
   const result = fetcher.data?.publishedAnswer;
+  const [previousResult, setPreviousResult] = useState(result);
+  const [dialogErrorResult, setDialogErrorResult] = useState<
+    PublishedAnswerActionResult | undefined
+  >(undefined);
+
+  if (result !== previousResult) {
+    setPreviousResult(result);
+
+    if (result?.status === "edited") {
+      setEditOpen(false);
+      setDialogErrorResult(undefined);
+    } else if (
+      result?.status === "unpublished" ||
+      result?.status === "deleted"
+    ) {
+      setConfirmOpen(false);
+      setDialogErrorResult(undefined);
+    } else if (result?.status === "invalid" || result?.status === "denied") {
+      setDialogErrorResult(result);
+    }
+  }
 
   if (!canReport && !controls.canManage) {
     return null;
+  }
+
+  function submitPinAction(intent: "pin" | "unpin") {
+    setMenuOpen(false);
+    const formData = new FormData();
+    formData.set(TOAST_RESULT_FIELD_NAME, TOAST_RESULT_FIELD_VALUE);
+    formData.set("intent", intent);
+    void fetcher.submit(formData, { action, method: "post" });
   }
 
   return (
@@ -108,7 +138,7 @@ export function PublishedAnswerActions({
             type="button"
             variant="ghost"
           >
-            <MoreHorizontal data-icon="inline-start" />
+            <Ellipsis aria-hidden="true" className="size-4" />
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent
@@ -118,9 +148,9 @@ export function PublishedAnswerActions({
           className="w-56"
           side="bottom"
         >
-          <DropdownMenuLabel>Answer actions</DropdownMenuLabel>
           {canReport ? (
             <DropdownMenuGroup>
+              <DropdownMenuLabel>Answer actions</DropdownMenuLabel>
               <DropdownMenuItem
                 onSelect={() => {
                   setMenuOpen(false);
@@ -136,10 +166,14 @@ export function PublishedAnswerActions({
           {controls.canManage ? (
             <>
               <DropdownMenuGroup>
+                {canReport ? null : (
+                  <DropdownMenuLabel>Answer actions</DropdownMenuLabel>
+                )}
                 <DropdownMenuItem
                   disabled={disabled}
                   onSelect={() => {
                     setMenuOpen(false);
+                    setDialogErrorResult(undefined);
                     setEditOpen(true);
                   }}
                 >
@@ -147,23 +181,25 @@ export function PublishedAnswerActions({
                   Edit silently
                 </DropdownMenuItem>
                 {answer.pinPosition === null ? (
-                  <InlinePublishedAnswerActionForm
-                    action={action}
+                  <DropdownMenuItem
                     disabled={disabled}
-                    fetcher={fetcher}
-                    icon={<Pin data-icon="inline-start" />}
-                    intent="pin"
-                    label="Pin"
-                  />
+                    onSelect={() => {
+                      submitPinAction("pin");
+                    }}
+                  >
+                    <Pin data-icon="inline-start" />
+                    Pin
+                  </DropdownMenuItem>
                 ) : (
-                  <InlinePublishedAnswerActionForm
-                    action={action}
+                  <DropdownMenuItem
                     disabled={disabled}
-                    fetcher={fetcher}
-                    icon={<PinOff data-icon="inline-start" />}
-                    intent="unpin"
-                    label="Unpin"
-                  />
+                    onSelect={() => {
+                      submitPinAction("unpin");
+                    }}
+                  >
+                    <PinOff data-icon="inline-start" />
+                    Unpin
+                  </DropdownMenuItem>
                 )}
               </DropdownMenuGroup>
               <DropdownMenuSeparator />
@@ -172,6 +208,7 @@ export function PublishedAnswerActions({
                   disabled={disabled}
                   onSelect={() => {
                     setMenuOpen(false);
+                    setDialogErrorResult(undefined);
                     setConfirmIntent("unpublish");
                     setConfirmOpen(true);
                   }}
@@ -183,6 +220,7 @@ export function PublishedAnswerActions({
                   disabled={disabled}
                   onSelect={() => {
                     setMenuOpen(false);
+                    setDialogErrorResult(undefined);
                     setConfirmIntent("delete");
                     setConfirmOpen(true);
                   }}
@@ -211,17 +249,35 @@ export function PublishedAnswerActions({
         action={action}
         answer={answer}
         disabled={disabled}
+        errorResult={dialogErrorResult}
         fetcher={fetcher}
-        onOpenChange={setEditOpen}
+        isPending={isPending}
+        onOpenChange={(nextOpen) => {
+          if (!isPending) {
+            if (!nextOpen) {
+              setDialogErrorResult(undefined);
+            }
+            setEditOpen(nextOpen);
+          }
+        }}
         open={editOpen}
       />
 
       <ConfirmPublishedAnswerActionDialog
         action={action}
         disabled={disabled}
+        errorResult={dialogErrorResult}
         fetcher={fetcher}
         intent={confirmIntent}
-        onOpenChange={setConfirmOpen}
+        isPending={isPending}
+        onOpenChange={(nextOpen) => {
+          if (!isPending) {
+            if (!nextOpen) {
+              setDialogErrorResult(undefined);
+            }
+            setConfirmOpen(nextOpen);
+          }
+        }}
         open={confirmOpen}
       />
     </div>
@@ -232,17 +288,25 @@ function EditPublishedAnswerDialog({
   action,
   answer,
   disabled,
+  errorResult,
   fetcher,
+  isPending,
   onOpenChange,
   open,
 }: {
   action: string;
   answer: PublishedAnswerActionAnswer;
   disabled: boolean;
+  errorResult: PublishedAnswerActionResult | undefined;
   fetcher: PublishedAnswerActionFetcher;
+  isPending: boolean;
   onOpenChange: (open: boolean) => void;
   open: boolean;
 }) {
+  const errorMessage = getDialogErrorMessage(errorResult, "edit");
+  const textareaId = `answerText-${answer.publicId}`;
+  const errorId = `${textareaId}-error`;
+
   return (
     <Dialog onOpenChange={onOpenChange} open={open}>
       <DialogContent className="max-w-md">
@@ -259,26 +323,23 @@ function EditPublishedAnswerDialog({
           aria-label="Edit published answer"
           className="flex flex-col gap-4"
           method="post"
-          onSubmit={() => {
-            onOpenChange(false);
-          }}
         >
           <ToastResultInput />
           <input name="intent" type="hidden" value="edit" />
-          <label
-            className="flex flex-col gap-2 text-sm font-medium"
-            htmlFor={`answerText-${answer.publicId}`}
-          >
-            Answer text
+          <Field data-invalid={errorMessage !== undefined ? true : undefined}>
+            <FieldLabel htmlFor={textareaId}>Answer text</FieldLabel>
             <Textarea
+              aria-describedby={errorMessage !== undefined ? errorId : undefined}
+              aria-invalid={errorMessage !== undefined}
               defaultValue={answer.answerText}
               disabled={disabled}
-              id={`answerText-${answer.publicId}`}
+              id={textareaId}
               maxLength={3_000}
               name="answerText"
               rows={6}
             />
-          </label>
+            <FieldError id={errorId} message={errorMessage} />
+          </Field>
           <DialogFooter>
             <Button
               disabled={disabled}
@@ -292,7 +353,7 @@ function EditPublishedAnswerDialog({
             </Button>
             <Button disabled={disabled} type="submit">
               <Save data-icon="inline-start" />
-              Save answer
+              {isPending ? "Saving..." : "Save answer"}
             </Button>
           </DialogFooter>
         </fetcher.Form>
@@ -304,18 +365,23 @@ function EditPublishedAnswerDialog({
 function ConfirmPublishedAnswerActionDialog({
   action,
   disabled,
+  errorResult,
   fetcher,
   intent,
+  isPending,
   onOpenChange,
   open,
 }: {
   action: string;
   disabled: boolean;
+  errorResult: PublishedAnswerActionResult | undefined;
   fetcher: PublishedAnswerActionFetcher;
   intent: ConfirmIntent;
+  isPending: boolean;
   onOpenChange: (open: boolean) => void;
   open: boolean;
 }) {
+  const errorMessage = getDialogErrorMessage(errorResult, intent);
   const copy =
     intent === "delete"
       ? {
@@ -338,38 +404,34 @@ function ConfirmPublishedAnswerActionDialog({
           <AlertDialogTitle>{copy.title}</AlertDialogTitle>
           <AlertDialogDescription>{copy.description}</AlertDialogDescription>
         </AlertDialogHeader>
+        <FieldError message={errorMessage} />
         <AlertDialogFooter>
           <AlertDialogCancel disabled={disabled}>Cancel</AlertDialogCancel>
-          <fetcher.Form
-            action={action}
-            method="post"
-            onSubmit={() => {
-              onOpenChange(false);
-            }}
-          >
+          <fetcher.Form action={action} method="post">
             <ToastResultInput />
             <input name="intent" type="hidden" value={intent} />
             <AlertDialogAction
-              asChild
-              className={buttonVariants({
-                variant:
-                  intent === "delete" ? "destructive" : "default",
-              })}
-            >
-              <Button
-                disabled={disabled}
-                type="submit"
-                variant={
-                  intent === "delete" ? "destructive" : "default"
+              className={
+                intent === "delete"
+                  ? buttonVariants({ variant: "destructive" })
+                  : undefined
+              }
+              disabled={disabled || isPending}
+              onClick={(event) => {
+                event.preventDefault();
+                const form = event.currentTarget.form;
+                if (form !== null) {
+                  void fetcher.submit(form);
                 }
-              >
-                {intent === "delete" ? (
-                  <Trash2 data-icon="inline-start" />
-                ) : (
-                  <EyeOff data-icon="inline-start" />
-                )}
-                {copy.label}
-              </Button>
+              }}
+              type="submit"
+            >
+              {intent === "delete" ? (
+                <Trash2 data-icon="inline-start" />
+              ) : (
+                <EyeOff data-icon="inline-start" />
+              )}
+              {copy.label}
             </AlertDialogAction>
           </fetcher.Form>
         </AlertDialogFooter>
@@ -378,33 +440,22 @@ function ConfirmPublishedAnswerActionDialog({
   );
 }
 
-function InlinePublishedAnswerActionForm({
-  action,
-  disabled,
-  fetcher,
-  icon,
-  intent,
-  label,
-}: {
-  action: string;
-  disabled: boolean;
-  fetcher: PublishedAnswerActionFetcher;
-  icon: ReactNode;
-  intent: MenuFormIntent;
-  label: string;
-}) {
-  return (
-    <fetcher.Form action={action} method="post">
-      <ToastResultInput />
-      <input name="intent" type="hidden" value={intent} />
-      <DropdownMenuItem asChild disabled={disabled}>
-        <button disabled={disabled} type="submit">
-          {icon}
-          {label}
-        </button>
-      </DropdownMenuItem>
-    </fetcher.Form>
-  );
+function getDialogErrorMessage(
+  result: PublishedAnswerActionResult | undefined,
+  intent: "edit" | ConfirmIntent,
+) {
+  if (
+    (result?.status !== "invalid" && result?.status !== "denied") ||
+    result.values.intent !== intent
+  ) {
+    return undefined;
+  }
+
+  if (result.status === "invalid") {
+    return result.fieldErrors.answerText ?? result.formError;
+  }
+
+  return result.formError;
 }
 
 function PublishedAnswerActionToast({

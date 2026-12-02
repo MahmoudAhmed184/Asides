@@ -1,11 +1,12 @@
 import {
   ChevronDown,
-  Globe2,
+  Earth,
   LogIn,
   MessageCircleOff,
   UserRound,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
+import { useId } from "react";
 
 import { Button } from "~/components/ui/button/button";
 import {
@@ -46,7 +47,7 @@ const followUpPermissionOptions = [
     label: "Anyone in the thread",
     shortLabel: "Anyone",
     description: "Everyone who can view the thread.",
-    icon: Globe2,
+    icon: Earth,
   },
   {
     value: "logged_in",
@@ -77,6 +78,7 @@ export function FollowUpPermissionControl({
   onChange,
   value,
 }: FollowUpPermissionControlProps) {
+  const triggerId = useId();
   const selectedValue = normalizePermissionChoice(value);
   const selectedPermission =
     selectedValue === profileDefaultValue ? defaultPermission : selectedValue;
@@ -91,7 +93,10 @@ export function FollowUpPermissionControl({
     <Field data-invalid={error === undefined ? undefined : true}>
       <div className="flex min-w-0 flex-wrap items-center justify-between gap-3 border-t border-dashed pt-4">
         <div className="min-w-0">
-          <FieldLabel id="followUpPermissionOverride-label">
+          <FieldLabel
+            htmlFor={triggerId}
+            id="followUpPermissionOverride-label"
+          >
             Follow-ups
           </FieldLabel>
           <p
@@ -109,6 +114,7 @@ export function FollowUpPermissionControl({
               aria-invalid={error !== undefined}
               aria-label={`Follow-ups: ${accessibleValue}`}
               className="max-w-full justify-start px-3.5"
+              id={triggerId}
               size="lg"
               type="button"
               variant="outline"
@@ -119,11 +125,7 @@ export function FollowUpPermissionControl({
                   ? `Default: ${selectedOption.shortLabel}`
                   : selectedOption.shortLabel}
               </span>
-              <ChevronDown
-                aria-hidden="true"
-                className="ml-auto"
-                data-icon="inline-end"
-              />
+              <ChevronDown aria-hidden="true" data-icon="inline-end" />
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent
@@ -131,8 +133,8 @@ export function FollowUpPermissionControl({
             className="w-[min(20rem,calc(100vw-2rem))]"
             collisionPadding={16}
           >
-            <DropdownMenuLabel>Who can follow up?</DropdownMenuLabel>
             <DropdownMenuGroup>
+              <DropdownMenuLabel>Who can follow up?</DropdownMenuLabel>
               <DropdownMenuRadioGroup
                 onValueChange={(nextValue) => {
                   onChange(getPermissionOverride(nextValue));

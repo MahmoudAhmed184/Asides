@@ -1,4 +1,4 @@
-import { FileText, Filter, Inbox } from "lucide-react";
+import { FileText, Funnel, Inbox } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { Link } from "react-router";
@@ -36,7 +36,7 @@ const inboxWorkflowLinks = [
     id: "filtered",
     label: "Filtered",
     to: "/filtered",
-    icon: Filter,
+    icon: Funnel,
   },
 ] as const satisfies readonly {
   id: InboxWorkflowFolder;
@@ -54,7 +54,7 @@ export function InboxWorkflowShell({
 }: InboxWorkflowShellProps) {
   return (
     <div className="mx-auto -mt-8 flex w-full max-w-2xl flex-col sm:-mt-10">
-      <header className="sticky top-0 z-30 -mx-4 border-b bg-background/85 px-4 pt-8 backdrop-blur-md supports-[backdrop-filter]:bg-background/76 sm:-mx-6 sm:px-6 sm:pt-10 lg:-mx-8 lg:px-8">
+      <header className="sticky top-0 z-30 -mx-4 border-b bg-background/85 px-4 pt-8 backdrop-blur-md supports-backdrop-filter:bg-background/76 sm:-mx-6 sm:px-6 sm:pt-10 lg:-mx-8 lg:px-8">
         <div className="mx-auto flex max-w-2xl flex-col items-center gap-3">
           <div className="flex min-w-0 flex-wrap items-center justify-center gap-2">
             <h1 className="font-serif text-3xl font-bold leading-none text-foreground">
@@ -95,13 +95,13 @@ export function InboxWorkflowNav({ active, counts }: InboxWorkflowNavProps) {
               isActive
                 ? "text-primary after:bg-primary"
                 : "text-muted-foreground after:bg-transparent hover:text-foreground",
-              link.id === "filtered" && !isActive && "text-destructive/75",
             )}
             key={link.id}
             to={link.to}
           >
             <Icon
-              className="hidden size-3.5 shrink-0 sm:block"
+              aria-hidden="true"
+              className="hidden sm:block"
               data-icon="inline-start"
             />
             <span>{link.label}</span>

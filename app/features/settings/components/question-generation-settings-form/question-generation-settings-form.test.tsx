@@ -1,7 +1,8 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { useState } from "react";
-import { describe, expect, it } from "vitest";
+import { toast } from "sonner";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { QuestionGenerationSettingsForm } from "~/features/settings/components/question-generation-settings-form";
 import type {
@@ -10,7 +11,19 @@ import type {
   QuestionGenerationSettingsViewData,
 } from "~/features/question-generation/question-generation-settings.service.server";
 
+vi.mock("sonner", () => ({
+  toast: {
+    error: vi.fn(),
+    info: vi.fn(),
+    success: vi.fn(),
+    warning: vi.fn(),
+  },
+}));
+
 describe("QuestionGenerationSettingsForm", () => {
+  afterEach(() => {
+    vi.clearAllMocks();
+  });
   it("uses a masked credential field and does not render stored credential material", () => {
     renderSettingsForm();
 
@@ -156,6 +169,65 @@ describe("QuestionGenerationSettingsForm", () => {
     expect(apiKey).toHaveValue("");
   });
 
+  it("does not clear the credential input on sibling actions or validation errors", () => {
+    function Harness() {
+      const [result, setResult] = useState<
+        QuestionGenerationSettingsSubmissionResult | undefined
+      >(undefined);
+
+      return (
+        <>
+          <button
+            onClick={() => {
+              setResult({
+                status: "preferences_saved",
+                values: { ...formValues, intent: "save_preferences" },
+              });
+            }}
+            type="button"
+          >
+            Save sibling preferences
+          </button>
+          <button
+            onClick={() => {
+              setResult({
+                status: "invalid",
+                values: formValues,
+                fieldErrors: { geminiApiKey: "Enter your Gemini API key." },
+                formError: "Check the question-generation settings and try again.",
+              });
+            }}
+            type="button"
+          >
+            Fail validation
+          </button>
+          <QuestionGenerationSettingsForm
+            disabled={false}
+            result={result}
+            settings={defaultSettings}
+          />
+        </>
+      );
+    }
+
+    const router = createMemoryRouter(
+      [{ path: "/", element: <Harness /> }],
+      { initialEntries: ["/"] },
+    );
+    render(<RouterProvider router={router} />);
+
+    const apiKey = screen.getByLabelText("Gemini API key");
+    fireEvent.change(apiKey, { target: { value: "unsaved-secret" } });
+
+    fireEvent.click(
+      screen.getByRole("button", { name: "Save sibling preferences" }),
+    );
+    expect(apiKey).toHaveValue("unsaved-secret");
+
+    fireEvent.click(screen.getByRole("button", { name: "Fail validation" }));
+    expect(apiKey).toHaveValue("unsaved-secret");
+  });
+
   it("keeps loader-backed preferences for a failed non-preference POST", () => {
     const outcomes: QuestionGenerationSettingsSubmissionResult[] = [
       {
@@ -203,7 +275,7 @@ describe("QuestionGenerationSettingsForm", () => {
     ).toBeDisabled();
   });
 
-  it("shows the rate-limit retry time in visible and live feedback", () => {
+  it("shows the rate-limit retry time in toast feedback", async () => {
     renderSettingsForm({
       result: {
         status: "rate_limited",
@@ -213,9 +285,14 @@ describe("QuestionGenerationSettingsForm", () => {
       },
     });
 
-    expect(
-      screen.getAllByText(/Try again in 2 minutes\./u).length,
-    ).toBeGreaterThanOrEqual(1);
+    await waitFor(() => {
+      expect(toast.error).toHaveBeenCalledWith(
+        "Too many key checks. Try again later. Try again in 2 minutes.",
+        {
+          id: "action-toast:error:Too many key checks. Try again later. Try again in 2 minutes.:",
+        },
+      );
+    });
   });
 });
 

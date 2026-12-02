@@ -1,18 +1,13 @@
-import { useSyncExternalStore } from "react";
-
 import {
   TOAST_RESULT_FIELD_NAME,
   TOAST_RESULT_FIELD_VALUE,
 } from "~/components/shared/toast-result/toast-result";
+import { useHydrated } from "~/hooks/use-hydrated";
 
 export function ToastResultInput() {
-  const mounted = useSyncExternalStore(
-    subscribe,
-    getClientSnapshot,
-    getServerSnapshot,
-  );
+  const hydrated = useHydrated();
 
-  if (!mounted) {
+  if (!hydrated) {
     return null;
   }
 
@@ -23,20 +18,4 @@ export function ToastResultInput() {
       value={TOAST_RESULT_FIELD_VALUE}
     />
   );
-}
-
-function subscribe() {
-  return unsubscribe;
-}
-
-function unsubscribe() {
-  return undefined;
-}
-
-function getClientSnapshot() {
-  return true;
-}
-
-function getServerSnapshot() {
-  return false;
 }

@@ -51,7 +51,7 @@ export default function AdminReportDetailRoute({
   if (loaderData.status === "not_found") {
     return (
       <AdminShell shell={loaderData.shell}>
-        <div className="flex flex-col gap-4 rounded-3xl border bg-card p-6 shadow-[var(--shadow-card)]">
+        <div className="flex flex-col gap-4 rounded-3xl border bg-card p-6 shadow-card">
           <Badge className="w-fit" variant="secondary">
             Admin
           </Badge>
@@ -131,7 +131,7 @@ function AdminReportQueuePreview({
   detail: AdminReportDetailViewData;
 }) {
   return (
-    <section className="h-fit overflow-hidden rounded-3xl border bg-card text-card-foreground shadow-[var(--shadow-card)]">
+    <section className="h-fit overflow-hidden rounded-3xl border bg-card text-card-foreground shadow-card">
       <div className="border-b bg-secondary px-5 py-3 sm:py-4">
         <h2 className="font-serif text-lg font-extrabold leading-tight text-foreground">
           Queue

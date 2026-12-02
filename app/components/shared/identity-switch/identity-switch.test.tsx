@@ -78,6 +78,34 @@ describe("IdentitySwitch", () => {
       "anonymous",
     );
   });
+
+  it("toggles the switch when its visible label is clicked", () => {
+    const { unmount } = render(
+      <form>
+        <IdentitySwitch defaultIdentity="anonymous" />
+      </form>,
+    );
+
+    fireEvent.click(screen.getByText("Anonymous"));
+
+    expect(
+      screen.getByRole("switch", { name: "Your profile" }),
+    ).not.toBeChecked();
+
+    unmount();
+
+    render(
+      <form>
+        <IdentitySwitch defaultIdentity="attributed" variant="inline" />
+      </form>,
+    );
+
+    fireEvent.click(screen.getByText("Your profile"));
+
+    expect(
+      screen.getByRole("switch", { name: "Anonymous" }),
+    ).toBeChecked();
+  });
 });
 
 function getForm(container: HTMLElement, selector = "form") {

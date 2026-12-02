@@ -108,7 +108,7 @@ describe("question-generation service", () => {
         return Promise.resolve({ allowed: true });
       },
       generate: () => Promise.resolve({
-        modelUsed: "gemini-3.6-flash",
+        modelUsed: "gemini-3.8-flash",
         usage: usage(),
         questions: [
           { text: "What did you learn?" },
@@ -142,7 +142,7 @@ describe("question-generation service", () => {
         getCredential: () => Promise.resolve("test-key"),
         rateLimiter: () => Promise.resolve({ allowed: true }),
         generate: () => Promise.resolve({
-          modelUsed: "gemini-3.6-flash",
+          modelUsed: "gemini-3.8-flash",
           usage: usage(),
           questions: [
             { text: "What did you learn?" },
@@ -331,7 +331,7 @@ function usage() {
 
 function generator() {
   return () => Promise.resolve({
-    modelUsed: "gemini-3.6-flash",
+    modelUsed: "gemini-3.8-flash",
     usage: usage(),
     questions: [
       { text: "What did you learn?" },

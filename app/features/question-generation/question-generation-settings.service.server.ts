@@ -2,6 +2,7 @@ import type { ZodError } from "zod";
 
 import type { CompletedProfileSessionSummary } from "~/features/auth/services/auth.service.server";
 import {
+  QUESTION_GENERATION_AUTO_FALLBACK_MODEL,
   QUESTION_GENERATION_DISCLOSURE_VERSION,
   QUESTION_GENERATION_MODELS,
   resolveQuestionGenerationModel,
@@ -25,6 +26,7 @@ import {
 } from "~/features/question-generation/question-generation.repository.server";
 import {
   isQuestionGenerationModelPreference,
+  normalizeInterestFormValue,
   questionGenerationConnectSchema,
   questionGenerationDisclosureSchema,
   questionGenerationPreferencesSchema,
@@ -275,9 +277,10 @@ async function connectCredential({
     getStoredCredentialMaterial(existing) === undefined
       ? "credential_connected"
       : "credential_replaced";
-  const validation = await validateCredential({
+  const validation = await validateCredentialWithAutoFallback({
     apiKey: parsed.value.geminiApiKey,
-    model: resolveQuestionGenerationModel(parsed.value.modelPreference),
+    modelPreference: parsed.value.modelPreference,
+    validateCredential,
   });
 
   if (validation.status === "failed") {
@@ -421,7 +424,9 @@ function getQuestionGenerationSettingsFormValues(
     modelPreference: isQuestionGenerationModelPreference(modelPreference)
       ? modelPreference
       : QUESTION_GENERATION_MODELS.auto,
-    questionInterests: getQuestionGenerationInterestFormValues(formData),
+    questionInterests: normalizeInterestFormValue(
+      formData.get("questionInterests"),
+    ),
     acknowledgeDisclosure: getFormText(formData, "acknowledgeDisclosure") === "true",
   };
 }
@@ -546,9 +551,41 @@ function getCredentialValidationErrorStatus(
       return "provider_quota";
     case "model_unavailable":
       return "provider_model_unavailable";
+    case "timeout":
     case "unavailable":
       return "provider_unavailable";
   }
+}
+
+async function validateCredentialWithAutoFallback({
+  apiKey,
+  modelPreference,
+  validateCredential,
+}: {
+  apiKey: string;
+  modelPreference: QuestionGenerationModelPreference;
+  validateCredential: (input: {
+    apiKey: string;
+    model: string;
+  }) => Promise<GeminiCredentialValidationResult>;
+}): Promise<GeminiCredentialValidationResult> {
+  const primary = await validateCredential({
+    apiKey,
+    model: resolveQuestionGenerationModel(modelPreference),
+  });
+
+  if (
+    primary.status === "failed" &&
+    primary.reason === "model_unavailable" &&
+    modelPreference === QUESTION_GENERATION_MODELS.auto
+  ) {
+    return validateCredential({
+      apiKey,
+      model: QUESTION_GENERATION_AUTO_FALLBACK_MODEL,
+    });
+  }
+
+  return primary;
 }
 
 function toFormValues(
@@ -562,13 +599,6 @@ function getFormText(formData: FormData, key: string) {
   const value = formData.get(key);
 
   return typeof value === "string" ? value : "";
-}
-
-function getQuestionGenerationInterestFormValues(formData: FormData) {
-  return getFormText(formData, "questionInterests")
-    .split("\n")
-    .map((interest) => interest.trim())
-    .filter(Boolean);
 }
 
 function isQuestionGenerationSettingsIntent(

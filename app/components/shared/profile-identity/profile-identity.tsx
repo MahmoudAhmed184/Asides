@@ -93,14 +93,14 @@ export function ProfileIdentityLink({
     >
       <Link
         aria-label={`View ${profile.displayName}'s profile`}
-        className="shrink-0 rounded-full outline-none focus-visible:ring-[3px] focus-visible:ring-ring/35"
+        className="shrink-0 rounded-full outline-hidden focus-visible:ring-[3px] focus-visible:ring-ring/35"
         to={profileHref}
       >
         <ProfileAvatar profile={profile} />
       </Link>
       <div className="flex min-w-0 flex-col">
         <Link
-          className="w-fit max-w-full truncate font-semibold leading-tight text-foreground underline-offset-4 outline-none hover:underline focus-visible:ring-[3px] focus-visible:ring-ring/35"
+          className="w-fit max-w-full truncate font-semibold leading-tight text-foreground underline-offset-4 outline-hidden hover:underline focus-visible:ring-[3px] focus-visible:ring-ring/35"
           to={profileHref}
         >
           {profile.displayName}

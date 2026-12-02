@@ -119,7 +119,7 @@ function FeedItemArticle({
   });
 
   return (
-    <article className="flex flex-col gap-5 rounded-3xl border bg-card p-6 text-card-foreground shadow-[var(--shadow-card)] transition-[border-color] duration-[250ms] ease-[ease] hover:border-border-strong">
+    <article className="flex flex-col gap-5 rounded-3xl border bg-card p-6 text-card-foreground shadow-card transition-[border-color] duration-[250ms] ease-[ease] hover:border-border-strong">
       <header className="flex items-start justify-between gap-3">
         <ProfileIdentityLink
           meta={

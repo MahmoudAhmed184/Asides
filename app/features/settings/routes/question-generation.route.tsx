@@ -57,6 +57,7 @@ export default function QuestionGenerationSettingsRoute() {
   return (
     <QuestionGenerationSettingsForm
       disabled={isSuspended}
+      key={getQuestionGenerationSettingsFormKey(actionData?.questionGeneration)}
       result={actionData?.questionGeneration}
       settings={settings.questionGeneration}
     />
@@ -104,4 +105,21 @@ function getQuestionGenerationSettingsResponseStatus(
   }
 
   return 400;
+}
+
+function getQuestionGenerationSettingsFormKey(
+  result: QuestionGenerationSettingsSubmissionResult | undefined,
+) {
+  if (result === undefined) {
+    return "loaded";
+  }
+
+  return [
+    "action",
+    result.status,
+    result.values.intent,
+    result.values.modelPreference,
+    result.values.questionInterests.join("\n"),
+    String(result.values.acknowledgeDisclosure),
+  ].join(":");
 }

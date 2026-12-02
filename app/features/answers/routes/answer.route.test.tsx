@@ -101,6 +101,39 @@ describe("AnswerRoute", () => {
     expect(submittedFormData?.get("answerText")).toBe("Keep this answer");
     expect(confirm).not.toHaveBeenCalled();
   });
+
+  it("closes when clicking the dialog backdrop or visible close link inside the dialog", async () => {
+    const router = createMemoryRouter(
+      [
+        {
+          path: "/answer/qst_1",
+          element: (
+            <AnswerRouteForTest
+              loaderData={{
+                closeHref: "/inbox",
+                status: "found",
+                editor: createEditor(),
+                isSuspended: false,
+              }}
+            />
+          ),
+        },
+        { path: "/inbox", element: <p>Inbox</p> },
+      ],
+      { initialEntries: ["/answer/qst_1"] },
+    );
+
+    render(<RouterProvider router={router} />);
+
+    const closeLink = screen.getByRole("link", { name: "Close answer editor" });
+    expect(screen.getByRole("dialog")).toContainElement(closeLink);
+
+    fireEvent.click(closeLink);
+
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe("/inbox");
+    });
+  });
 });
 
 function createEditor(): AnswerEditorViewData {

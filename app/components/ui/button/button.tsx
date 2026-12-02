@@ -1,5 +1,5 @@
-import * as React from "react";
-import { Slot } from "@radix-ui/react-slot";
+import type * as React from "react";
+import { Slot } from "radix-ui";
 import type { VariantProps } from "class-variance-authority";
 
 import { buttonVariants } from "~/components/ui/button/button-variants";
@@ -18,7 +18,7 @@ export function Button({
   asChild = false,
   ...props
 }: ButtonProps) {
-  const Comp = asChild ? Slot : "button";
+  const Comp = asChild ? Slot.Root : "button";
 
   return (
     <Comp

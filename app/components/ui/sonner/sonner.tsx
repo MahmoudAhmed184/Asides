@@ -1,21 +1,21 @@
-import { AlertCircle, CheckCircle2, Info, LoaderCircle } from "lucide-react";
+import { CircleAlert, CircleCheck, Info, LoaderCircle } from "lucide-react";
 import { Toaster as Sonner, type ToasterProps } from "sonner";
 
 import { cn } from "~/lib/utils";
 
 const toastIcons: ToasterProps["icons"] = {
-  error: <AlertCircle aria-hidden="true" size={18} strokeWidth={2.5} />,
+  error: <CircleAlert aria-hidden="true" size={18} strokeWidth={2.5} />,
   info: <Info aria-hidden="true" size={18} strokeWidth={2.5} />,
   loading: (
     <LoaderCircle
       aria-hidden="true"
-      className="app-toast-loading"
+      className="animate-spin motion-reduce:animate-none"
       size={18}
       strokeWidth={2.5}
     />
   ),
-  success: <CheckCircle2 aria-hidden="true" size={18} strokeWidth={2.5} />,
-  warning: <AlertCircle aria-hidden="true" size={18} strokeWidth={2.5} />,
+  success: <CircleCheck aria-hidden="true" size={18} strokeWidth={2.5} />,
+  warning: <CircleAlert aria-hidden="true" size={18} strokeWidth={2.5} />,
 };
 
 const toastClassNames: NonNullable<

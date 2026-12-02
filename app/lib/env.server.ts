@@ -1,5 +1,8 @@
 import { z } from "zod";
 
+export const DEVELOPMENT_AUTH_SECRET =
+  "development-only-better-auth-secret-change-before-production";
+
 const emptyStringToUndefined = (value: unknown) =>
   value === "" ? undefined : value;
 
@@ -96,8 +99,6 @@ const baseServerEnvSchema = z.object({
   APP_NAME: z.string().min(1).default("Askora"),
   APP_URL: z.url().default("http://localhost:5173"),
   PUBLIC_BETA_NOINDEX: booleanFromEnvironment,
-  VITE_SUPABASE_URL: optionalUrl,
-  VITE_SUPABASE_PUBLISHABLE_KEY: optionalString,
   DATABASE_URL: optionalUrl,
   DIRECT_DATABASE_URL: optionalUrl,
   CRON_SECRET: optionalSecret,
@@ -123,16 +124,18 @@ export const serverEnvSchema = baseServerEnvSchema
       environment.NODE_ENV === "production" &&
       environment.VERCEL_ENV !== "preview";
 
+    if (
+      environment.NODE_ENV === "production" &&
+      (isStrictProduction || environment.DATABASE_URL !== undefined)
+    ) {
+      requireNonDefaultAuthSecret(context, environment.BETTER_AUTH_SECRET);
+    }
+
     if (!isStrictProduction) {
       return;
     }
 
     requireProductionValue(context, environment.DATABASE_URL, "DATABASE_URL");
-    requireProductionValue(
-      context,
-      environment.BETTER_AUTH_SECRET,
-      "BETTER_AUTH_SECRET",
-    );
     requireProductionValue(
       context,
       environment.GOOGLE_CLIENT_ID,
@@ -169,6 +172,29 @@ export function parseServerEnv(environment: NodeJS.ProcessEnv): ServerEnv {
 }
 
 export const serverEnv = parseServerEnv(process.env);
+
+function requireNonDefaultAuthSecret(
+  context: z.RefinementCtx,
+  value: string | undefined,
+) {
+  if (value === undefined) {
+    context.addIssue({
+      code: "custom",
+      message: "BETTER_AUTH_SECRET is required in production",
+      path: ["BETTER_AUTH_SECRET"],
+    });
+    return;
+  }
+
+  if (value === DEVELOPMENT_AUTH_SECRET) {
+    context.addIssue({
+      code: "custom",
+      message:
+        "BETTER_AUTH_SECRET must not use the development default in production",
+      path: ["BETTER_AUTH_SECRET"],
+    });
+  }
+}
 
 function requireProductionValue(
   context: z.RefinementCtx,

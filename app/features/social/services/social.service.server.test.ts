@@ -8,11 +8,11 @@ import {
   type FollowTargetProfile,
 } from "~/features/social/services/follow.service.server";
 import {
-  isVisibleSocialFeedRow,
   loadSocialFeed,
   type SocialFeedRow,
   type SocialFeedStore,
 } from "~/features/social/queries/feed.queries.server";
+import { isPublicThreadItemVisible } from "~/features/threads/thread-visibility";
 import {
   handleLikeAction,
   type LikeActionStore,
@@ -543,6 +543,15 @@ function createFollowTarget(
     userDeletedAt: null,
     ...overrides,
   };
+}
+
+function isVisibleSocialFeedRow(row: SocialFeedRow) {
+  return (
+    isPublicThreadItemVisible(row) &&
+    row.ownerIsActive &&
+    row.ownerUserDeletedAt === null &&
+    !row.blockedByOwner
+  );
 }
 
 function createFeedStore({

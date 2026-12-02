@@ -11,7 +11,7 @@ import { InboxWorkflowShell } from "~/features/inbox/components/inbox-workflow-n
 import {
   InboxQuestionGenerationDialog,
 } from "~/features/question-generation/components/inbox-question-generation-dialog";
-import { QUESTION_GENERATION_MODELS } from "~/features/question-generation/question-generation.constants";
+import { QUESTION_GENERATION_MODEL_LABELS } from "~/features/question-generation/question-generation.constants";
 import { loadQuestionGenerationSettings } from "~/features/question-generation/question-generation-settings.service.server";
 import {
   handleInboxAction,
@@ -41,7 +41,7 @@ export async function loader({ context }: Route.LoaderArgs) {
   return {
     folder,
     generation: {
-      activeModelLabel: getActiveModelLabel(settings.modelPreference),
+      activeModelLabel: QUESTION_GENERATION_MODEL_LABELS[settings.modelPreference],
       connected: settings.connected,
       disclosureAcknowledged: settings.disclosureAcknowledged,
     },
@@ -165,10 +165,4 @@ function getInboxActionResponseStatus(result: InboxActionResult) {
 
       return 403;
   }
-}
-
-function getActiveModelLabel(model: string) {
-  if (model === QUESTION_GENERATION_MODELS.auto) return "Auto";
-  if (model === QUESTION_GENERATION_MODELS.gemini36Flash) return "Gemini 3.6 Flash";
-  return "Gemini 3.5 Flash-Lite";
 }

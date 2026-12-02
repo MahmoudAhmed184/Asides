@@ -35,5 +35,3 @@ export const adminActionTypeValues = [
 
 export type ModerationReportReason =
   (typeof moderationReportReasonValues)[number];
-
-export type AdminActionType = (typeof adminActionTypeValues)[number];

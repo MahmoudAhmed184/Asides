@@ -187,7 +187,7 @@ export default function FollowUpRoute({ loaderData }: Route.ComponentProps) {
   return (
     <FollowUpShell shell={shell}>
       <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
-        <header className="flex flex-col gap-4 rounded-3xl border bg-card p-6 shadow-[var(--shadow-card)]">
+        <header className="flex flex-col gap-4 rounded-3xl border bg-card p-6 shadow-card">
           <Button asChild className="w-fit" size="sm" variant="outline">
             <Link to={`/${page.profile.username}/a/${page.thread.publicId}`}>
               <ArrowLeft data-icon="inline-start" />
@@ -306,7 +306,10 @@ function ProfileAvatar({
   }
 
   return (
-    <span className="flex size-14 shrink-0 items-center justify-center rounded-full bg-secondary font-serif text-xl font-bold text-primary">
+    <span
+      aria-hidden="true"
+      className="flex size-14 shrink-0 items-center justify-center rounded-full bg-secondary font-serif text-xl font-bold text-primary"
+    >
       {profile.displayName.slice(0, 1).toUpperCase()}
     </span>
   );

@@ -1,4 +1,4 @@
-import * as React from "react";
+import type * as React from "react";
 import { LoaderCircle } from "lucide-react";
 import { useNavigation } from "react-router";
 

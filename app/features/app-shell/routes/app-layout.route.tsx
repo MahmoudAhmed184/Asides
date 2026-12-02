@@ -8,14 +8,15 @@ import {
 import { useAppShellData } from "~/components/layout/app-shell/app-shell-data-context";
 import { AppShell } from "~/components/layout/app-shell/app-shell";
 import {
+  isAccountSettingsPathname,
   requireCompletedProfileSessionAllowingInactiveFromContext,
   requireCompletedProfileSessionFromContext,
 } from "~/features/auth/services/auth.service.server";
 import { appShellRouteHandle } from "~/features/app-shell/app-shell-route";
 import type { Route } from "./+types/app-layout.route";
 
-export function loader({ context, request }: Route.LoaderArgs) {
-  const session = isAccountSettingsPath(request.url)
+export function loader({ context, url }: Route.LoaderArgs) {
+  const session = isAccountSettingsPathname(url.pathname)
     ? requireCompletedProfileSessionAllowingInactiveFromContext(context)
     : requireCompletedProfileSessionFromContext(context);
 
@@ -27,10 +28,6 @@ export function loader({ context, request }: Route.LoaderArgs) {
 }
 
 export const handle = appShellRouteHandle;
-
-function isAccountSettingsPath(url: string) {
-  return new URL(url).pathname === "/settings/account";
-}
 
 export function shouldRevalidate({
   defaultShouldRevalidate,
@@ -60,7 +57,7 @@ export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
   const content = (
     <section
       aria-labelledby="app-route-error-title"
-      className="mx-auto flex w-full max-w-2xl flex-col gap-4 rounded-3xl border bg-card p-6 text-card-foreground shadow-[var(--shadow-card)]"
+      className="mx-auto flex w-full max-w-2xl flex-col gap-4 rounded-3xl border bg-card p-6 text-card-foreground shadow-card"
     >
       <h1
         className="font-serif text-3xl font-bold text-primary"

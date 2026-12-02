@@ -1,27 +1,12 @@
 import { render, screen } from "@testing-library/react";
 import type { ComponentType } from "react";
 import { createMemoryRouter, RouterProvider } from "react-router";
-import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 
 import {
   ErrorBoundary,
   shouldRevalidate,
 } from "~/features/app-shell/routes/app-layout.route";
-
-beforeAll(() => {
-  vi.stubGlobal(
-    "IntersectionObserver",
-    class {
-      observe = vi.fn();
-      unobserve = vi.fn();
-      disconnect = vi.fn();
-    },
-  );
-});
-
-afterAll(() => {
-  vi.unstubAllGlobals();
-});
 
 describe("app layout route", () => {
   it("uses normal GET revalidation so shell counts do not freeze", () => {

@@ -33,7 +33,12 @@ export function getMigrationDatabaseUrl(
 }
 
 export function createRuntimeDatabase(databaseUrl: string): RuntimeDatabase {
-  const pool = new NodePostgresPool({ connectionString: databaseUrl });
+  const pool = new NodePostgresPool({
+    connectionString: databaseUrl,
+    max: 10,
+    idleTimeoutMillis: 20_000,
+    connectionTimeoutMillis: 5_000,
+  });
   return drizzle({ client: pool, schema });
 }
 

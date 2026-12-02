@@ -30,7 +30,7 @@ const unicodeCharacterString = (maximum: number, message: string) =>
     message,
   );
 
-export const questionGenerationRequestSchema = z.object({
+export const questionGenerationRequestSchema = z.strictObject({
   topic: trimmedString
     .pipe(unicodeCharacterString(160, "Topic must be 160 characters or fewer."))
     .optional()
@@ -40,24 +40,43 @@ export const questionGenerationRequestSchema = z.object({
   requestedCount: z.union(
     questionGenerationRequestedCountValues.map((value) => z.literal(value)),
   ),
-}).strict();
+});
 
-export const generatedQuestionSchema = z.object({
-  text: trimmedString.pipe(
-    z
-      .string()
-      .min(1)
-      .pipe(unicodeCharacterString(500, "Question must be 500 characters or fewer.")),
-  ),
-}).strict();
+export const generatedQuestionSchema = z.strictObject({
+  text: z
+    .string()
+    .trim()
+    .min(1)
+    .refine(
+      (value) => Array.from(value).length <= 500,
+      "Question must be 500 characters or fewer.",
+    )
+    .meta({ maxLength: 500 }),
+});
 
-export const generatedQuestionBatchSchema = z.object({
+export const generatedQuestionBatchSchema = z.strictObject({
   questions: z.array(generatedQuestionSchema),
-}).strict();
+});
 
-export const generatedQuestionBatchJsonSchema = z.toJSONSchema(
-  generatedQuestionBatchSchema,
+export const generatedQuestionBatchJsonSchema = stripJsonSchemaMeta(
+  z.toJSONSchema(generatedQuestionBatchSchema),
 );
+
+export function createGeneratedQuestionBatchJsonSchema(requestedCount: number) {
+  const schema = z.strictObject({
+    questions: z
+      .array(generatedQuestionSchema)
+      .min(requestedCount)
+      .max(requestedCount),
+  });
+
+  return stripJsonSchemaMeta(z.toJSONSchema(schema));
+}
+
+function stripJsonSchemaMeta(schema: Record<string, unknown>) {
+  const { $schema: _schema, ...rest } = schema;
+  return rest;
+}
 
 export interface QuestionGenerationRequest {
   topic: string;
@@ -141,7 +160,7 @@ export function normalizeQuestionGenerationInterest(value: string) {
   return value.normalize("NFKC").trim().toLocaleLowerCase("und");
 }
 
-function normalizeInterestFormValue(value: unknown) {
+export function normalizeInterestFormValue(value: unknown) {
   if (typeof value !== "string") {
     return [];
   }

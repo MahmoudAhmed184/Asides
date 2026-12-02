@@ -1,4 +1,4 @@
-import { Filter, Inbox } from "lucide-react";
+import { Funnel, Inbox } from "lucide-react";
 import { Link } from "react-router";
 
 import { EmptyState } from "~/components/shared/empty-state/empty-state";
@@ -54,7 +54,7 @@ function InboxEmptyState({ folder }: { folder: InboxFolder }) {
           </Button>
         }
         description="Filtered questions from muted phrases and safety checks will appear here."
-        icon={<Filter aria-hidden="true" />}
+        icon={<Funnel aria-hidden="true" />}
         title="No filtered questions"
       />
     );

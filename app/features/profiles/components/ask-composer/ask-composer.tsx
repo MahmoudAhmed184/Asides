@@ -61,7 +61,7 @@ export function AskComposer({
   return (
     <section
       aria-label="Public ask form"
-      className="overflow-hidden rounded-3xl border bg-card text-card-foreground shadow-[var(--shadow-card)] transition-[border-color,box-shadow,transform] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] focus-within:-translate-y-px focus-within:border-primary focus-within:shadow-[var(--shadow-card),0_0_0_3px_var(--accent-glow)] motion-reduce:transition-none motion-reduce:focus-within:translate-y-0"
+      className="overflow-hidden rounded-3xl border bg-card text-card-foreground shadow-card transition-[border-color,box-shadow,transform] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] focus-within:-translate-y-px focus-within:border-primary focus-within:shadow-[var(--shadow-card),0_0_0_3px_var(--accent-glow)] motion-reduce:transition-none motion-reduce:focus-within:translate-y-0"
       id="ask"
     >
       <ActionToast
