@@ -22,8 +22,6 @@ Required runtime values on Vercel:
 - `GOOGLE_CLIENT_SECRET`
 - `RESEND_API_KEY`
 - `AUTH_EMAIL_FROM`
-- `VITE_SUPABASE_URL`
-- `VITE_SUPABASE_PUBLISHABLE_KEY`
 - `QUESTION_GENERATION_ENCRYPTION_KEYS`, a JSON object that maps positive
   numeric versions to base64-encoded 32-byte keys
 - `QUESTION_GENERATION_ACTIVE_ENCRYPTION_KEY_VERSION`, a version present in
@@ -45,9 +43,9 @@ DIRECT_DATABASE_URL="postgres://..." npm run db:migrate
 
 GitHub Actions validates typechecking, lint, unit/component tests, the
 production bundle, and the no-database Playwright smoke suite on pull requests
-and pushes to `main`. The workflows use the same Node 24 runtime as Vercel,
-immutable action commit SHAs, least-privilege tokens, CodeQL, dependency review,
-and weekly Dependabot updates.
+and pushes to `main`. The workflows run on Node 26 (while package engines
+require Node 24.15 or newer), immutable action commit SHAs, least-privilege
+tokens, CodeQL, dependency review, and weekly Dependabot updates.
 
 Vercel's Git integration owns deployments so GitHub Actions does not need a
 long-lived Vercel token and cannot create a duplicate deployment. A successful
@@ -66,10 +64,11 @@ obsolete starter-prompt questions and narrows `question_source` to
 `public_profile`.
 
 Migration 0018 adds owner question-generation settings and batch tables.
-The latest migration removes question-level generation provenance so generated
-items use the ordinary anonymous-question schema. Apply migrations through
-`DIRECT_DATABASE_URL` before deploying application code that can generate
-questions.
+Migration 0021 removes question-level generation provenance so generated items
+use the ordinary anonymous-question schema, and migration 0022 upgrades the
+question-generation defaults and fallback models to `gemini-3.8-flash` and
+`gemini-3.6-flash`. Apply migrations through `DIRECT_DATABASE_URL` before
+deploying application code that can generate questions.
 
 For a production rollout:
 
