@@ -90,20 +90,13 @@ export function ActionToast({
       return;
     }
 
-    let cancelled = false;
     toasterMountStore.request();
 
     void Promise.all([import("sonner"), waitForToasterReady()]).then(
       ([{ toast }]) => {
-        if (!cancelled) {
-          showToast(toast, tone, message, description);
-        }
+        showToast(toast, tone, message, description);
       },
     );
-
-    return () => {
-      cancelled = true;
-    };
   }, [description, message, tone, trigger]);
 
   return null;
