@@ -6,7 +6,7 @@ import {
 } from "react-router";
 
 import { useAppShellData } from "~/components/layout/app-shell/app-shell-data-context";
-import { AppShell } from "~/components/layout/app-shell/app-shell";
+import { AppShell } from "~/components/layout/app-shell/app-shell-frame";
 import {
   isAccountSettingsPathname,
   requireCompletedProfileSessionAllowingInactiveFromContext,
@@ -30,9 +30,52 @@ export function loader({ context, url }: Route.LoaderArgs) {
 export const handle = appShellRouteHandle;
 
 export function shouldRevalidate({
-  defaultShouldRevalidate,
+  currentUrl,
+  formAction,
+  formMethod,
+  nextUrl,
 }: ShouldRevalidateFunctionArgs) {
-  return defaultShouldRevalidate;
+  if (hasAuthenticationBoundaryChange(currentUrl, nextUrl)) {
+    return true;
+  }
+
+  if (isMutation(formMethod)) {
+    const actionPathname =
+      formAction === undefined
+        ? currentUrl.pathname
+        : new URL(formAction, currentUrl).pathname;
+
+    if (isAccountSettingsRoutePathname(actionPathname)) {
+      return true;
+    }
+  }
+
+  return false;
+}
+
+function isMutation(formMethod: string | undefined) {
+  return formMethod !== undefined && formMethod.toUpperCase() !== "GET";
+}
+
+function isAccountSettingsRoutePathname(pathname: string) {
+  return pathname === "/settings/account" || pathname === "/settings/account/";
+}
+
+function hasAuthenticationBoundaryChange(currentUrl: URL, nextUrl: URL) {
+  return (
+    currentUrl.pathname !== nextUrl.pathname &&
+    (isAuthenticationPath(currentUrl.pathname) ||
+      isAuthenticationPath(nextUrl.pathname))
+  );
+}
+
+function isAuthenticationPath(pathname: string) {
+  return (
+    pathname === "/login" ||
+    pathname === "/setup" ||
+    pathname === "/api/auth" ||
+    pathname.startsWith("/api/auth/")
+  );
 }
 
 export default function AppLayoutRoute() {

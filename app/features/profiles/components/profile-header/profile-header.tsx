@@ -1,7 +1,8 @@
-import { Settings, Share2 } from "lucide-react";
+import { Flag, Settings, Share2 } from "lucide-react";
+import { lazy, Suspense, useState } from "react";
 import { Link } from "react-router";
-import { toast } from "sonner";
 
+import { toasterMountStore } from "~/components/shared/action-toast/action-toast";
 import { Badge } from "~/components/ui/badge/badge";
 import { Button } from "~/components/ui/button/button";
 import { getAvatarImageSource } from "~/features/profiles/avatar-url";
@@ -9,8 +10,13 @@ import { ProfileBackLink } from "~/features/profiles/components/profile-back-lin
 import type { PublicProfileView } from "~/features/profiles/types/profiles.types";
 import { FollowButton } from "~/features/social/components/follow-button";
 import type { FollowControlState } from "~/features/social/types/social.types";
-import { PublicReportDialog } from "~/features/moderation/components/public-report-dialog";
 import { cn } from "~/lib/utils";
+
+const LazyPublicReportDialog = lazy(() =>
+  import("~/features/moderation/components/public-report-dialog").then(
+    (module) => ({ default: module.PublicReportDialog }),
+  ),
+);
 
 interface ProfileHeaderProps {
   profile: PublicProfileView;
@@ -69,11 +75,9 @@ export function ProfileHeader({
             ) : follow === undefined ? null : (
               <>
                 <FollowButton follow={follow} />
-                <PublicReportDialog
+                <ProfileReportButton
                   canReport={canReport}
-                  targetId={profile.username}
-                  targetLabel="profile"
-                  targetType="profile"
+                  username={profile.username}
                 />
               </>
             )}
@@ -83,6 +87,52 @@ export function ProfileHeader({
         <ProfileCounts profile={profile} />
       </div>
     </section>
+  );
+}
+
+export function ProfileReportButton({
+  canReport,
+  username,
+}: {
+  canReport: boolean;
+  username: string;
+}) {
+  const [hasActivated, setHasActivated] = useState(false);
+  const [open, setOpen] = useState(false);
+
+  if (!canReport) {
+    return null;
+  }
+
+  return (
+    <>
+      <Button
+        aria-label="Report profile"
+        onClick={() => {
+          setHasActivated(true);
+          setOpen(true);
+        }}
+        size="sm"
+        type="button"
+        variant="outline"
+      >
+        <Flag data-icon="inline-start" />
+        Report
+      </Button>
+      {hasActivated ? (
+        <Suspense fallback={null}>
+          <LazyPublicReportDialog
+            canReport={canReport}
+            onOpenChange={setOpen}
+            open={open}
+            targetId={username}
+            targetLabel="profile"
+            targetType="profile"
+            trigger="none"
+          />
+        </Suspense>
+      ) : null}
+    </>
   );
 }
 
@@ -112,11 +162,14 @@ function OwnerProfileActions({ profile }: { profile: PublicProfileView }) {
 
 async function copyProfileLink(username: string) {
   const profileUrl = new URL(`/${username}`, window.location.origin).toString();
+  toasterMountStore.request();
 
   try {
     await navigator.clipboard.writeText(profileUrl);
+    const { toast } = await import("sonner");
     toast.success("Profile URL copied.", { id: "profile-url-copied" });
   } catch {
+    const { toast } = await import("sonner");
     toast.error("Could not copy profile URL.", {
       id: "profile-url-copy-unavailable",
     });

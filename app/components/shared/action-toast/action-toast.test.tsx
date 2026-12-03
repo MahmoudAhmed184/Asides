@@ -3,7 +3,10 @@ import { StrictMode } from "react";
 import { toast } from "sonner";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { ActionToast } from "~/components/shared/action-toast/action-toast";
+import {
+  ActionToast,
+  toasterMountStore,
+} from "~/components/shared/action-toast/action-toast";
 
 vi.mock("sonner", () => ({
   toast: {
@@ -17,9 +20,13 @@ vi.mock("sonner", () => ({
 describe("ActionToast", () => {
   afterEach(() => {
     vi.clearAllMocks();
+    toasterMountStore.resetForTesting();
   });
 
   it("uses one deterministic toast id for identical action feedback", async () => {
+    const listener = vi.fn();
+    const unsubscribe = toasterMountStore.subscribe(listener);
+
     render(
       <StrictMode>
         <ActionToast
@@ -40,11 +47,16 @@ describe("ActionToast", () => {
 
     expect(ids.every((id) => id === ids[0])).toBe(true);
     expect(ids[0]).toBe("action-toast:success:Profile saved.:");
+    expect(toasterMountStore.getSnapshot()).toBe(true);
+    expect(listener).toHaveBeenCalledTimes(1);
+
+    unsubscribe();
   });
 
-  it("does not emit a toast without a message", () => {
+  it("does not emit a toast or request Toaster mount without a message", () => {
     render(<ActionToast message={undefined} tone="success" />);
 
+    expect(toasterMountStore.getSnapshot()).toBe(false);
     expect(toast.success).not.toHaveBeenCalled();
     expect(toast.error).not.toHaveBeenCalled();
     expect(toast.info).not.toHaveBeenCalled();

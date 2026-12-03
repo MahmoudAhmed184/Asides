@@ -51,7 +51,9 @@ import {
   AppNavigation,
   AppShell,
   AppShellDataProvider,
+  AppShellNavigationHost,
 } from "~/components/layout/app-shell/app-shell";
+import { AppShellDataContext } from "~/components/layout/app-shell/app-shell-data-context";
 
 describe("AppShell navigation", () => {
   afterEach(() => {
@@ -148,15 +150,35 @@ describe("AppShell navigation", () => {
         .querySelector("[aria-hidden='true'].bg-accent"),
     ).not.toBeInTheDocument();
   });
+
+  it("polls and notifies unread count updates via AppShellNavigationHost", () => {
+    vi.useFakeTimers();
+    const onUnreadCountChange = vi.fn();
+    routerState.fetcherData = {
+      profileHref: shellData.profileHref,
+      unreadNotificationCount: 3,
+    };
+
+    render(
+      <AppShellDataContext.Provider value={shellData}>
+        <AppShellNavigationHost onUnreadCountChange={onUnreadCountChange} />
+      </AppShellDataContext.Provider>,
+    );
+
+    expect(onUnreadCountChange).toHaveBeenCalledWith({
+      profileHref: shellData.profileHref,
+      unreadNotificationCount: 3,
+    });
+
+    vi.advanceTimersByTime(60_000);
+
+    expect(routerState.fetcherLoad).toHaveBeenCalledWith(
+      "/api/notifications/unread-count",
+    );
+  });
 });
 
 const shellData = {
   profileHref: "/person",
-  session: {
-    profile: {
-      username: "person",
-      displayName: "Person",
-    },
-  },
   unreadNotificationCount: 1,
 } satisfies AppShellData;

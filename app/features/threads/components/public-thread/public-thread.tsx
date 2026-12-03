@@ -3,7 +3,7 @@ import { useState } from "react";
 import { Link } from "react-router";
 
 import type { AppShellData } from "~/types/app-shell-data";
-import { AppShell } from "~/components/layout/app-shell/app-shell";
+import { AppShell } from "~/components/layout/app-shell/app-shell-frame";
 import { PublicShell } from "~/components/layout/public-shell/public-shell";
 import { EditedQuestionBadge } from "~/components/shared/edited-question-badge/edited-question-badge";
 import {
@@ -19,11 +19,13 @@ import {
 } from "~/components/shared/profile-identity/profile-identity";
 import { UnavailableState } from "~/components/shared/unavailable-state/unavailable-state";
 import { Button } from "~/components/ui/button/button";
-import { PublishedAnswerActions } from "~/features/answers/components/published-answer-actions";
-import { BetaNoindexBadge } from "~/features/profiles/components/profile-header";
+import { PublishedAnswerActionsTrigger } from "~/features/answers/components/published-answer-actions/published-answer-actions-trigger";
+import {
+  BetaNoindexBadge,
+  ProfileReportButton,
+} from "~/features/profiles/components/profile-header";
 import { FollowButton } from "~/features/social/components/follow-button";
 import { LikeButton } from "~/features/social/components/like-button";
-import { PublicReportDialog } from "~/features/moderation/components/public-report-dialog";
 import { ThreadFollowUpComposer } from "~/features/threads/components/thread-follow-up-composer";
 import type { ThreadModalData } from "~/features/threads/thread-modal";
 import type {
@@ -293,11 +295,9 @@ function PublicThreadHeader({
       />
       <div className="flex shrink-0 flex-wrap items-center gap-2">
         <FollowButton follow={follow} />
-        <PublicReportDialog
+        <ProfileReportButton
           canReport={canReport}
-          targetId={profile.username}
-          targetLabel="profile"
-          targetType="profile"
+          username={profile.username}
         />
       </div>
     </header>
@@ -399,7 +399,7 @@ function AnswerThreadItem({
               onChange={setIsHiddenQuestionRevealed}
             />
           ) : null}
-          <PublishedAnswerActions
+          <PublishedAnswerActionsTrigger
             answer={item}
             canReport={canReport}
             controls={controls}

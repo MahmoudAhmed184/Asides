@@ -3,7 +3,7 @@ import { Link } from "react-router";
 
 import { Badge } from "~/components/ui/badge/badge";
 import { Button } from "~/components/ui/button/button";
-import { adminQueueStatusValues } from "~/features/admin/validations/admin.validations";
+import { adminQueueStatusValues } from "~/features/admin/validations/admin-validation-constants";
 import {
   reportReasonLabels,
   reportStatusLabels,

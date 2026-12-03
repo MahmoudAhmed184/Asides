@@ -38,7 +38,7 @@ import {
   MAX_QUESTION_GENERATION_INTEREST_LENGTH,
   MIN_QUESTION_GENERATION_INTEREST_LENGTH,
   normalizeQuestionGenerationInterest,
-} from "~/features/question-generation/question-generation.validations";
+} from "~/features/question-generation/question-generation-interest-policy";
 import type {
   QuestionGenerationSettingsFieldErrors,
   QuestionGenerationSettingsSubmissionResult,
