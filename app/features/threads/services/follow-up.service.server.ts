@@ -1,4 +1,4 @@
-import { and, asc, eq } from "drizzle-orm";
+import { asc, eq, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import type { ZodError } from "zod";
 
@@ -6,7 +6,6 @@ import { getRuntimeDatabase, type RuntimeDatabase } from "~/db/client.server";
 import {
   authUsers,
   notifications,
-  pinnedAnswers,
   profiles,
   questions,
   threadItems,
@@ -510,9 +509,7 @@ export function createDrizzleFollowUpStore(
       return thread;
     },
     async findThreadItems(threadId) {
-      const askerProfiles = alias(profiles, "follow_up_asker_profiles");
-
-      return database
+      const rows = await database
         .select({
           publicId: threadItems.publicId,
           questionId: threadItems.questionId,
@@ -522,29 +519,24 @@ export function createDrizzleFollowUpStore(
           publishedAt: threadItems.publishedAt,
           createdAt: threadItems.createdAt,
           position: threadItems.position,
-          pinPosition: pinnedAnswers.position,
           questionStatus: questions.status,
           questionDeletedAt: questions.deletedAt,
           questionTextMode: threadItems.questionTextMode,
-          displayQuestionText: threadItems.displayQuestionText,
-          originalQuestionText: questions.originalText,
-          identityMode: questions.identityMode,
-          askerDisplayName: askerProfiles.displayName,
-          askerUsername: askerProfiles.username,
+          displayQuestionText: sql<string | null>`case when ${threadItems.questionTextMode} = 'hidden' then null else ${threadItems.displayQuestionText} end`,
         })
         .from(threadItems)
-        .innerJoin(threads, eq(threads.id, threadItems.threadId))
         .innerJoin(questions, eq(questions.id, threadItems.questionId))
-        .leftJoin(askerProfiles, eq(askerProfiles.id, questions.askerProfileId))
-        .leftJoin(
-          pinnedAnswers,
-          and(
-            eq(pinnedAnswers.profileId, threads.ownerProfileId),
-            eq(pinnedAnswers.threadItemId, threadItems.id),
-          ),
-        )
         .where(eq(threadItems.threadId, threadId))
         .orderBy(asc(threadItems.position), asc(threadItems.createdAt));
+
+      return rows.map((row) => ({
+        ...row,
+        pinPosition: null,
+        originalQuestionText: null,
+        identityMode: "guest_anonymous" as const,
+        askerDisplayName: null,
+        askerUsername: null,
+      }));
     },
     async createFollowUpQuestion({ notification, question }) {
       await database.transaction(async (transaction) => {

@@ -4,13 +4,31 @@ import { wantsToastResult } from "~/components/shared/toast-result/toast-result"
 import { requireCompletedProfileSessionFromContext } from "~/features/auth/services/auth.service.server";
 import {
   handlePublishedAnswerAction,
+  type PublishedAnswerActionFieldErrors,
+  type PublishedAnswerActionFormValues,
   type PublishedAnswerActionResult,
 } from "~/features/answers/services/manage-published-answer.service.server";
 
 import type { Route } from "./+types/published-answer-actions.route";
 
+export type PublishedAnswerActionResponsePayload =
+  | {
+      status: "edited" | "unpublished" | "deleted" | "pinned" | "unpinned";
+    }
+  | {
+      status: "invalid";
+      values: { intent: PublishedAnswerActionFormValues["intent"] };
+      fieldErrors: PublishedAnswerActionFieldErrors;
+      formError: string;
+    }
+  | {
+      status: "denied";
+      values: { intent: PublishedAnswerActionFormValues["intent"] };
+      formError: string;
+    };
+
 interface PublishedAnswerActionRouteData {
-  publishedAnswer: PublishedAnswerActionResult;
+  publishedAnswer: PublishedAnswerActionResponsePayload;
 }
 
 export function loader() {
@@ -33,14 +51,30 @@ export async function action({ context, params, request }: Route.ActionArgs) {
 
   if (isSuccessfulPublishedAnswerAction(result)) {
     if (wantsToastResult(formData)) {
-      return data<PublishedAnswerActionRouteData>({ publishedAnswer: result });
+      return data<PublishedAnswerActionRouteData>({
+        publishedAnswer: { status: result.status },
+      });
     }
 
     return redirect(result.redirectTo);
   }
 
   return data<PublishedAnswerActionRouteData>(
-    { publishedAnswer: result },
+    {
+      publishedAnswer:
+        result.status === "invalid"
+          ? {
+              status: "invalid",
+              values: { intent: result.values.intent },
+              fieldErrors: result.fieldErrors,
+              formError: result.formError,
+            }
+          : {
+              status: "denied",
+              values: { intent: result.values.intent },
+              formError: result.formError,
+            },
+    },
     { status: getPublishedAnswerActionResponseStatus(result) },
   );
 }

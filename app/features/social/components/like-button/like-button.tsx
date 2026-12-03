@@ -4,15 +4,18 @@ import { useFetcher, useLocation } from "react-router";
 import { ActionToast } from "~/components/shared/action-toast/action-toast";
 import { ToastResultInput } from "~/components/shared/toast-result/toast-result-input";
 import { Button } from "~/components/ui/button/button";
-import type { LikeActionResult } from "~/features/social/types/social.types";
 import type { LikeControlState } from "~/features/social/types/social.types";
 
 interface LikeButtonProps {
   like: LikeControlState;
 }
 
+type LikeActionFetcherPayload =
+  | { status: "liked" | "unliked" }
+  | { status: "invalid" | "denied"; formError: string };
+
 interface LikeActionFetcherData {
-  like: LikeActionResult;
+  like: LikeActionFetcherPayload;
 }
 
 export function LikeButton({ like }: LikeButtonProps) {
@@ -76,7 +79,7 @@ function getLikeButtonLabel({
   return count === undefined ? action : `${action} (${String(count)})`;
 }
 
-function getLikeToastCopy(result: LikeActionResult | undefined): {
+function getLikeToastCopy(result: LikeActionFetcherPayload | undefined): {
   message: string | undefined;
   tone: "error" | "success";
 } {

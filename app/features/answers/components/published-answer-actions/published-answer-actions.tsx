@@ -48,7 +48,7 @@ import {
 import { Field, FieldError, FieldLabel } from "~/components/ui/field/field";
 import { Textarea } from "~/components/ui/textarea/textarea";
 import type { PublishedAnswerActionIntent } from "~/features/answers/validations/answer.validations";
-import type { PublishedAnswerActionResult } from "~/features/answers/types/answers.types";
+import type { PublishedAnswerActionResponsePayload } from "~/features/answers/routes/published-answer-actions.route";
 import type { PublishedAnswerControlState } from "~/features/answers/types/answers.types";
 import { PublicReportDialog } from "~/features/moderation/components/public-report-dialog";
 
@@ -66,7 +66,7 @@ interface PublishedAnswerActionsProps {
 }
 
 interface PublishedAnswerActionFetcherData {
-  publishedAnswer: PublishedAnswerActionResult;
+  publishedAnswer: PublishedAnswerActionResponsePayload;
 }
 
 type PublishedAnswerActionFetcher = ReturnType<
@@ -96,7 +96,7 @@ export function PublishedAnswerActions({
   const result = fetcher.data?.publishedAnswer;
   const [previousResult, setPreviousResult] = useState(result);
   const [dialogErrorResult, setDialogErrorResult] = useState<
-    PublishedAnswerActionResult | undefined
+    PublishedAnswerActionResponsePayload | undefined
   >(undefined);
 
   if (result !== previousResult) {
@@ -299,7 +299,7 @@ function EditPublishedAnswerDialog({
   action: string;
   answer: PublishedAnswerActionAnswer;
   disabled: boolean;
-  errorResult: PublishedAnswerActionResult | undefined;
+  errorResult: PublishedAnswerActionResponsePayload | undefined;
   fetcher: PublishedAnswerActionFetcher;
   isPending: boolean;
   onOpenChange: (open: boolean) => void;
@@ -376,7 +376,7 @@ function ConfirmPublishedAnswerActionDialog({
 }: {
   action: string;
   disabled: boolean;
-  errorResult: PublishedAnswerActionResult | undefined;
+  errorResult: PublishedAnswerActionResponsePayload | undefined;
   fetcher: PublishedAnswerActionFetcher;
   intent: ConfirmIntent;
   isPending: boolean;
@@ -443,7 +443,7 @@ function ConfirmPublishedAnswerActionDialog({
 }
 
 function getDialogErrorMessage(
-  result: PublishedAnswerActionResult | undefined,
+  result: PublishedAnswerActionResponsePayload | undefined,
   intent: "edit" | ConfirmIntent,
 ) {
   if (
@@ -463,7 +463,7 @@ function getDialogErrorMessage(
 function PublishedAnswerActionToast({
   result,
 }: {
-  result: PublishedAnswerActionResult | undefined;
+  result: PublishedAnswerActionResponsePayload | undefined;
 }) {
   const toastCopy = getPublishedAnswerToastCopy(result);
 
@@ -477,7 +477,7 @@ function PublishedAnswerActionToast({
 }
 
 function getPublishedAnswerToastCopy(
-  result: PublishedAnswerActionResult | undefined,
+  result: PublishedAnswerActionResponsePayload | undefined,
 ): {
   message: string | undefined;
   tone: "error" | "success";

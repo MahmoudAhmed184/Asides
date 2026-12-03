@@ -1,6 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
 
 import { QuestionGenerationError } from "~/features/question-generation/question-generation.errors";
+import { shouldRevalidate as shouldRevalidateFiltered } from "~/features/inbox/routes/filtered.route";
+import { shouldRevalidate as shouldRevalidateInbox } from "~/features/inbox/routes/inbox.route";
 import { handleInboxGenerationAction } from "~/features/inbox/services/inbox-generation-action.server";
 import type { CompletedProfileSessionSummary } from "~/features/auth/services/auth.service.server";
 
@@ -75,6 +77,57 @@ describe("inbox generation action", () => {
 
     expect(response.init?.status).toBe(400);
     expect(called).toBe(false);
+  });
+});
+
+describe("inbox and filtered route revalidation", () => {
+  it("skips modal-only search changes and unrelated actions while revalidating inbox mutations", () => {
+    const inboxUrl = new URL("https://askora.test/inbox");
+    const filteredUrl = new URL("https://askora.test/filtered");
+
+    expect(
+      shouldRevalidateInbox({
+        currentUrl: inboxUrl,
+        defaultShouldRevalidate: true,
+        nextUrl: new URL("https://askora.test/inbox?answerQuestionId=qst_1"),
+      } as Parameters<typeof shouldRevalidateInbox>[0]),
+    ).toBe(false);
+
+    expect(
+      shouldRevalidateInbox({
+        currentUrl: inboxUrl,
+        defaultShouldRevalidate: true,
+        formAction: "/likes",
+        nextUrl: inboxUrl,
+      } as Parameters<typeof shouldRevalidateInbox>[0]),
+    ).toBe(false);
+
+    expect(
+      shouldRevalidateInbox({
+        currentUrl: inboxUrl,
+        defaultShouldRevalidate: true,
+        formAction: "/inbox",
+        nextUrl: inboxUrl,
+      } as Parameters<typeof shouldRevalidateInbox>[0]),
+    ).toBe(true);
+
+    expect(
+      shouldRevalidateFiltered({
+        currentUrl: filteredUrl,
+        defaultShouldRevalidate: true,
+        formAction: "/reports",
+        nextUrl: filteredUrl,
+      } as Parameters<typeof shouldRevalidateFiltered>[0]),
+    ).toBe(false);
+
+    expect(
+      shouldRevalidateFiltered({
+        currentUrl: filteredUrl,
+        defaultShouldRevalidate: true,
+        formAction: "/filtered",
+        nextUrl: filteredUrl,
+      } as Parameters<typeof shouldRevalidateFiltered>[0]),
+    ).toBe(true);
   });
 });
 

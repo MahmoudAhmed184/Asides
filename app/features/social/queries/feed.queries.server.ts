@@ -35,31 +35,31 @@ type ThreadItemStatus = "draft" | "published" | "unpublished" | "deleted";
 type QuestionStatus = "inbox" | "filtered" | "draft" | "answered";
 
 export interface SocialFeedRow {
-  threadItemId: string;
+  threadItemId?: string;
   threadItemPublicId: string;
   threadPublicId: string;
   answerText: string;
-  itemStatus: ThreadItemStatus;
-  itemDeletedAt: Date | null;
+  itemStatus?: ThreadItemStatus;
+  itemDeletedAt?: Date | null;
   publishedAt: Date | null;
   createdAt: Date;
-  threadStatus: ThreadStatus;
-  initialItemStatus: ThreadItemStatus;
-  initialItemDeletedAt: Date | null;
+  threadStatus?: ThreadStatus;
+  initialItemStatus?: ThreadItemStatus;
+  initialItemDeletedAt?: Date | null;
   ownerProfileId: string;
   ownerUserId: string;
   ownerUsername: string;
   ownerDisplayName: string;
   ownerAvatarUrl: string | null;
-  ownerIsActive: boolean;
-  ownerUserDeletedAt: Date | null;
+  ownerIsActive?: boolean;
+  ownerUserDeletedAt?: Date | null;
   ownerShowLikeCounts: boolean;
-  blockedByOwner: boolean;
+  blockedByOwner?: boolean;
   questionStatus: QuestionStatus;
   questionDeletedAt: Date | null;
   questionTextMode: QuestionTextMode;
   displayQuestionText: string | null;
-  originalQuestionText: string;
+  originalQuestionText: string | null;
   identityMode: AnswerQuestionIdentity;
   askerDisplayName: string | null;
   askerUsername: string | null;
@@ -91,10 +91,6 @@ export interface SocialFeedItem {
 }
 
 export interface SocialFeedPageData {
-  profile: {
-    username: string;
-    displayName: string;
-  };
   items: SocialFeedItem[];
   nextCursor: string | undefined;
 }
@@ -126,10 +122,6 @@ export async function loadSocialFeed({
   const pageRows = rows.slice(0, SOCIAL_FEED_PAGE_SIZE);
 
   return {
-    profile: {
-      username: session.profile.username,
-      displayName: session.profile.displayName,
-    },
     items: pageRows.map((row) => toSocialFeedItem(row, session)),
     nextCursor:
       rows.length > SOCIAL_FEED_PAGE_SIZE
@@ -164,35 +156,26 @@ export function createDrizzleSocialFeedStore(
       );
       const rows = await database
         .select({
-          threadItemId: threadItems.id,
           threadItemPublicId: threadItems.publicId,
           threadPublicId: threads.publicId,
           answerText: threadItems.answerText,
-          itemStatus: threadItems.status,
-          itemDeletedAt: threadItems.deletedAt,
           publishedAt: threadItems.publishedAt,
           createdAt: threadItems.createdAt,
-          threadStatus: threads.status,
-          initialItemStatus: initialThreadItems.status,
-          initialItemDeletedAt: initialThreadItems.deletedAt,
           ownerProfileId: profiles.id,
           ownerUserId: profiles.userId,
           ownerUsername: profiles.username,
           ownerDisplayName: profiles.displayName,
           ownerAvatarUrl: profiles.avatarUrl,
-          ownerIsActive: profiles.isActive,
-          ownerUserDeletedAt: authUsers.deletedAt,
           ownerShowLikeCounts: profiles.showLikeCounts,
           questionStatus: questions.status,
           questionDeletedAt: questions.deletedAt,
           questionTextMode: threadItems.questionTextMode,
-          displayQuestionText: threadItems.displayQuestionText,
-          originalQuestionText: questions.originalText,
+          displayQuestionText: sql<string | null>`case when ${threadItems.questionTextMode} = 'hidden' then null else ${threadItems.displayQuestionText} end`,
+          originalQuestionText: sql<string | null>`case when ${threadItems.questionTextMode} = 'hidden' and ${profiles.id} = ${viewerProfileId} and ${profiles.userId} = ${viewerUserId} then ${questions.originalText} else null end`,
           identityMode: questions.identityMode,
           askerDisplayName: askerProfiles.displayName,
           askerUsername: askerProfiles.username,
-          blockedByOwner: sql<boolean>`false`,
-          likeCount: sql<number>`coalesce((select count(*)::int from ${likes} where ${likes.threadItemId} = ${threadItems.id}), 0)`,
+          likeCount: sql<number>`case when ${profiles.showLikeCounts} then coalesce((select count(*)::int from ${likes} where ${likes.threadItemId} = ${threadItems.id}), 0) else 0 end`,
           viewerLiked: sql<boolean>`exists(select 1 from ${likes} where ${likes.threadItemId} = ${threadItems.id} and ${likes.profileId} = ${viewerProfileId})`,
         })
         .from(follows)
@@ -208,7 +191,13 @@ export function createDrizzleSocialFeedStore(
         )
         .innerJoin(threadItems, eq(threadItems.threadId, threads.id))
         .innerJoin(questions, eq(questions.id, threadItems.questionId))
-        .leftJoin(askerProfiles, eq(askerProfiles.id, questions.askerProfileId))
+        .leftJoin(
+          askerProfiles,
+          and(
+            eq(questions.identityMode, "account_attributed"),
+            eq(askerProfiles.id, questions.askerProfileId),
+          ),
+        )
         .leftJoin(
           ownerBlocks,
           and(

@@ -21,6 +21,7 @@ import {
 import { ProfileSideRail } from "~/features/profiles/components/profile-side-rail";
 import { PublicAnswerList } from "~/features/profiles/components/public-answer-list";
 import { UnavailableProfile } from "~/features/profiles/components/unavailable-profile";
+import { isAnswerModalOnlySearchParamChange } from "~/features/answers/answer-modal";
 import {
   decodePublicAnswerCursor,
   findPublishedAnswerPageForProfile,
@@ -62,6 +63,8 @@ export async function loader({ context, params, request }: Route.LoaderArgs) {
   }
 
   if (resolution.status === "not_found") {
+    applyPublicProfileCacheHeaders(headers, { request, session });
+
     return data(
       {
         app: getPublicAppConfig(),
@@ -81,6 +84,8 @@ export async function loader({ context, params, request }: Route.LoaderArgs) {
   }
 
   if (resolution.status === "unavailable") {
+    applyPublicProfileCacheHeaders(headers, { request, session });
+
     return data(
       {
         app: getPublicAppConfig(),
@@ -104,14 +109,21 @@ export async function loader({ context, params, request }: Route.LoaderArgs) {
   const [answerPage, social] = await Promise.all([
     findPublishedAnswerPageForProfile({
       cursor: answerCursor,
+      owner: {
+        showLikeCounts: resolution.profile.showLikeCounts,
+        userId: resolution.profile.userId,
+      },
       profileId: resolution.profile.id,
       session,
     }),
     findPublicProfileSocialStats({
+      includeCounts: resolution.profile.showFollowerCounts,
       profileId: resolution.profile.id,
       viewerProfileId: getViewerProfileId(session),
     }),
   ]);
+
+  applyPublicProfileCacheHeaders(headers, { request, session });
 
   return data(
     {
@@ -133,6 +145,33 @@ export async function loader({ context, params, request }: Route.LoaderArgs) {
     },
     { headers },
   );
+}
+
+function applyPublicProfileCacheHeaders(
+  headers: Headers,
+  {
+    request,
+    session,
+  }: {
+    request: Request;
+    session: CurrentSessionSummary;
+  },
+) {
+  headers.set("Vary", "Cookie");
+
+  if (
+    session.status === "anonymous" &&
+    !hasPublicAskFlashCookie(request) &&
+    request.headers.get("cookie") === null
+  ) {
+    headers.set(
+      "Cache-Control",
+      "public, max-age=15, stale-while-revalidate=30",
+    );
+    return;
+  }
+
+  headers.set("Cache-Control", "private, no-store");
 }
 
 function getViewerProfileId(session: CurrentSessionSummary) {
@@ -201,13 +240,56 @@ export function meta({ loaderData }: Route.MetaArgs) {
 export function shouldRevalidate({
   currentUrl,
   defaultShouldRevalidate,
+  formAction,
   nextUrl,
 }: ShouldRevalidateFunctionArgs) {
-  if (isThreadModalOnlySearchParamChange(currentUrl, nextUrl)) {
+  if (formAction !== undefined) {
+    return isPublicProfileRelevantAction(formAction)
+      ? defaultShouldRevalidate
+      : false;
+  }
+
+  if (
+    isThreadModalOnlySearchParamChange(currentUrl, nextUrl) ||
+    isAnswerModalOnlySearchParamChange(currentUrl, nextUrl)
+  ) {
+    return false;
+  }
+
+  if (
+    currentUrl.pathname === nextUrl.pathname &&
+    currentUrl.search === nextUrl.search
+  ) {
     return false;
   }
 
   return defaultShouldRevalidate;
+}
+
+function isPublicProfileRelevantAction(formAction: string) {
+  const pathname = getActionPathname(formAction);
+
+  if (
+    pathname === "/reports" ||
+    pathname === "/inbox" ||
+    pathname === "/filtered" ||
+    pathname === "/drafts" ||
+    pathname === "/notifications" ||
+    pathname.startsWith("/settings/") ||
+    pathname.endsWith("/follow-ups")
+  ) {
+    return false;
+  }
+
+  return true;
+}
+
+function getActionPathname(formAction: string) {
+  try {
+    return new URL(formAction, "http://localhost").pathname;
+  } catch {
+    return formAction;
+  }
 }
 
 export default function PublicProfileRoute({

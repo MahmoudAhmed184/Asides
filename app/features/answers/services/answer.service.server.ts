@@ -78,19 +78,19 @@ export interface AnswerWorkflowQuestion {
 }
 
 export interface StoredAnswerDraftItem {
-  id: string;
+  id?: string;
   answerText: string;
   displayQuestionText: string | null;
   questionTextMode: QuestionTextMode;
   followUpPermissionOverride: AnswerFollowUpPermissionOverride;
-  updatedAt: Date;
+  updatedAt?: Date;
 }
 
 export interface StoredDraftAnswerQuestion {
-  questionId: string;
+  questionId?: string;
   questionPublicId: string;
-  recipientProfileId: string;
-  recipientUserId: string;
+  recipientProfileId?: string;
+  recipientUserId?: string;
   questionText: string;
   answerText: string;
   itemUpdatedAt: Date;
@@ -99,8 +99,8 @@ export interface StoredDraftAnswerQuestion {
   askerDisplayName: string | null;
   askerUsername: string | null;
   askerAvatarUrl: string | null;
-  deletedAt: Date | null;
-  status: AnswerQuestionStatus;
+  deletedAt?: Date | null;
+  status?: AnswerQuestionStatus;
 }
 
 export interface AnswerMutationParams {
@@ -314,10 +314,12 @@ export async function loadDraftAnswers({
   const drafts = draftRows
     .filter(
       (draft) =>
-        draft.recipientProfileId === session.profile.id &&
-        draft.recipientUserId === session.user.id &&
-        draft.deletedAt === null &&
-        draft.status === "draft",
+        (draft.recipientProfileId === undefined ||
+          draft.recipientProfileId === session.profile.id) &&
+        (draft.recipientUserId === undefined ||
+          draft.recipientUserId === session.user.id) &&
+        (draft.deletedAt === undefined || draft.deletedAt === null) &&
+        (draft.status === undefined || draft.status === "draft"),
     )
     .sort(
       (left, right) =>
@@ -488,12 +490,10 @@ export function createDrizzleAnswerStore(
     async findDraftItemByQuestionId(questionId) {
       const [draft] = await database
         .select({
-          id: threadItems.id,
           answerText: threadItems.answerText,
           displayQuestionText: threadItems.displayQuestionText,
           questionTextMode: threadItems.questionTextMode,
           followUpPermissionOverride: threads.followUpPermissionOverride,
-          updatedAt: threadItems.updatedAt,
         })
         .from(threadItems)
         .innerJoin(threads, eq(threads.id, threadItems.threadId))
@@ -512,20 +512,15 @@ export function createDrizzleAnswerStore(
       const askerProfiles = alias(profiles, "draft_answer_asker_profiles");
       const rows = await database
         .select({
-          questionId: questions.id,
           questionPublicId: questions.publicId,
-          recipientProfileId: questions.recipientProfileId,
-          recipientUserId: questions.recipientUserId,
           questionText: questions.originalText,
-          answerText: threadItems.answerText,
+          answerText: sql<string>`left(${threadItems.answerText}, 320)`,
           itemUpdatedAt: threadItems.updatedAt,
           questionCreatedAt: questions.createdAt,
           identityMode: questions.identityMode,
           askerDisplayName: askerProfiles.displayName,
           askerUsername: askerProfiles.username,
           askerAvatarUrl: askerProfiles.avatarUrl,
-          deletedAt: questions.deletedAt,
-          status: questions.status,
         })
         .from(questions)
         .innerJoin(threadItems, eq(threadItems.questionId, questions.id))
@@ -1402,21 +1397,21 @@ export interface PublicPublishedAnswer {
 }
 
 export interface PublicPublishedAnswerRow {
-  threadItemId: string;
+  threadItemId?: string;
   publicId: string;
   threadPublicId: string;
   answerText: string;
-  itemStatus: "draft" | "published" | "unpublished" | "deleted";
-  itemDeletedAt: Date | null;
+  itemStatus?: "draft" | "published" | "unpublished" | "deleted";
+  itemDeletedAt?: Date | null;
   publishedAt: Date | null;
   createdAt: Date;
   pinPosition: number | null;
-  threadStatus: "draft" | "published" | "unpublished" | "deleted";
+  threadStatus?: "draft" | "published" | "unpublished" | "deleted";
   questionStatus: "inbox" | "filtered" | "draft" | "answered";
   questionDeletedAt: Date | null;
   questionTextMode: PublicAnswerQuestionTextMode;
   displayQuestionText: string | null;
-  originalQuestionText: string;
+  originalQuestionText: string | null;
   identityMode: AnswerQuestionIdentity;
   askerDisplayName: string | null;
   askerUsername: string | null;
@@ -1439,17 +1434,27 @@ export interface PublicPublishedAnswerPage {
 
 export async function findPublishedAnswerPageForProfile({
   database = getRuntimeDatabase(),
+  owner,
   profileId,
   session = anonymousSession,
   cursor,
 }: {
   profileId: string;
+  owner?: {
+    userId: string;
+    showLikeCounts: boolean;
+  };
   database?: RuntimeDatabase;
   session?: CurrentSessionSummary | undefined;
   cursor?: PublicAnswerCursor | undefined;
 }): Promise<PublicPublishedAnswerPage> {
   const askerProfiles = alias(profiles, "answer_asker_profiles");
   const viewerProfileId = getViewerProfileId(session);
+  const isOwnerViewer =
+    session.status === "authenticated" &&
+    session.profileStatus === "complete" &&
+    session.profile.id === profileId &&
+    (owner === undefined || session.user.id === owner.userId);
   const sortExpression = sql<Date>`coalesce(${threadItems.publishedAt}, ${threadItems.createdAt})`;
   const visibleWhere = and(
     eq(threads.ownerProfileId, profileId),
@@ -1459,42 +1464,57 @@ export async function findPublishedAnswerPageForProfile({
   );
   const cursorWhere = createPublicAnswerCursorWhere(cursor, sortExpression);
   const selectedFields = {
-    threadItemId: threadItems.id,
     publicId: threadItems.publicId,
     threadPublicId: threads.publicId,
     answerText: threadItems.answerText,
-    itemStatus: threadItems.status,
-    itemDeletedAt: threadItems.deletedAt,
     publishedAt: threadItems.publishedAt,
     createdAt: threadItems.createdAt,
     pinPosition: pinnedAnswers.position,
-    threadStatus: threads.status,
     questionStatus: questions.status,
     questionDeletedAt: questions.deletedAt,
     questionTextMode: threadItems.questionTextMode,
-    displayQuestionText: threadItems.displayQuestionText,
-    originalQuestionText: questions.originalText,
+    displayQuestionText: sql<string | null>`case when ${threadItems.questionTextMode} = 'hidden' then null else ${threadItems.displayQuestionText} end`,
+    originalQuestionText: isOwnerViewer
+      ? sql<string | null>`case when ${threadItems.questionTextMode} = 'hidden' then ${questions.originalText} else null end`
+      : sql<string | null>`null`,
     identityMode: questions.identityMode,
     askerDisplayName: askerProfiles.displayName,
     askerUsername: askerProfiles.username,
-    ownerProfileId: profiles.id,
-    ownerUserId: profiles.userId,
-    ownerShowLikeCounts: profiles.showLikeCounts,
-    likeCount: sql<number>`coalesce((select count(*)::int from ${likes} where ${likes.threadItemId} = ${threadItems.id}), 0)`,
+    ownerUserId:
+      owner === undefined ? profiles.userId : sql<string>`${owner.userId}`,
+    ownerShowLikeCounts:
+      owner === undefined
+        ? profiles.showLikeCounts
+        : sql<boolean>`${owner.showLikeCounts}`,
+    likeCount:
+      owner?.showLikeCounts === false
+        ? sql<number>`0`
+        : owner?.showLikeCounts === true
+          ? sql<number>`coalesce((select count(*)::int from ${likes} where ${likes.threadItemId} = ${threadItems.id}), 0)`
+          : sql<number>`case when ${profiles.showLikeCounts} then coalesce((select count(*)::int from ${likes} where ${likes.threadItemId} = ${threadItems.id}), 0) else 0 end`,
     viewerLiked:
       viewerProfileId === undefined
         ? sql<boolean>`false`
         : sql<boolean>`exists(select 1 from ${likes} where ${likes.threadItemId} = ${threadItems.id} and ${likes.profileId} = ${viewerProfileId})`,
   };
-  const pinnedQuery = database
-    .select({
-      ...selectedFields,
-    })
+  const askerJoinCondition = and(
+    eq(questions.identityMode, "account_attributed"),
+    eq(askerProfiles.id, questions.askerProfileId),
+  );
+  const pinnedQueryBase = database
+    .select(selectedFields)
     .from(threadItems)
-    .innerJoin(threads, eq(threads.id, threadItems.threadId))
-    .innerJoin(profiles, eq(profiles.id, threads.ownerProfileId))
+    .innerJoin(threads, eq(threads.id, threadItems.threadId));
+  const pinnedQueryWithOwner =
+    owner === undefined
+      ? pinnedQueryBase.innerJoin(
+          profiles,
+          eq(profiles.id, threads.ownerProfileId),
+        )
+      : pinnedQueryBase;
+  const pinnedQuery = pinnedQueryWithOwner
     .innerJoin(questions, eq(questions.id, threadItems.questionId))
-    .leftJoin(askerProfiles, eq(askerProfiles.id, questions.askerProfileId))
+    .leftJoin(askerProfiles, askerJoinCondition)
     .innerJoin(
       pinnedAnswers,
       and(
@@ -1505,15 +1525,20 @@ export async function findPublishedAnswerPageForProfile({
     .where(visibleWhere)
     .orderBy(asc(pinnedAnswers.position))
     .limit(PUBLIC_PROFILE_PIN_LIMIT);
-  const chronologicalQuery = database
-    .select({
-      ...selectedFields,
-    })
+  const chronologicalQueryBase = database
+    .select(selectedFields)
     .from(threadItems)
-    .innerJoin(threads, eq(threads.id, threadItems.threadId))
-    .innerJoin(profiles, eq(profiles.id, threads.ownerProfileId))
+    .innerJoin(threads, eq(threads.id, threadItems.threadId));
+  const chronologicalQueryWithOwner =
+    owner === undefined
+      ? chronologicalQueryBase.innerJoin(
+          profiles,
+          eq(profiles.id, threads.ownerProfileId),
+        )
+      : chronologicalQueryBase;
+  const chronologicalQuery = chronologicalQueryWithOwner
     .innerJoin(questions, eq(questions.id, threadItems.questionId))
-    .leftJoin(askerProfiles, eq(askerProfiles.id, questions.askerProfileId))
+    .leftJoin(askerProfiles, askerJoinCondition)
     .leftJoin(
       pinnedAnswers,
       and(
@@ -1528,25 +1553,37 @@ export async function findPublishedAnswerPageForProfile({
       desc(threadItems.publicId),
     )
     .limit(PUBLIC_PROFILE_ANSWER_PAGE_SIZE + 1);
-  const statsQuery = database
-    .select({
-      totalAnswerCount: sql<number>`count(distinct ${threadItems.id})::int`,
-      totalReactionCount: sql<number>`count(${likes.threadItemId})::int`,
-    })
-    .from(threadItems)
-    .innerJoin(threads, eq(threads.id, threadItems.threadId))
-    .leftJoin(likes, eq(likes.threadItemId, threadItems.id))
-    .where(visibleWhere);
+  const statsQuery =
+    owner?.showLikeCounts === false
+      ? database
+          .select({
+            totalAnswerCount: sql<number>`count(*)::int`,
+            totalReactionCount: sql<number>`0`,
+          })
+          .from(threadItems)
+          .innerJoin(threads, eq(threads.id, threadItems.threadId))
+          .where(visibleWhere)
+      : database
+          .select({
+            totalAnswerCount: sql<number>`count(distinct ${threadItems.id})::int`,
+            totalReactionCount: sql<number>`count(${likes.threadItemId})::int`,
+          })
+          .from(threadItems)
+          .innerJoin(threads, eq(threads.id, threadItems.threadId))
+          .leftJoin(likes, eq(likes.threadItemId, threadItems.id))
+          .where(visibleWhere);
   const [pinnedRows, chronologicalRows, statsRows] = await Promise.all([
     pinnedQuery,
     chronologicalQuery,
     statsQuery,
   ]);
   const stats = statsRows[0];
+  const withOwnerProfileId = <T extends Record<string, unknown>>(rows: T[]) =>
+    rows.map((row) => ({ ...row, ownerProfileId: profileId }));
 
   return createPublicPublishedAnswerPage({
-    chronologicalRows,
-    pinnedRows,
+    chronologicalRows: withOwnerProfileId(chronologicalRows),
+    pinnedRows: withOwnerProfileId(pinnedRows),
     session,
     totalAnswerCount: stats?.totalAnswerCount ?? 0,
     totalReactionCount: stats?.totalReactionCount ?? 0,
@@ -1637,9 +1674,9 @@ function toPublicPublishedAnswer(
 
 function isVisiblePublishedAnswerRow(row: PublicPublishedAnswerRow) {
   return (
-    row.threadStatus === "published" &&
-    row.itemStatus === "published" &&
-    row.itemDeletedAt === null
+    (row.threadStatus === undefined || row.threadStatus === "published") &&
+    (row.itemStatus === undefined || row.itemStatus === "published") &&
+    (row.itemDeletedAt === undefined || row.itemDeletedAt === null)
   );
 }
 

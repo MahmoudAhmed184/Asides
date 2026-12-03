@@ -7,6 +7,7 @@ import {
   type FollowMutationParams,
   type FollowTargetProfile,
 } from "~/features/social/services/follow.service.server";
+import { shouldRevalidate as shouldRevalidateFeed } from "~/features/social/routes/feed.route";
 import {
   loadSocialFeed,
   type SocialFeedRow,
@@ -316,6 +317,45 @@ describe("social feed", () => {
     ]);
     expect(secondPage.nextCursor).toBeUndefined();
   });
+
+  it("skips unrelated mutations and same-route GETs while revalidating feed mutations", () => {
+    const feedUrl = new URL("https://askora.test/feed");
+
+    expect(
+      shouldRevalidateFeed({
+        currentUrl: feedUrl,
+        defaultShouldRevalidate: true,
+        formAction: "/reports",
+        nextUrl: feedUrl,
+      } as Parameters<typeof shouldRevalidateFeed>[0]),
+    ).toBe(false);
+
+    expect(
+      shouldRevalidateFeed({
+        currentUrl: feedUrl,
+        defaultShouldRevalidate: true,
+        formAction: "/likes",
+        nextUrl: feedUrl,
+      } as Parameters<typeof shouldRevalidateFeed>[0]),
+    ).toBe(true);
+
+    expect(
+      shouldRevalidateFeed({
+        currentUrl: feedUrl,
+        defaultShouldRevalidate: true,
+        formAction: "/follows",
+        nextUrl: feedUrl,
+      } as Parameters<typeof shouldRevalidateFeed>[0]),
+    ).toBe(true);
+
+    expect(
+      shouldRevalidateFeed({
+        currentUrl: feedUrl,
+        defaultShouldRevalidate: true,
+        nextUrl: new URL("https://askora.test/feed#top"),
+      } as Parameters<typeof shouldRevalidateFeed>[0]),
+    ).toBe(false);
+  });
 });
 
 async function submitLike({
@@ -547,10 +587,16 @@ function createFollowTarget(
 
 function isVisibleSocialFeedRow(row: SocialFeedRow) {
   return (
-    isPublicThreadItemVisible(row) &&
-    row.ownerIsActive &&
-    row.ownerUserDeletedAt === null &&
-    !row.blockedByOwner
+    isPublicThreadItemVisible({
+      threadStatus: row.threadStatus ?? "published",
+      initialItemStatus: row.initialItemStatus ?? "published",
+      initialItemDeletedAt: row.initialItemDeletedAt ?? null,
+      itemStatus: row.itemStatus ?? "published",
+      itemDeletedAt: row.itemDeletedAt ?? null,
+    }) &&
+    (row.ownerIsActive ?? true) &&
+    (row.ownerUserDeletedAt ?? null) === null &&
+    !(row.blockedByOwner ?? false)
   );
 }
 

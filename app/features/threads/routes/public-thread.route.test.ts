@@ -4,6 +4,7 @@ import {
   createPublicThreadHeaders,
   createPublicThreadMeta,
 } from "~/features/threads/public-thread-meta";
+import { shouldRevalidate } from "~/features/threads/routes/public-thread.route";
 import type {
   PublicThreadPageData
 } from "~/features/threads/queries/public-thread.queries.server";;
@@ -88,6 +89,45 @@ describe("public thread route metadata", () => {
       content: "noindex,nofollow",
     });
     expect(headers.get("X-Robots-Tag")).toBe("noindex, nofollow");
+  });
+
+  it("skips unrelated mutations and same-route GETs while revalidating thread mutations", () => {
+    const baseUrl = new URL("https://app.example.com/person/a/thr_1");
+
+    expect(
+      shouldRevalidate({
+        currentUrl: baseUrl,
+        defaultShouldRevalidate: true,
+        formAction: "/reports",
+        nextUrl: baseUrl,
+      } as Parameters<typeof shouldRevalidate>[0]),
+    ).toBe(false);
+
+    expect(
+      shouldRevalidate({
+        currentUrl: baseUrl,
+        defaultShouldRevalidate: true,
+        formAction: "/likes",
+        nextUrl: baseUrl,
+      } as Parameters<typeof shouldRevalidate>[0]),
+    ).toBe(true);
+
+    expect(
+      shouldRevalidate({
+        currentUrl: baseUrl,
+        defaultShouldRevalidate: true,
+        formAction: "/person/a/thr_1/follow-ups",
+        nextUrl: baseUrl,
+      } as Parameters<typeof shouldRevalidate>[0]),
+    ).toBe(true);
+
+    expect(
+      shouldRevalidate({
+        currentUrl: baseUrl,
+        defaultShouldRevalidate: true,
+        nextUrl: new URL("https://app.example.com/person/a/thr_1#item-titem_1"),
+      } as Parameters<typeof shouldRevalidate>[0]),
+    ).toBe(false);
   });
 });
 
