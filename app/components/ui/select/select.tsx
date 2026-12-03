@@ -1,14 +1,15 @@
 import { Check, ChevronDown } from "lucide-react";
-import { Select as SelectPrimitive } from "radix-ui";
 import {
   Children,
   isValidElement,
   useEffect,
   useId,
+  useLayoutEffect,
   useRef,
   useState,
 } from "react";
 import type * as React from "react";
+import { createPortal } from "react-dom";
 
 import { useHydrated } from "~/hooks/use-hydrated";
 import { cn } from "~/lib/utils";
@@ -37,8 +38,16 @@ interface ParsedOption {
   value: string;
 }
 
-const EMPTY_VALUE_SENTINEL = "__askora_select_empty__";
+interface PopupPosition {
+  left: number;
+  maxHeight: number;
+  minWidth: number;
+  top: number;
+}
+
 const SELECT_OPEN_EVENT = "askora:select-open";
+const SIDE_OFFSET = 6;
+const VIEWPORT_PADDING = 8;
 
 /**
  * App-styled select that keeps keyboard navigation, focus management, and
@@ -58,23 +67,72 @@ function Select({
   ...triggerProps
 }: SelectProps) {
   const options = parseOptions(children);
-  const placeholder = options.find((option) => option.value === "")?.label;
-  const emptyValue = getEmptyValueSentinel(options);
-  const initialValue = value === undefined ? String(defaultValue ?? "") : String(value);
+  const initialValue =
+    value === undefined ? String(defaultValue ?? "") : String(value);
   const [uncontrolledValue, setUncontrolledValue] = useState(initialValue);
   const [open, setOpen] = useState(false);
+  const [activeIndex, setActiveIndex] = useState(-1);
+  const [position, setPosition] = useState<PopupPosition | null>(null);
   const instanceId = useId();
+  const listboxId = `${instanceId}-listbox`;
   const triggerRef = useRef<HTMLButtonElement | null>(null);
+  const contentRef = useRef<HTMLDivElement | null>(null);
   const hydrated = useHydrated();
   const selectedValue = value === undefined ? uncontrolledValue : String(value);
+  const selectedOption = options.find((option) => option.value === selectedValue);
+  const placeholder = options.find((option) => option.value === "")?.label;
+  const displayLabel = selectedOption?.label ?? placeholder;
+  const isPlaceholder = selectedValue === "";
+
+  function closeMenu(restoreFocus = false) {
+    setOpen(false);
+    setActiveIndex(-1);
+
+    if (restoreFocus) {
+      triggerRef.current?.focus();
+    }
+  }
+
+  function openMenu(initialActiveIndex?: number) {
+    if (disabled) {
+      return;
+    }
+
+    document.dispatchEvent(
+      new CustomEvent(SELECT_OPEN_EVENT, { detail: instanceId }),
+    );
+    setOpen(true);
+
+    if (initialActiveIndex !== undefined) {
+      setActiveIndex(initialActiveIndex);
+      return;
+    }
+
+    const selectedIndex = options.findIndex(
+      (option) => !option.disabled && option.value === selectedValue,
+    );
+    const firstEnabledIndex = options.findIndex((option) => !option.disabled);
+    setActiveIndex(selectedIndex >= 0 ? selectedIndex : firstEnabledIndex);
+  }
+
+  function handleValueChange(nextValue: string) {
+    if (value === undefined) {
+      setUncontrolledValue(nextValue);
+    }
+
+    onValueChange?.(nextValue);
+  }
+
+  function selectOption(nextValue: string) {
+    handleValueChange(nextValue);
+    closeMenu(true);
+  }
 
   useEffect(() => {
     function closeWhenAnotherSelectOpens(event: Event) {
-      if (
-        event instanceof CustomEvent &&
-        event.detail !== instanceId
-      ) {
+      if (event instanceof CustomEvent && event.detail !== instanceId) {
         setOpen(false);
+        setActiveIndex(-1);
       }
     }
 
@@ -88,12 +146,157 @@ function Select({
     };
   }, [instanceId]);
 
-  function handleValueChange(nextValue: string) {
-    if (value === undefined) {
-      setUncontrolledValue(nextValue);
+  useLayoutEffect(() => {
+    if (!open) {
+      return;
     }
 
-    onValueChange?.(nextValue);
+    function updatePosition() {
+      const trigger = triggerRef.current;
+
+      if (!trigger) {
+        return;
+      }
+
+      const rect = trigger.getBoundingClientRect();
+      const viewportHeight = window.innerHeight;
+      const viewportWidth = window.innerWidth;
+      const spaceBelow = viewportHeight - rect.bottom - SIDE_OFFSET - VIEWPORT_PADDING;
+      const spaceAbove = rect.top - SIDE_OFFSET - VIEWPORT_PADDING;
+      const estimatedHeight = Math.min(320, options.length * 40 + 16);
+      const openAbove = spaceBelow < estimatedHeight && spaceAbove > spaceBelow;
+      const maxHeight = Math.max(
+        120,
+        Math.min(320, openAbove ? spaceAbove : spaceBelow),
+      );
+      const top = openAbove
+        ? Math.max(VIEWPORT_PADDING, rect.top - SIDE_OFFSET - Math.min(estimatedHeight, maxHeight))
+        : rect.bottom + SIDE_OFFSET;
+      const minWidth = rect.width;
+      const left = Math.max(
+        VIEWPORT_PADDING,
+        Math.min(rect.left, viewportWidth - minWidth - VIEWPORT_PADDING),
+      );
+
+      setPosition({ left, maxHeight, minWidth, top });
+    }
+
+    updatePosition();
+    window.addEventListener("resize", updatePosition);
+    window.addEventListener("scroll", updatePosition, true);
+
+    return () => {
+      window.removeEventListener("resize", updatePosition);
+      window.removeEventListener("scroll", updatePosition, true);
+    };
+  }, [open, options.length]);
+
+  useEffect(() => {
+    if (!open) {
+      return;
+    }
+
+    function handlePointerDown(event: PointerEvent) {
+      const target = event.target as Node | null;
+
+      if (
+        target !== null &&
+        !triggerRef.current?.contains(target) &&
+        !contentRef.current?.contains(target)
+      ) {
+        closeMenu(false);
+      }
+    }
+
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        event.stopPropagation();
+        closeMenu(true);
+      } else if (event.key === "Tab") {
+        closeMenu(false);
+      }
+    }
+
+    document.addEventListener("pointerdown", handlePointerDown);
+    document.addEventListener("keydown", handleKeyDown);
+
+    return () => {
+      document.removeEventListener("pointerdown", handlePointerDown);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [open]);
+
+  function findNextEnabledIndex(startIndex: number, direction: 1 | -1) {
+    if (options.length === 0) {
+      return -1;
+    }
+
+    let index = startIndex;
+    let remaining = options.length;
+
+    while (remaining > 0) {
+      remaining -= 1;
+      index = (index + direction + options.length) % options.length;
+
+      if (!options[index]?.disabled) {
+        return index;
+      }
+    }
+
+    return -1;
+  }
+
+  function handleTriggerKeyDown(event: React.KeyboardEvent<HTMLButtonElement>) {
+    if (disabled) {
+      return;
+    }
+
+    if (event.key === "ArrowDown") {
+      event.preventDefault();
+
+      if (!open) {
+        openMenu();
+      } else {
+        setActiveIndex((current) => findNextEnabledIndex(current, 1));
+      }
+    } else if (event.key === "ArrowUp") {
+      event.preventDefault();
+
+      if (!open) {
+        openMenu();
+      } else {
+        setActiveIndex((current) =>
+          findNextEnabledIndex(current < 0 ? 0 : current, -1),
+        );
+      }
+    } else if (event.key === "Home" && open) {
+      event.preventDefault();
+      setActiveIndex(options.findIndex((option) => !option.disabled));
+    } else if (event.key === "End" && open) {
+      event.preventDefault();
+
+      for (let index = options.length - 1; index >= 0; index -= 1) {
+        if (!options[index]?.disabled) {
+          setActiveIndex(index);
+          break;
+        }
+      }
+    } else if (event.key === "Enter" || event.key === " ") {
+      event.preventDefault();
+
+      if (!open) {
+        openMenu();
+      } else {
+        const activeOption = options[activeIndex];
+
+        if (activeOption && !activeOption.disabled) {
+          selectOption(activeOption.value);
+        } else {
+          closeMenu(true);
+        }
+      }
+    }
   }
 
   const optionElements = options.map((option) => (
@@ -147,75 +350,105 @@ function Select({
       >
         {optionElements}
       </select>
-      <SelectPrimitive.Root
-        {...(defaultValue === undefined
-          ? {}
-          : { defaultValue: toRadixValue(initialValue, emptyValue) })}
-        {...(disabled === undefined ? {} : { disabled })}
-        onOpenChange={(nextOpen) => {
-          setOpen(nextOpen);
 
-          if (nextOpen) {
-            document.dispatchEvent(
-              new CustomEvent(SELECT_OPEN_EVENT, { detail: instanceId }),
-            );
+      <button
+        aria-activedescendant={
+          open && activeIndex >= 0
+            ? `${instanceId}-option-${String(activeIndex)}`
+            : undefined
+        }
+        aria-controls={open ? listboxId : undefined}
+        aria-expanded={open}
+        aria-haspopup="listbox"
+        aria-required={required ? true : undefined}
+        className={cn(
+          "group pointer-events-auto flex h-10 w-full min-w-0 items-center justify-between gap-3 rounded-xl border border-input bg-card px-3 py-2 text-left text-sm outline-hidden transition-[border-color,box-shadow,background-color] duration-200 ease-out hover:bg-accent/50 focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/30 disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50 data-[placeholder]:text-muted-foreground aria-invalid:border-destructive aria-invalid:ring-destructive/20 motion-reduce:transition-none motion-reduce:duration-0",
+          className,
+        )}
+        data-placeholder={isPlaceholder ? "" : undefined}
+        data-slot="select-trigger"
+        data-state={open ? "open" : "closed"}
+        disabled={disabled}
+        id={id}
+        onClick={() => {
+          if (open) {
+            closeMenu(false);
+          } else {
+            openMenu();
           }
         }}
-        onValueChange={(nextValue: string) => {
-          handleValueChange(fromRadixValue(nextValue, emptyValue));
-        }}
-        open={open}
-        {...(value === undefined
-          ? {}
-          : { value: toRadixValue(selectedValue, emptyValue) })}
+        onKeyDown={handleTriggerKeyDown}
+        ref={triggerRef}
+        role="combobox"
+        type="button"
+        {...triggerProps}
       >
-        <SelectPrimitive.Trigger
-          aria-required={required ? true : undefined}
-          className={cn(
-            "group pointer-events-auto flex h-10 w-full min-w-0 items-center justify-between gap-3 rounded-xl border border-input bg-card px-3 py-2 text-left text-sm outline-hidden transition-[border-color,box-shadow,background-color] duration-200 ease-out hover:bg-accent/50 focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/30 disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50 data-[placeholder]:text-muted-foreground aria-invalid:border-destructive aria-invalid:ring-destructive/20 motion-reduce:transition-none motion-reduce:duration-0",
-            className,
-          )}
-          data-slot="select-trigger"
-          id={id}
-          ref={triggerRef}
-          {...triggerProps}
-        >
-          <SelectPrimitive.Value placeholder={placeholder} />
-          <SelectPrimitive.Icon asChild>
-            <ChevronDown
-              aria-hidden="true"
-              className="size-4 shrink-0 text-muted-foreground transition-transform duration-200 group-data-[state=open]:rotate-180 motion-reduce:transition-none motion-reduce:transform-none motion-reduce:duration-0"
-            />
-          </SelectPrimitive.Icon>
-        </SelectPrimitive.Trigger>
+        <span className="truncate">{displayLabel}</span>
+        <ChevronDown
+          aria-hidden="true"
+          className="size-4 shrink-0 text-muted-foreground transition-transform duration-200 group-data-[state=open]:rotate-180 motion-reduce:transition-none motion-reduce:transform-none motion-reduce:duration-0"
+        />
+      </button>
 
-        <SelectPrimitive.Portal>
-          <SelectPrimitive.Content
-            className="z-[80] max-h-[min(20rem,var(--radix-select-content-available-height))] min-w-(--radix-select-trigger-width) overflow-hidden rounded-xl border bg-popover text-popover-foreground shadow-card-hover data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95 motion-reduce:animate-none motion-reduce:transition-none motion-reduce:duration-0"
-            data-slot="select-content"
-            position="popper"
-            sideOffset={6}
-          >
-            <SelectPrimitive.Viewport className="p-1.5">
-              <SelectPrimitive.Group>
-                {options.map((option) => (
-                  <SelectPrimitive.Item
+      {open && typeof document !== "undefined"
+        ? createPortal(
+            <div
+              className="fixed z-[80] overflow-y-auto rounded-xl border bg-popover p-1.5 text-popover-foreground shadow-card-hover data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95 motion-reduce:animate-none motion-reduce:transition-none motion-reduce:duration-0"
+              data-slot="select-content"
+              data-state="open"
+              id={listboxId}
+              ref={contentRef}
+              role="listbox"
+              style={
+                position
+                  ? {
+                      left: position.left,
+                      maxHeight: position.maxHeight,
+                      minWidth: position.minWidth,
+                      top: position.top,
+                    }
+                  : undefined
+              }
+            >
+              {options.map((option, index) => {
+                const isSelected = option.value === selectedValue;
+                const isHighlighted = index === activeIndex;
+
+                return (
+                  <div
+                    aria-disabled={option.disabled || undefined}
+                    aria-selected={isSelected}
                     className="relative flex w-full cursor-pointer select-none items-center rounded-lg py-2 pl-3 pr-9 text-sm outline-hidden transition-colors hover:bg-primary/10 hover:text-primary data-[disabled]:pointer-events-none data-[disabled]:opacity-50 data-[highlighted]:bg-primary/10 data-[highlighted]:text-primary motion-reduce:transition-none"
-                    disabled={option.disabled}
+                    data-disabled={option.disabled ? "" : undefined}
+                    data-highlighted={isHighlighted ? "" : undefined}
+                    data-state={isSelected ? "checked" : "unchecked"}
+                    id={`${instanceId}-option-${String(index)}`}
                     key={option.key}
-                    value={toRadixValue(option.value, emptyValue)}
+                    onClick={() => {
+                      if (!option.disabled) {
+                        selectOption(option.value);
+                      }
+                    }}
+                    onMouseEnter={() => {
+                      if (!option.disabled) {
+                        setActiveIndex(index);
+                      }
+                    }}
+                    role="option"
                   >
-                    <SelectPrimitive.ItemText>{option.label}</SelectPrimitive.ItemText>
-                    <SelectPrimitive.ItemIndicator className="absolute right-3 inline-flex items-center justify-center text-primary">
-                      <Check aria-hidden="true" className="size-4" />
-                    </SelectPrimitive.ItemIndicator>
-                  </SelectPrimitive.Item>
-                ))}
-              </SelectPrimitive.Group>
-            </SelectPrimitive.Viewport>
-          </SelectPrimitive.Content>
-        </SelectPrimitive.Portal>
-      </SelectPrimitive.Root>
+                    <span>{option.label}</span>
+                    {isSelected ? (
+                      <span className="absolute right-3 inline-flex items-center justify-center text-primary">
+                        <Check aria-hidden="true" className="size-4" />
+                      </span>
+                    ) : null}
+                  </div>
+                );
+              })}
+            </div>,
+            document.body,
+          )
+        : null}
     </>
   );
 }
@@ -245,31 +478,15 @@ function parseOptions(children: React.ReactNode): ParsedOption[] {
       return [];
     }
 
-    return [{
-      disabled: child.props.disabled ?? false,
-      key: child.key ?? index,
-      label: child.props.children,
-      value: String(child.props.value ?? ""),
-    }];
+    return [
+      {
+        disabled: child.props.disabled ?? false,
+        key: child.key ?? index,
+        label: child.props.children,
+        value: String(child.props.value ?? ""),
+      },
+    ];
   });
-}
-
-function getEmptyValueSentinel(options: ParsedOption[]) {
-  let candidate = EMPTY_VALUE_SENTINEL;
-
-  while (options.some((option) => option.value === candidate)) {
-    candidate += "_";
-  }
-
-  return candidate;
-}
-
-function toRadixValue(value: string, emptyValue: string) {
-  return value === "" ? emptyValue : value;
-}
-
-function fromRadixValue(value: string, emptyValue: string) {
-  return value === emptyValue ? "" : value;
 }
 
 export { NativeSelect, Select };

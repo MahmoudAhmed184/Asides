@@ -211,4 +211,45 @@ describe("Select", () => {
 
     expect(new FormData(form as HTMLFormElement).get("reason")).toBe("abuse");
   });
+
+  it("supports keyboard navigation, Escape, and outside click", () => {
+    render(
+      <div>
+        <button type="button">Outside</button>
+        <Select aria-label="Reason" defaultValue="spam" name="reason">
+          <option value="spam">Spam</option>
+          <option disabled value="disabled-opt">
+            Disabled
+          </option>
+          <option value="abuse">Abuse</option>
+        </Select>
+      </div>,
+    );
+
+    const trigger = screen.getByRole("combobox", { name: "Reason" });
+    trigger.focus();
+
+    fireEvent.keyDown(trigger, { key: "ArrowDown" });
+    expect(trigger).toHaveAttribute("aria-expanded", "true");
+
+    // ArrowDown skips disabled option and highlights Abuse
+    fireEvent.keyDown(trigger, { key: "ArrowDown" });
+    fireEvent.keyDown(trigger, { key: "Enter" });
+    expect(trigger).toHaveAttribute("aria-expanded", "false");
+    expect(trigger).toHaveTextContent("Abuse");
+    expect(trigger).toHaveFocus();
+
+    // Escape closes and restores focus
+    fireEvent.keyDown(trigger, { key: " " });
+    expect(screen.getByRole("listbox")).toBeInTheDocument();
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
+    expect(trigger).toHaveFocus();
+
+    // Outside pointerDown closes
+    fireEvent.click(trigger);
+    expect(screen.getByRole("listbox")).toBeInTheDocument();
+    fireEvent.pointerDown(screen.getByRole("button", { name: "Outside" }));
+    expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
+  });
 });
