@@ -28,6 +28,7 @@ const FOCUSABLE_SELECTOR =
 
 let activeScrollLockCount = 0;
 let previousBodyOverflow = "";
+const openDialogStack: symbol[] = [];
 
 function lockBodyScroll() {
   if (typeof document === "undefined") {
@@ -239,6 +240,8 @@ function DialogContent({
       return;
     }
 
+    const dialogToken = Symbol("dialog");
+    openDialogStack.push(dialogToken);
     const previouslyFocused =
       document.activeElement instanceof HTMLElement
         ? document.activeElement
@@ -255,6 +258,10 @@ function DialogContent({
     }
 
     function handleKeyDown(event: KeyboardEvent) {
+      if (openDialogStack[openDialogStack.length - 1] !== dialogToken) {
+        return;
+      }
+
       if (event.key === "Escape") {
         if (event.defaultPrevented) {
           return;
@@ -301,6 +308,12 @@ function DialogContent({
     document.addEventListener("keydown", handleKeyDown);
 
     return () => {
+      const tokenIndex = openDialogStack.lastIndexOf(dialogToken);
+
+      if (tokenIndex !== -1) {
+        openDialogStack.splice(tokenIndex, 1);
+      }
+
       document.removeEventListener("keydown", handleKeyDown);
       unlockScroll();
 

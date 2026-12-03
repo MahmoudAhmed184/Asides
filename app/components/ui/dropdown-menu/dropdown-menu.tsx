@@ -426,6 +426,7 @@ function DropdownMenuContent({
       if (event.key === "Escape") {
         event.preventDefault();
         event.stopPropagation();
+        event.stopImmediatePropagation();
         setOpen(false);
         triggerRef.current?.focus();
       } else if (event.key === "Tab") {
@@ -434,11 +435,11 @@ function DropdownMenuContent({
     }
 
     document.addEventListener("pointerdown", handlePointerDown);
-    document.addEventListener("keydown", handleKeyDown);
+    document.addEventListener("keydown", handleKeyDown, true);
 
     return () => {
       document.removeEventListener("pointerdown", handlePointerDown);
-      document.removeEventListener("keydown", handleKeyDown);
+      document.removeEventListener("keydown", handleKeyDown, true);
     };
   }, [open, setOpen, triggerRef]);
 
