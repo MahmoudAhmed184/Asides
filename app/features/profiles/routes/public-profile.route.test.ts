@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 
-import { meta } from "~/features/profiles/routes/public-profile.route";
+import {
+  meta,
+  shouldRevalidate,
+} from "~/features/profiles/routes/public-profile.route";
 import type { PublicProfilePageData } from "~/features/profiles/queries/profile.queries.server";
 import type { PublicAppConfig } from "~/lib/config.types";
 
@@ -67,6 +70,47 @@ describe("public profile route metadata", () => {
         },
       ]),
     );
+  });
+});
+
+describe("public profile route revalidation", () => {
+  it("skips unrelated mutations and same-route GETs while revalidating profile mutations", () => {
+    const baseUrl = new URL("https://app.example.com/person");
+
+    expect(
+      shouldRevalidate({
+        currentUrl: baseUrl,
+        defaultShouldRevalidate: true,
+        formAction: "/reports",
+        nextUrl: baseUrl,
+      } as Parameters<typeof shouldRevalidate>[0]),
+    ).toBe(false);
+
+    expect(
+      shouldRevalidate({
+        currentUrl: baseUrl,
+        defaultShouldRevalidate: true,
+        formAction: "/likes",
+        nextUrl: baseUrl,
+      } as Parameters<typeof shouldRevalidate>[0]),
+    ).toBe(true);
+
+    expect(
+      shouldRevalidate({
+        currentUrl: baseUrl,
+        defaultShouldRevalidate: true,
+        formAction: "/person/questions",
+        nextUrl: baseUrl,
+      } as Parameters<typeof shouldRevalidate>[0]),
+    ).toBe(true);
+
+    expect(
+      shouldRevalidate({
+        currentUrl: baseUrl,
+        defaultShouldRevalidate: true,
+        nextUrl: new URL("https://app.example.com/person#ask"),
+      } as Parameters<typeof shouldRevalidate>[0]),
+    ).toBe(false);
   });
 });
 

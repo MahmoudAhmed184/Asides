@@ -56,23 +56,54 @@ export async function findThreadItemLikeSummaries({
 
 export async function findPublicProfileSocialStats({
   database = getRuntimeDatabase(),
+  includeCounts = true,
   profileId,
   viewerProfileId,
 }: {
   profileId: string;
   viewerProfileId: string | undefined;
+  includeCounts?: boolean | undefined;
   database?: RuntimeDatabase;
 }): Promise<PublicProfileSocialStats> {
-  const [followers, following, viewerFollow] = await Promise.all([
-    countFollowers({ database, profileId }),
-    countFollowing({ database, profileId }),
-    findViewerFollow({ database, profileId, viewerProfileId }),
-  ]);
+  const canFollow =
+    viewerProfileId !== undefined && viewerProfileId !== profileId;
+
+  if (!includeCounts) {
+    if (!canFollow) {
+      return {
+        followerCount: 0,
+        followingCount: 0,
+        isFollowedByViewer: false,
+      };
+    }
+
+    const isFollowedByViewer = await findViewerFollow({
+      database,
+      profileId,
+      viewerProfileId,
+    });
+
+    return {
+      followerCount: 0,
+      followingCount: 0,
+      isFollowedByViewer,
+    };
+  }
+
+  const [row] = await database
+    .select({
+      followerCount: sql<number>`(select count(*)::int from ${follows} where ${follows.followedProfileId} = ${profileId})`,
+      followingCount: sql<number>`(select count(*)::int from ${follows} where ${follows.followerProfileId} = ${profileId})`,
+      isFollowedByViewer: canFollow
+        ? sql<boolean>`exists(select 1 from ${follows} where ${follows.followerProfileId} = ${viewerProfileId} and ${follows.followedProfileId} = ${profileId})`
+        : sql<boolean>`false`,
+    })
+    .from(sql`(select 1) as _profile_social_stats`);
 
   return {
-    followerCount: followers,
-    followingCount: following,
-    isFollowedByViewer: viewerFollow,
+    followerCount: row?.followerCount ?? 0,
+    followingCount: row?.followingCount ?? 0,
+    isFollowedByViewer: row?.isFollowedByViewer ?? false,
   };
 }
 
@@ -89,36 +120,6 @@ function createEmptyLikeSummaryMap(threadItemIds: readonly string[]) {
   );
 }
 
-async function countFollowers({
-  database,
-  profileId,
-}: {
-  database: RuntimeDatabase;
-  profileId: string;
-}) {
-  const [row] = await database
-    .select({ count: sql<number>`count(*)::int` })
-    .from(follows)
-    .where(eq(follows.followedProfileId, profileId));
-
-  return row?.count ?? 0;
-}
-
-async function countFollowing({
-  database,
-  profileId,
-}: {
-  database: RuntimeDatabase;
-  profileId: string;
-}) {
-  const [row] = await database
-    .select({ count: sql<number>`count(*)::int` })
-    .from(follows)
-    .where(eq(follows.followerProfileId, profileId));
-
-  return row?.count ?? 0;
-}
-
 async function findViewerFollow({
   database,
   profileId,
@@ -126,12 +127,8 @@ async function findViewerFollow({
 }: {
   database: RuntimeDatabase;
   profileId: string;
-  viewerProfileId: string | undefined;
+  viewerProfileId: string;
 }) {
-  if (viewerProfileId === undefined) {
-    return false;
-  }
-
   const [row] = await database
     .select({ followedProfileId: follows.followedProfileId })
     .from(follows)

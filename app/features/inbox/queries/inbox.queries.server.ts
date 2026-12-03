@@ -19,14 +19,14 @@ export type InboxQuestionIdentity =
   | "account_attributed";
 
 export interface StoredInboxQuestion {
-  id: string;
+  id?: string;
   publicId: string;
-  recipientProfileId: string;
-  recipientUserId: string;
+  recipientProfileId?: string;
+  recipientUserId?: string;
   identityMode: InboxQuestionIdentity;
   status: InboxQuestionStatus;
   originalText: string;
-  deletedAt: Date | null;
+  deletedAt?: Date | null;
   createdAt: Date;
   askerDisplayName?: string | null;
   askerUsername?: string | null;
@@ -95,14 +95,10 @@ export function createDrizzleInboxLoaderStore(
       const askerProfiles = alias(profiles, "inbox_asker_profiles");
       const rows = await database
         .select({
-          id: questions.id,
           publicId: questions.publicId,
-          recipientProfileId: questions.recipientProfileId,
-          recipientUserId: questions.recipientUserId,
           identityMode: questions.identityMode,
           status: questions.status,
           originalText: questions.originalText,
-          deletedAt: questions.deletedAt,
           createdAt: questions.createdAt,
           askerDisplayName: askerProfiles.displayName,
           askerUsername: askerProfiles.username,
@@ -148,9 +144,11 @@ async function findVisibleOwnerQuestions({
 
   return questions.filter(
     (question) =>
-      question.recipientProfileId === session.profile.id &&
-      question.recipientUserId === session.user.id &&
-      question.deletedAt === null &&
+      (question.recipientProfileId === undefined ||
+        question.recipientProfileId === session.profile.id) &&
+      (question.recipientUserId === undefined ||
+        question.recipientUserId === session.user.id) &&
+      (question.deletedAt === undefined || question.deletedAt === null) &&
       isInboxFolder(question.status) &&
       statuses.includes(question.status),
   );

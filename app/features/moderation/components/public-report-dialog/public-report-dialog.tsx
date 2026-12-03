@@ -16,7 +16,7 @@ import { Field, FieldLabel } from "~/components/ui/field/field";
 import { Select } from "~/components/ui/select/select";
 import { Textarea } from "~/components/ui/textarea/textarea";
 import { moderationReportReasonValues } from "~/db/schema/moderation-values";
-import type { PublicContentReportResult } from "~/features/moderation/services/public-report.service.server";
+import type { PublicReportResponsePayload } from "~/features/moderation/routes/report.route";
 
 const reportReasonLabels = {
   harassment: "Harassment or bullying",
@@ -41,7 +41,7 @@ interface PublicReportDialogProps {
 }
 
 interface ReportFetcherData {
-  report: PublicContentReportResult;
+  report: PublicReportResponsePayload;
 }
 
 export function PublicReportDialog({
@@ -191,7 +191,9 @@ export function PublicReportDialog({
   );
 }
 
-function getReportToastMessage(result: PublicContentReportResult | undefined) {
+function getReportToastMessage(
+  result: PublicReportResponsePayload | undefined,
+) {
   if (result === undefined) {
     return undefined;
   }

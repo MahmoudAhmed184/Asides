@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   createAnswerModalLink,
   getAnswerModalParams,
+  isAnswerModalOnlySearchParamChange,
   removeAnswerModalSearchParams,
 } from "~/features/answers/answer-modal";
 
@@ -54,5 +55,26 @@ describe("answer modal routing helpers", () => {
         ),
       ),
     ).toBeUndefined();
+  });
+
+  it("detects answer-modal-only search parameter changes", () => {
+    expect(
+      isAnswerModalOnlySearchParamChange(
+        new URL("https://askora.test/inbox"),
+        new URL("https://askora.test/inbox?answerQuestionId=qst_1"),
+      ),
+    ).toBe(true);
+    expect(
+      isAnswerModalOnlySearchParamChange(
+        new URL("https://askora.test/inbox?answerQuestionId=qst_1"),
+        new URL("https://askora.test/inbox"),
+      ),
+    ).toBe(true);
+    expect(
+      isAnswerModalOnlySearchParamChange(
+        new URL("https://askora.test/inbox"),
+        new URL("https://askora.test/filtered?answerQuestionId=qst_1"),
+      ),
+    ).toBe(false);
   });
 });

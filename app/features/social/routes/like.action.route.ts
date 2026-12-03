@@ -9,8 +9,12 @@ import {
 
 import type { Route } from "./+types/like.action.route";
 
+export type LikeActionResponsePayload =
+  | { status: "liked" | "unliked" }
+  | { status: "invalid" | "denied"; formError: string };
+
 interface LikeActionRouteData {
-  like: LikeActionResult;
+  like: LikeActionResponsePayload;
 }
 
 export function loader() {
@@ -32,14 +36,14 @@ export async function action({ context, request }: Route.ActionArgs) {
 
   if (isSuccessfulLikeAction(result)) {
     if (wantsToastResult(formData)) {
-      return data<LikeActionRouteData>({ like: result });
+      return data<LikeActionRouteData>({ like: { status: result.status } });
     }
 
     return redirect(result.redirectTo);
   }
 
   return data<LikeActionRouteData>(
-    { like: result },
+    { like: { status: result.status, formError: result.formError } },
     { status: getLikeActionResponseStatus(result) },
   );
 }

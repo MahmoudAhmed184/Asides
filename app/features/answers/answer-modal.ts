@@ -95,6 +95,35 @@ export function hasAnswerModalSearchParamChange(
   );
 }
 
+export function isAnswerModalOnlySearchParamChange(
+  currentUrl: URL,
+  nextUrl: URL,
+) {
+  return (
+    currentUrl.pathname === nextUrl.pathname &&
+    currentUrl.hash === nextUrl.hash &&
+    hasAnswerModalSearchParamChange(currentUrl, nextUrl) &&
+    getSearchWithoutAnswerModalParams(currentUrl) ===
+      getSearchWithoutAnswerModalParams(nextUrl)
+  );
+}
+
+function getSearchWithoutAnswerModalParams(url: URL) {
+  const searchParams = new URLSearchParams(url.search);
+
+  for (const param of answerModalSearchParams) {
+    searchParams.delete(param);
+  }
+
+  return new URLSearchParams(
+    [...searchParams.entries()].sort(([leftKey, leftValue], [rightKey, rightValue]) =>
+      leftKey !== rightKey
+        ? leftKey.localeCompare(rightKey)
+        : leftValue.localeCompare(rightValue),
+    ),
+  ).toString();
+}
+
 export function removeAnswerModalSearchParams(
   location: AnswerModalLocation,
 ): To {

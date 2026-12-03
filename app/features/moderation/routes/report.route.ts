@@ -8,8 +8,12 @@ import {
 
 import type { Route } from "./+types/report.route";
 
+export type PublicReportResponsePayload =
+  | { status: "created" }
+  | { status: "invalid" | "denied"; formError: string };
+
 interface PublicReportRouteActionData {
-  report: PublicContentReportResult;
+  report: PublicReportResponsePayload;
 }
 
 export async function action({ context, request }: Route.ActionArgs) {
@@ -19,7 +23,12 @@ export async function action({ context, request }: Route.ActionArgs) {
   });
 
   return data<PublicReportRouteActionData>(
-    { report: result },
+    {
+      report:
+        result.status === "created"
+          ? { status: "created" }
+          : { status: result.status, formError: result.formError },
+    },
     { status: getReportResponseStatus(result) },
   );
 }

@@ -4,15 +4,18 @@ import { useFetcher, useLocation } from "react-router";
 import { ActionToast } from "~/components/shared/action-toast/action-toast";
 import { ToastResultInput } from "~/components/shared/toast-result/toast-result-input";
 import { Button } from "~/components/ui/button/button";
-import type { FollowActionResult } from "~/features/social/types/social.types";
 import type { FollowControlState } from "~/features/social/types/social.types";
 
 interface FollowButtonProps {
   follow: FollowControlState;
 }
 
+type FollowActionFetcherPayload =
+  | { status: "followed" | "unfollowed" }
+  | { status: "invalid" | "denied"; formError: string };
+
 interface FollowActionFetcherData {
-  follow: FollowActionResult;
+  follow: FollowActionFetcherPayload;
 }
 
 export function FollowButton({ follow }: FollowButtonProps) {
@@ -67,7 +70,7 @@ export function FollowButton({ follow }: FollowButtonProps) {
   );
 }
 
-function getFollowToastCopy(result: FollowActionResult | undefined): {
+function getFollowToastCopy(result: FollowActionFetcherPayload | undefined): {
   message: string | undefined;
   tone: "error" | "success";
 } {

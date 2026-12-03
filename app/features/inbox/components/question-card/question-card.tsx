@@ -32,8 +32,17 @@ interface QuestionCardProps {
   disabled: boolean;
 }
 
+type InboxActionFetcherPayload =
+  | {
+      status: Exclude<InboxActionResult["status"], "invalid" | "denied">;
+    }
+  | {
+      status: "invalid" | "denied";
+      formError?: string | undefined;
+    };
+
 interface InboxFetcherData {
-  inbox: InboxActionResult;
+  inbox: InboxActionFetcherPayload;
 }
 
 type InboxFetcher = ReturnType<typeof useFetcher<InboxFetcherData>>;
@@ -292,7 +301,7 @@ function InlineActionForm({
 function ActionResultToast({
   result,
 }: {
-  result: InboxActionResult | undefined;
+  result: InboxActionFetcherPayload | undefined;
 }) {
   return (
     <ActionToast
@@ -307,7 +316,9 @@ function ActionResultToast({
   );
 }
 
-function getActionResultToastMessage(result: InboxActionResult | undefined) {
+function getActionResultToastMessage(
+  result: InboxActionFetcherPayload | undefined,
+) {
   if (result === undefined) {
     return undefined;
   }

@@ -9,8 +9,12 @@ import {
 
 import type { Route } from "./+types/follow.action.route";
 
+export type FollowActionResponsePayload =
+  | { status: "followed" | "unfollowed" }
+  | { status: "invalid" | "denied"; formError: string };
+
 interface FollowActionRouteData {
-  follow: FollowActionResult;
+  follow: FollowActionResponsePayload;
 }
 
 export function loader() {
@@ -32,14 +36,14 @@ export async function action({ context, request }: Route.ActionArgs) {
 
   if (isSuccessfulFollowAction(result)) {
     if (wantsToastResult(formData)) {
-      return data<FollowActionRouteData>({ follow: result });
+      return data<FollowActionRouteData>({ follow: { status: result.status } });
     }
 
     return redirect(result.redirectTo);
   }
 
   return data<FollowActionRouteData>(
-    { follow: result },
+    { follow: { status: result.status, formError: result.formError } },
     { status: getFollowActionResponseStatus(result) },
   );
 }

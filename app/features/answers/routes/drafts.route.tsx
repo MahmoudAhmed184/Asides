@@ -1,6 +1,11 @@
-import { data, useActionData } from "react-router";
+import {
+  data,
+  type ShouldRevalidateFunctionArgs,
+  useActionData,
+} from "react-router";
 
 import { ActionToast } from "~/components/shared/action-toast/action-toast";
+import { isAnswerModalOnlySearchParamChange } from "~/features/answers/answer-modal";
 import { DraftsList } from "~/features/answers/components/drafts-list";
 import { loadDraftAnswers } from "~/features/answers/services/answer.service.server";
 import {
@@ -8,10 +13,12 @@ import {
   requireCompletedProfileSessionFromContext,
 } from "~/features/auth/services/auth.service.server";
 import { InboxWorkflowShell } from "~/features/inbox/components/inbox-workflow-nav";
+import type { InboxActionResponsePayload } from "~/features/inbox/routes/inbox.route";
 import {
   handleInboxAction,
   type InboxActionResult,
 } from "~/features/inbox/services/inbox-actions.service.server";
+import { isThreadModalOnlySearchParamChange } from "~/features/threads/thread-modal";
 
 import type { Route } from "./+types/drafts.route";
 
@@ -40,14 +47,75 @@ export async function action({ context, request }: Route.ActionArgs) {
     session,
   });
 
-  return data<{ draft: InboxActionResult }>(
-    { draft: result },
+  return data<{ draft: InboxActionResponsePayload }>(
+    {
+      draft:
+        result.status === "invalid" || result.status === "denied"
+          ? {
+              status: result.status,
+              ...(result.formError === undefined
+                ? {}
+                : { formError: result.formError }),
+            }
+          : { status: result.status },
+    },
     { status: getDraftActionResponseStatus(result) },
   );
 }
 
 export function meta() {
   return [{ title: "Drafts | Askora" }];
+}
+
+export function shouldRevalidate({
+  currentUrl,
+  defaultShouldRevalidate,
+  formAction,
+  nextUrl,
+}: ShouldRevalidateFunctionArgs) {
+  if (formAction !== undefined) {
+    return isDraftsRelevantAction(formAction) ? defaultShouldRevalidate : false;
+  }
+
+  if (
+    isAnswerModalOnlySearchParamChange(currentUrl, nextUrl) ||
+    isThreadModalOnlySearchParamChange(currentUrl, nextUrl)
+  ) {
+    return false;
+  }
+
+  if (
+    currentUrl.pathname === nextUrl.pathname &&
+    currentUrl.search === nextUrl.search
+  ) {
+    return false;
+  }
+
+  return defaultShouldRevalidate;
+}
+
+function isDraftsRelevantAction(formAction: string) {
+  const pathname = getActionPathname(formAction);
+
+  if (
+    pathname === "/likes" ||
+    pathname === "/follows" ||
+    pathname === "/reports" ||
+    pathname === "/notifications" ||
+    pathname.startsWith("/settings/")
+  ) {
+    return false;
+  }
+
+  return true;
+}
+
+function getActionPathname(formAction: string) {
+  try {
+    return new URL(formAction, "http://localhost").pathname;
+  } catch {
+    return formAction;
+  }
 }
 
 export default function DraftsRoute({ loaderData }: Route.ComponentProps) {
@@ -85,7 +153,9 @@ function getDraftActionResponseStatus(result: InboxActionResult) {
   return 200;
 }
 
-function getDraftActionMessage(result: InboxActionResult | undefined) {
+function getDraftActionMessage(
+  result: InboxActionResponsePayload | undefined,
+) {
   if (result === undefined) {
     return undefined;
   }

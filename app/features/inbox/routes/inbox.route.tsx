@@ -1,7 +1,12 @@
-import { data, useActionData } from "react-router";
+import {
+  data,
+  type ShouldRevalidateFunctionArgs,
+  useActionData,
+} from "react-router";
 
 import type { Route } from "./+types/inbox.route";
 import { ActionToast } from "~/components/shared/action-toast/action-toast";
+import { isAnswerModalOnlySearchParamChange } from "~/features/answers/answer-modal";
 import {
   isSessionSuspended,
   requireCompletedProfileSessionFromContext,
@@ -19,10 +24,25 @@ import {
 } from "~/features/inbox/services/inbox-actions.service.server";
 import { loadInboxFolder } from "~/features/inbox/queries/inbox.queries.server";
 import { handleInboxGenerationAction } from "~/features/inbox/services/inbox-generation-action.server";
+import { isThreadModalOnlySearchParamChange } from "~/features/threads/thread-modal";
 import { requireTrustedMutationOrigin } from "~/lib/request-origin.server";
 
+export type InboxActionResponsePayload =
+  | {
+      status:
+        | "deleted"
+        | "restored"
+        | "blocked"
+        | "reported"
+        | "reported_and_blocked";
+    }
+  | {
+      status: "invalid" | "denied";
+      formError?: string | undefined;
+    };
+
 interface InboxRouteActionData {
-  inbox: InboxActionResult;
+  inbox: InboxActionResponsePayload;
   generation?: never;
 }
 
@@ -39,7 +59,7 @@ export async function loader({ context }: Route.LoaderArgs) {
   ]);
 
   return {
-    folder,
+    questions: folder.questions,
     generation: {
       activeModelLabel: QUESTION_GENERATION_MODEL_LABELS[settings.modelPreference],
       connected: settings.connected,
@@ -71,7 +91,7 @@ export async function action({ context, request }: Route.ActionArgs) {
   const result = await handleInboxAction({ formData, session });
 
   return data<InboxRouteActionData>(
-    { inbox: result },
+    { inbox: toInboxActionResponsePayload(result) },
     { status: getInboxActionResponseStatus(result) },
   );
 }
@@ -80,18 +100,83 @@ export function meta() {
   return [{ title: "Inbox | Askora" }];
 }
 
+export function shouldRevalidate({
+  currentUrl,
+  defaultShouldRevalidate,
+  formAction,
+  nextUrl,
+}: ShouldRevalidateFunctionArgs) {
+  if (formAction !== undefined) {
+    return isInboxRelevantAction(formAction) ? defaultShouldRevalidate : false;
+  }
+
+  if (
+    isAnswerModalOnlySearchParamChange(currentUrl, nextUrl) ||
+    isThreadModalOnlySearchParamChange(currentUrl, nextUrl)
+  ) {
+    return false;
+  }
+
+  if (
+    currentUrl.pathname === nextUrl.pathname &&
+    currentUrl.search === nextUrl.search
+  ) {
+    return false;
+  }
+
+  return defaultShouldRevalidate;
+}
+
+function isInboxRelevantAction(formAction: string) {
+  const pathname = getActionPathname(formAction);
+
+  if (
+    pathname === "/likes" ||
+    pathname === "/follows" ||
+    pathname === "/reports" ||
+    pathname === "/notifications" ||
+    pathname.startsWith("/settings/") ||
+    pathname.startsWith("/answers/")
+  ) {
+    return false;
+  }
+
+  return true;
+}
+
+function getActionPathname(formAction: string) {
+  try {
+    return new URL(formAction, "http://localhost").pathname;
+  } catch {
+    return formAction;
+  }
+}
+
+function toInboxActionResponsePayload(
+  result: InboxActionResult,
+): InboxActionResponsePayload {
+  if (result.status === "invalid" || result.status === "denied") {
+    return {
+      status: result.status,
+      ...(result.formError === undefined ? {} : { formError: result.formError }),
+    };
+  }
+
+  return { status: result.status };
+}
+
 export default function InboxRoute({ loaderData }: Route.ComponentProps) {
   const actionData = useActionData<typeof action>();
 
   return (
     <InboxFolderPage
       actionResult={actionData?.inbox}
-      count={loaderData.folder.questions.length}
+      count={loaderData.questions.length}
       description="Private questions that need attention."
       disabled={loaderData.isSuspended}
       folder="inbox"
       generation={loaderData.generation}
-      questions={loaderData.folder.questions}
+      questions={loaderData.questions}
     />
   );
 }
@@ -105,13 +190,13 @@ function InboxFolderPage({
   generation,
   questions,
 }: {
-  actionResult: InboxActionResult | undefined;
+  actionResult: InboxActionResponsePayload | undefined;
   count: number;
   description: string;
   disabled: boolean;
   folder: "inbox";
   generation: Route.ComponentProps["loaderData"]["generation"];
-  questions: Route.ComponentProps["loaderData"]["folder"]["questions"];
+  questions: Route.ComponentProps["loaderData"]["questions"];
 }) {
   return (
     <InboxWorkflowShell
@@ -136,7 +221,9 @@ function InboxFolderPage({
   );
 }
 
-function getInboxErrorToastMessage(result: InboxActionResult | undefined) {
+function getInboxErrorToastMessage(
+  result: InboxActionResponsePayload | undefined,
+) {
   if (result?.status === "invalid" || result?.status === "denied") {
     return result.formError;
   }

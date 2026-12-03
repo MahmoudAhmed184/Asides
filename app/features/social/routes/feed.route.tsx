@@ -18,9 +18,13 @@ import { ProfileIdentityLink } from "~/components/shared/profile-identity/profil
 import { PageHeader } from "~/components/shared/page-header/page-header";
 import { Badge } from "~/components/ui/badge/badge";
 import { Button } from "~/components/ui/button/button";
+import { isAnswerModalOnlySearchParamChange } from "~/features/answers/answer-modal";
 import { requireCompletedProfileSessionFromContext } from "~/features/auth/services/auth.service.server";
 import { LikeButton } from "~/features/social/components/like-button";
-import { loadSocialFeed } from "~/features/social/queries/feed.queries.server";
+import {
+  loadSocialFeed,
+  type SocialFeedItem,
+} from "~/features/social/queries/feed.queries.server";
 import { decodeFeedCursor } from "~/features/social/validations/social.validations";
 import {
   createThreadModalLink,
@@ -30,6 +34,11 @@ import { formatMediumDateTime } from "~/lib/date-format";
 
 import type { Route } from "./+types/feed.route";
 
+type FeedOwner = SocialFeedItem["owner"];
+type SlimFeedItem = Omit<SocialFeedItem, "owner"> & {
+  ownerUsername: string;
+};
+
 export async function loader({ context, request }: Route.LoaderArgs) {
   const session = requireCompletedProfileSessionFromContext(context);
 
@@ -37,12 +46,26 @@ export async function loader({ context, request }: Route.LoaderArgs) {
     return session;
   }
   const cursor = new URL(request.url).searchParams.get("cursor") ?? undefined;
+  const feed = await loadSocialFeed({
+    cursor: decodeFeedCursor(cursor),
+    session,
+  });
+  const owners: Record<string, FeedOwner> = {};
+  const items: SlimFeedItem[] = feed.items.map(({ owner, ...item }) => {
+    owners[owner.username] ??= owner;
+
+    return {
+      ...item,
+      ownerUsername: owner.username,
+    };
+  });
 
   return {
-    feed: await loadSocialFeed({
-      cursor: decodeFeedCursor(cursor),
-      session,
-    }),
+    feed: {
+      owners,
+      items,
+      nextCursor: feed.nextCursor,
+    },
   };
 }
 
@@ -53,13 +76,55 @@ export function meta() {
 export function shouldRevalidate({
   currentUrl,
   defaultShouldRevalidate,
+  formAction,
   nextUrl,
 }: ShouldRevalidateFunctionArgs) {
-  if (isThreadModalOnlySearchParamChange(currentUrl, nextUrl)) {
+  if (formAction !== undefined) {
+    return isFeedRelevantAction(formAction) ? defaultShouldRevalidate : false;
+  }
+
+  if (
+    isThreadModalOnlySearchParamChange(currentUrl, nextUrl) ||
+    isAnswerModalOnlySearchParamChange(currentUrl, nextUrl)
+  ) {
+    return false;
+  }
+
+  if (
+    currentUrl.pathname === nextUrl.pathname &&
+    currentUrl.search === nextUrl.search
+  ) {
     return false;
   }
 
   return defaultShouldRevalidate;
+}
+
+function isFeedRelevantAction(formAction: string) {
+  const pathname = getActionPathname(formAction);
+
+  if (
+    pathname === "/reports" ||
+    pathname === "/inbox" ||
+    pathname === "/filtered" ||
+    pathname === "/drafts" ||
+    pathname === "/notifications" ||
+    pathname.startsWith("/settings/") ||
+    pathname.endsWith("/questions") ||
+    pathname.endsWith("/follow-ups")
+  ) {
+    return false;
+  }
+
+  return true;
+}
+
+function getActionPathname(formAction: string) {
+  try {
+    return new URL(formAction, "http://localhost").pathname;
+  } catch {
+    return formAction;
+  }
 }
 
 export default function FeedRoute({ loaderData }: Route.ComponentProps) {
@@ -81,9 +146,21 @@ export default function FeedRoute({ loaderData }: Route.ComponentProps) {
         />
       ) : (
         <section aria-label="Feed items" className="flex flex-col gap-3">
-          {feed.items.map((item) => (
-            <FeedItemArticle item={item} key={item.threadItemPublicId} />
-          ))}
+          {feed.items.map((item) => {
+            const owner = feed.owners[item.ownerUsername] ?? {
+              username: item.ownerUsername,
+              displayName: item.ownerUsername,
+              avatarUrl: null,
+            };
+
+            return (
+              <FeedItemArticle
+                item={item}
+                key={item.threadItemPublicId}
+                owner={owner}
+              />
+            );
+          })}
         </section>
       )}
 
@@ -102,8 +179,10 @@ export default function FeedRoute({ loaderData }: Route.ComponentProps) {
 
 function FeedItemArticle({
   item,
+  owner,
 }: {
   item: Route.ComponentProps["loaderData"]["feed"]["items"][number];
+  owner: FeedOwner;
 }) {
   const location = useLocation();
   const [isHiddenQuestionRevealed, setIsHiddenQuestionRevealed] =
@@ -114,7 +193,7 @@ function FeedItemArticle({
     item.questionTextMode === "hidden" && item.questionText === null;
   const threadHref = createThreadHref({
     location,
-    ownerUsername: item.owner.username,
+    ownerUsername: owner.username,
     threadPublicId: item.threadPublicId,
   });
 
@@ -130,7 +209,7 @@ function FeedItemArticle({
               </time>
             </>
           }
-          profile={item.owner}
+          profile={owner}
         />
         {hasOwnerHiddenQuestion ? (
           <HiddenQuestionVisibilityButton

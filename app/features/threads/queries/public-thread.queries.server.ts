@@ -1,10 +1,11 @@
-import { and, asc, eq } from "drizzle-orm";
+import { and, asc, eq, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 
 import { getRuntimeDatabase, type RuntimeDatabase } from "~/db/client.server";
 import {
   authUsers,
   follows,
+  likes,
   pinnedAnswers,
   profiles,
   questions,
@@ -18,7 +19,6 @@ import {
 } from "~/features/answers/services/published-answer-controls.service.server";
 import type { QuestionTextMode } from "~/features/answers/validations/answer.validations";
 import type { CurrentSessionSummary } from "~/features/auth/services/auth.service.server";
-import { findThreadItemLikeSummaries } from "~/features/social/services/social-data.service.server";
 import {
   getFollowControlState,
   getLikeControlState,
@@ -76,7 +76,7 @@ export interface PublicThreadItemRow {
   questionDeletedAt: Date | null;
   questionTextMode: QuestionTextMode;
   displayQuestionText: string | null;
-  originalQuestionText: string;
+  originalQuestionText: string | null;
   identityMode: AnswerQuestionIdentity;
   askerDisplayName: string | null;
   askerUsername: string | null;
@@ -92,6 +92,8 @@ export interface PublicThreadStore {
   findThreadItems(params: {
     threadId: string;
     viewerProfileId: string | undefined;
+    includeLikeCounts?: boolean | undefined;
+    isOwner?: boolean | undefined;
   }): Promise<PublicThreadItemRow[]>;
   isViewerFollowingProfile(params: {
     targetProfileId: string;
@@ -197,8 +199,18 @@ export async function loadPublicThreadPage({
     return unavailableThreadResult({ threadPublicId, username }, 200);
   }
 
+  const isOwner = isThreadOwnerSession(
+    {
+      profileId: thread.ownerProfileId,
+      showLikeCounts: thread.ownerShowLikeCounts,
+      userId: thread.ownerUserId,
+    },
+    session,
+  );
   const [rows, isViewerFollowing] = await Promise.all([
     store.findThreadItems({
+      includeLikeCounts: thread.ownerShowLikeCounts,
+      isOwner,
       threadId: thread.id,
       viewerProfileId: getViewerProfileId(session),
     }),
@@ -350,12 +362,16 @@ export function createDrizzlePublicThreadStore(
 
       return thread;
     },
-    async findThreadItems({ threadId, viewerProfileId }) {
+    async findThreadItems({
+      includeLikeCounts = true,
+      isOwner = false,
+      threadId,
+      viewerProfileId,
+    }) {
       const askerProfiles = alias(profiles, "thread_asker_profiles");
 
-      const rows = await database
+      return database
         .select({
-          threadItemId: threadItems.id,
           publicId: threadItems.publicId,
           questionId: threadItems.questionId,
           answerText: threadItems.answerText,
@@ -368,17 +384,32 @@ export function createDrizzlePublicThreadStore(
           questionStatus: questions.status,
           questionDeletedAt: questions.deletedAt,
           questionTextMode: threadItems.questionTextMode,
-          displayQuestionText: threadItems.displayQuestionText,
-          originalQuestionText: questions.originalText,
+          displayQuestionText: sql<string | null>`case when ${threadItems.questionTextMode} = 'hidden' then null else ${threadItems.displayQuestionText} end`,
+          originalQuestionText: isOwner
+            ? sql<string | null>`case when ${threadItems.questionTextMode} = 'hidden' then ${questions.originalText} else null end`
+            : sql<string | null>`null`,
           identityMode: questions.identityMode,
           askerDisplayName: askerProfiles.displayName,
           askerUsername: askerProfiles.username,
           askerAvatarUrl: askerProfiles.avatarUrl,
+          likeCount: includeLikeCounts
+            ? sql<number>`coalesce((select count(*)::int from ${likes} where ${likes.threadItemId} = ${threadItems.id}), 0)`
+            : sql<number>`0`,
+          viewerLiked:
+            viewerProfileId === undefined
+              ? sql<boolean>`false`
+              : sql<boolean>`exists(select 1 from ${likes} where ${likes.threadItemId} = ${threadItems.id} and ${likes.profileId} = ${viewerProfileId})`,
         })
         .from(threadItems)
         .innerJoin(threads, eq(threads.id, threadItems.threadId))
         .innerJoin(questions, eq(questions.id, threadItems.questionId))
-        .leftJoin(askerProfiles, eq(askerProfiles.id, questions.askerProfileId))
+        .leftJoin(
+          askerProfiles,
+          and(
+            eq(questions.identityMode, "account_attributed"),
+            eq(askerProfiles.id, questions.askerProfileId),
+          ),
+        )
         .leftJoin(
           pinnedAnswers,
           and(
@@ -388,21 +419,6 @@ export function createDrizzlePublicThreadStore(
         )
         .where(eq(threadItems.threadId, threadId))
         .orderBy(asc(threadItems.position), asc(threadItems.createdAt));
-      const summaries = await findThreadItemLikeSummaries({
-        database,
-        threadItemIds: rows.map((row) => row.threadItemId),
-        viewerProfileId,
-      });
-
-      return rows.map((row) => {
-        const summary = summaries.get(row.threadItemId);
-
-        return {
-          ...row,
-          likeCount: summary?.count ?? 0,
-          viewerLiked: summary?.isLikedByViewer ?? false,
-        };
-      });
     },
     async isViewerFollowingProfile({ targetProfileId, viewerProfileId }) {
       const [follow] = await database
@@ -553,7 +569,7 @@ async function findViewerFollowState({
 }) {
   const viewerProfileId = getViewerProfileId(session);
 
-  if (viewerProfileId === undefined) {
+  if (viewerProfileId === undefined || viewerProfileId === targetProfileId) {
     return false;
   }
 
@@ -585,7 +601,7 @@ function getThreadQuestionText({
 
   if (row.questionTextMode === "hidden") {
     return isThreadOwnerSession(owner, session)
-      ? row.originalQuestionText
+      ? (row.originalQuestionText ?? undefined)
       : undefined;
   }
 
