@@ -99,8 +99,7 @@ export const auth = betterAuth({
   trustedOrigins: serverEnv.TRUSTED_ORIGINS,
   session: {
     cookieCache: {
-      enabled: true,
-      maxAge: 60,
+      enabled: false,
     },
     expiresIn: 60 * 60 * 24 * 30,
     updateAge: 60 * 60 * 24,
@@ -167,7 +166,10 @@ export async function getCurrentSessionSummaryWithHeaders(
   request: Request,
   options: GetCurrentSessionSummaryOptions = {},
 ): Promise<CurrentSessionSummaryWithHeaders> {
-  if (!authProviderStatus.databaseConfigured) {
+  if (
+    !authProviderStatus.databaseConfigured ||
+    !hasSessionTokenCookie(request)
+  ) {
     return {
       headers: new Headers(),
       session: { status: "anonymous" },
@@ -248,6 +250,38 @@ export function withSessionCookieHeaders(
     status: response.status,
     statusText: response.statusText,
   });
+}
+
+const sessionTokenCookieNames = new Set([
+  "better-auth.session_token",
+  "__Secure-better-auth.session_token",
+]);
+
+export function hasSessionTokenCookie(request: Request) {
+  const cookieHeader = request.headers.get("Cookie");
+
+  if (cookieHeader === null || cookieHeader.trim() === "") {
+    return false;
+  }
+
+  for (const cookie of cookieHeader.split(";")) {
+    const separatorIndex = cookie.indexOf("=");
+
+    if (separatorIndex === -1) {
+      continue;
+    }
+
+    const name = cookie.slice(0, separatorIndex).trim();
+
+    if (
+      sessionTokenCookieNames.has(name) &&
+      cookie.slice(separatorIndex + 1).trim().length > 0
+    ) {
+      return true;
+    }
+  }
+
+  return false;
 }
 
 export function getCurrentSessionSummaryFromContext(
@@ -406,7 +440,6 @@ async function getSessionUserSummary(
       profileId: profiles.id,
       profileUsername: profiles.username,
       profileDisplayName: profiles.displayName,
-      profileAvatarUrl: profiles.avatarUrl,
       profileIsActive: profiles.isActive,
     })
     .from(authUsers)
@@ -455,7 +488,7 @@ async function getSessionUserSummary(
       id: user.profileId,
       username: user.profileUsername,
       displayName: user.profileDisplayName,
-      avatarUrl: user.profileAvatarUrl,
+      avatarUrl: null,
     },
     profileActive: user.deletedAt === null && (user.profileIsActive ?? false),
     deletionPending: user.deletedAt !== null,
