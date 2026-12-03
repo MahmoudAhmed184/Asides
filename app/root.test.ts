@@ -246,6 +246,23 @@ describe("root revalidation", () => {
     ).toBe(false);
   });
 
+  it("ignores invalid or mutually conflicting modal search parameters", () => {
+    expect(
+      shouldRevalidateBetween(
+        "/feed",
+        "/feed?threadUsername=INVALID&threadPublicId=thread-public-id",
+        { defaultShouldRevalidate: false },
+      ),
+    ).toBe(false);
+    expect(
+      shouldRevalidateBetween(
+        "/feed",
+        "/feed?answerQuestionId=q1&threadUsername=person&threadPublicId=thr_1",
+        { defaultShouldRevalidate: false },
+      ),
+    ).toBe(false);
+  });
+
   it("keeps React Router's default for same-path revalidation", () => {
     expect(
       shouldRevalidateBetween("/feed", "/feed", {

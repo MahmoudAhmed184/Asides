@@ -25,7 +25,9 @@ describe("ActionToast", () => {
 
   it("uses one deterministic toast id for identical action feedback", async () => {
     const listener = vi.fn();
+    const windowListener = vi.fn();
     const unsubscribe = toasterMountStore.subscribe(listener);
+    window.addEventListener("askora:toaster-mount", windowListener);
 
     render(
       <StrictMode>
@@ -49,7 +51,14 @@ describe("ActionToast", () => {
     expect(ids[0]).toBe("action-toast:success:Profile saved.:");
     expect(toasterMountStore.getSnapshot()).toBe(true);
     expect(listener).toHaveBeenCalledTimes(1);
+    expect(windowListener).toHaveBeenCalledTimes(1);
+    expect(
+      (globalThis as Record<symbol, boolean | undefined>)[
+        Symbol.for("askora.toasterMountRequested")
+      ],
+    ).toBe(true);
 
+    window.removeEventListener("askora:toaster-mount", windowListener);
     unsubscribe();
   });
 

@@ -3,6 +3,13 @@ import type { ExternalToast, toast as sonnerToast } from "sonner";
 
 export type ActionToastTone = "error" | "info" | "success" | "warning";
 
+const TOASTER_MOUNT_EVENT = "askora:toaster-mount";
+const TOASTER_MOUNT_KEY = Symbol.for("askora.toasterMountRequested");
+
+function getToasterMountGlobal() {
+  return globalThis as Record<symbol, boolean | undefined>;
+}
+
 let toasterRequested = false;
 const toasterListeners = new Set<() => void>();
 
@@ -15,6 +22,11 @@ export const toasterMountStore = {
     }
 
     toasterRequested = true;
+    getToasterMountGlobal()[TOASTER_MOUNT_KEY] = true;
+
+    if (typeof window !== "undefined") {
+      window.dispatchEvent(new Event(TOASTER_MOUNT_EVENT));
+    }
 
     for (const listener of toasterListeners) {
       listener();
@@ -22,6 +34,7 @@ export const toasterMountStore = {
   },
   resetForTesting: () => {
     toasterRequested = false;
+    getToasterMountGlobal()[TOASTER_MOUNT_KEY] = false;
   },
   subscribe: (listener: () => void) => {
     toasterListeners.add(listener);
