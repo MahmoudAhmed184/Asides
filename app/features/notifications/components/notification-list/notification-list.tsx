@@ -74,12 +74,18 @@ function NotificationTimelineItem({
   isLast: boolean;
   notification: NotificationView;
 }) {
-  const fetcher = useFetcher<{ notification?: NotificationActionResult }>();
+  const fetcher = useFetcher<{
+    notification?: NotificationActionResult;
+    quiet?: boolean;
+  }>();
   const location = useLocation();
-  const unread = notification.readAt === null;
+  const unread = !notification.isRead;
   const hasAction = notification.targetHref !== undefined || unread;
   const Icon = notificationIcons[notification.type];
-  const toastCopy = getMarkReadToastCopy(fetcher.data?.notification);
+  const toastCopy =
+    fetcher.data?.quiet === true
+      ? { message: undefined, tone: "success" as const }
+      : getMarkReadToastCopy(fetcher.data?.notification);
   const targetLink =
     notification.targetHref === undefined
       ? undefined
@@ -123,12 +129,12 @@ function NotificationTimelineItem({
               </time>
             </div>
             <p className="break-words text-sm font-bold leading-6 text-foreground">
-              {notification.message}
+              {getNotificationMessage(notification.type)}
             </p>
             {notification.actor === undefined ? null : (
               <Link
                 className="mt-3 flex w-fit min-w-0 items-center gap-2 text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
-                to={notification.actor.href}
+                to={`/${notification.actor.username}`}
               >
                 <ActorAvatar actor={notification.actor} />
                 <span className="min-w-0 truncate">
@@ -205,11 +211,17 @@ function markNotificationRead({
   fetcher,
   notification,
 }: {
-  fetcher: ReturnType<typeof useFetcher<{ notification?: NotificationActionResult }>>;
+  fetcher: ReturnType<
+    typeof useFetcher<{
+      notification?: NotificationActionResult;
+      quiet?: boolean;
+    }>
+  >;
   notification: NotificationView;
 }) {
   const formData = new FormData();
 
+  formData.set("_quiet", "1");
   formData.set("intent", "mark_read");
   formData.set("notificationId", notification.id);
   formData.set("redirectTo", "notifications");
@@ -328,6 +340,21 @@ function ActorAvatar({
       {actor.displayName.slice(0, 1).toUpperCase()}
     </span>
   );
+}
+
+function getNotificationMessage(type: NotificationView["type"]) {
+  switch (type) {
+    case "question_answered":
+      return "Your question was answered.";
+    case "follow_up_asked":
+      return "You received a follow-up.";
+    case "follow_up_answered":
+      return "A follow-up was answered.";
+    case "answer_liked":
+      return "Your answer got a new like.";
+    case "profile_followed":
+      return "You have a new follower.";
+  }
 }
 
 function getNotificationActionLabel(type: NotificationView["type"]) {

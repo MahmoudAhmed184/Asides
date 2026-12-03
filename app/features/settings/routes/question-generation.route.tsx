@@ -1,9 +1,15 @@
-import { data, useActionData, useOutletContext } from "react-router";
+import {
+  data,
+  useActionData,
+  useOutletContext,
+  type ShouldRevalidateFunctionArgs,
+} from "react-router";
 
 import type { Route } from "./+types/question-generation.route";
 import { requireCompletedProfileSessionFromContext } from "~/features/auth/services/auth.service.server";
 import { QuestionGenerationSettingsForm } from "~/features/settings/components/question-generation-settings-form";
 import {
+  loadQuestionGenerationSettings,
   submitQuestionGenerationSettings,
   type QuestionGenerationSettingsSubmissionResult,
 } from "~/features/question-generation/question-generation-settings.service.server";
@@ -12,6 +18,32 @@ import { requireTrustedMutationOrigin } from "~/lib/request-origin.server";
 
 interface QuestionGenerationSettingsActionData {
   questionGeneration: QuestionGenerationSettingsSubmissionResult;
+}
+
+export async function loader(
+  { context }: Route.LoaderArgs,
+  loadSettings = loadQuestionGenerationSettings,
+) {
+  const session = requireCompletedProfileSessionFromContext(context);
+
+  if (session instanceof Response) {
+    return session;
+  }
+
+  return {
+    settings: await loadSettings({ session }),
+  };
+}
+
+export function shouldRevalidate({
+  actionStatus,
+  defaultShouldRevalidate,
+}: ShouldRevalidateFunctionArgs) {
+  if (actionStatus !== undefined && actionStatus >= 400) {
+    return false;
+  }
+
+  return defaultShouldRevalidate;
 }
 
 export async function action(
@@ -50,16 +82,18 @@ export function meta() {
   return [{ title: "Questions | Askora" }];
 }
 
-export default function QuestionGenerationSettingsRoute() {
+export default function QuestionGenerationSettingsRoute({
+  loaderData,
+}: Route.ComponentProps) {
   const actionData = useActionData<typeof action>();
-  const { isSuspended, settings } = useOutletContext<SettingsRouteContext>();
+  const { isSuspended } = useOutletContext<SettingsRouteContext>();
 
   return (
     <QuestionGenerationSettingsForm
       disabled={isSuspended}
       key={getQuestionGenerationSettingsFormKey(actionData?.questionGeneration)}
       result={actionData?.questionGeneration}
-      settings={settings.questionGeneration}
+      settings={loaderData.settings}
     />
   );
 }

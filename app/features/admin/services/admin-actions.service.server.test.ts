@@ -9,10 +9,10 @@ import {
 import type { AdminSession } from "~/features/admin/services/admin-auth.service.server";
 import {
   getAdminActionTargetReferences,
+  type StoredAdminActionTarget,
   type StoredQuestionAdminTarget,
   type StoredAdminReport,
   type StoredProfileAdminTarget,
-  type StoredThreadItemAdminTarget
 } from "~/features/admin/queries/admin.queries.server";;
 
 const now = new Date("2026-05-31T12:00:00.000Z");
@@ -282,7 +282,14 @@ function createAdminActionStore({ report }: { report: StoredAdminReport }) {
       suspendedUntil: Date | null;
     }
   >();
-  const threadItems = new Map<string, Partial<StoredThreadItemAdminTarget>>();
+  const threadItems = new Map<
+    string,
+    Partial<
+      Extract<StoredAdminActionTarget, { type: "thread_item" }> & {
+        deletedBy?: "owner" | "admin" | null;
+      }
+    >
+  >();
   const threads = new Map<string, { status: string }>();
   const profiles = new Map<
     string,
@@ -363,7 +370,6 @@ function createAdminActionStore({ report }: { report: StoredAdminReport }) {
       report.report.status =
         params.form.actionType === "dismiss" ? "dismissed" : "actioned";
       report.report.reviewedAt = params.now;
-      report.report.updatedAt = params.now;
       adminActions.push({
         id: params.id,
         reportId: params.report.report.id,
@@ -401,7 +407,6 @@ function createStoredReport(
       status: "open",
       reviewedAt: null,
       createdAt: now,
-      updatedAt: now,
     },
     target: createQuestionTarget(),
     ...overrides,
@@ -423,8 +428,6 @@ function createQuestionTarget(): StoredQuestionAdminTarget {
       id: "recipient_profile_1",
       userId: "recipient_user_1",
       username: "person",
-      displayName: "Person",
-      isActive: true,
     },
     deletedAt: null,
     safetyFingerprintHash: "fingerprint_hash_1",
@@ -445,7 +448,6 @@ function createThreadItemReport(): StoredAdminReport {
       status: "open",
       reviewedAt: null,
       createdAt: now,
-      updatedAt: now,
     },
     target: {
       type: "thread_item",
@@ -467,8 +469,6 @@ function createThreadItemReport(): StoredAdminReport {
         id: "owner_profile_1",
         userId: "owner_user_1",
         username: "person",
-        displayName: "Person",
-        isActive: true,
       },
       createdAt: now,
     },
@@ -486,7 +486,6 @@ function createProfileReport(): StoredAdminReport {
       status: "open",
       reviewedAt: null,
       createdAt: now,
-      updatedAt: now,
     },
     target: {
       type: "profile",

@@ -47,7 +47,10 @@ export function PrivacySettingsForm({
   disabled,
   result,
 }: PrivacySettingsFormProps) {
-  const initialValues = result?.values ?? settings;
+  const initialValues =
+    result === undefined || result.status === "updated"
+      ? settings
+      : result.values;
   const [values, setValues] = useState(initialValues);
   const fieldErrors = getFieldErrors(result);
 

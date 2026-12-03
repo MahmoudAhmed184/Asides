@@ -19,15 +19,9 @@ export const ACCOUNT_DELETION_GRACE_DAYS = 14;
 export type ProfileDeactivationReason = "user" | "account_deletion" | "admin";
 
 export interface AccountSettingsViewData {
-  user: {
-    email: string;
-    name: string;
-  };
   profile: {
     username: string;
-    displayName: string;
     isActive: boolean;
-    deactivatedAt: string | null;
     deactivationReason: ProfileDeactivationReason | null;
   };
   deletion:
@@ -36,8 +30,6 @@ export interface AccountSettingsViewData {
       }
     | {
         status: "pending";
-        requestedAt: string;
-        graceEndsAt: string | null;
         graceEndsDate: string | null;
       }
     | {
@@ -49,7 +41,6 @@ export interface AccountSettingsViewData {
 
 export interface AccountSettingsFormValues {
   intent: AccountAction | "unknown";
-  confirmation: string;
 }
 
 export interface AccountSettingsFieldErrors {
@@ -60,7 +51,6 @@ export interface AccountSettingsFieldErrors {
 export type AccountSettingsSubmissionResult =
   | {
       status: "deactivated" | "reactivated" | "deletion_requested" | "deletion_cancelled";
-      values: AccountSettingsFormValues;
     }
   | {
       status: "invalid";
@@ -82,15 +72,12 @@ export type AccountSettingsSubmissionResult =
 
 export interface StoredAccountSettings {
   userId: string;
-  email: string;
-  name: string;
   deletedAt: Date | null;
   deletionGraceEndsAt: Date | null;
   deletionAnonymizedAt: Date | null;
   profileId: string;
   profileUserId: string;
   username: string;
-  displayName: string;
   isActive: boolean;
   deactivatedAt: Date | null;
   deactivationReason: ProfileDeactivationReason | null;
@@ -214,15 +201,12 @@ export function createDrizzleAccountSettingsStore(
       const [settings] = await database
         .select({
           userId: authUsers.id,
-          email: authUsers.email,
-          name: authUsers.name,
           deletedAt: authUsers.deletedAt,
           deletionGraceEndsAt: authUsers.deletionGraceEndsAt,
           deletionAnonymizedAt: authUsers.deletionAnonymizedAt,
           profileId: profiles.id,
           profileUserId: profiles.userId,
           username: profiles.username,
-          displayName: profiles.displayName,
           isActive: profiles.isActive,
           deactivatedAt: profiles.deactivatedAt,
           deactivationReason: profiles.deactivationReason,
@@ -449,7 +433,6 @@ function toSubmissionResult({
   if (result.status === "updated") {
     return {
       status: successStatus,
-      values,
     };
   }
 
@@ -488,15 +471,9 @@ function createAccountSettingsViewData(
   settings: StoredAccountSettings,
 ): AccountSettingsViewData {
   return {
-    user: {
-      email: settings.email,
-      name: settings.name,
-    },
     profile: {
       username: settings.username,
-      displayName: settings.displayName,
       isActive: settings.isActive,
-      deactivatedAt: settings.deactivatedAt?.toISOString() ?? null,
       deactivationReason: settings.deactivationReason,
     },
     deletion: getDeletionView(settings),
@@ -520,8 +497,6 @@ function getDeletionView(
   if (settings.deletedAt !== null) {
     return {
       status: "pending",
-      requestedAt: settings.deletedAt.toISOString(),
-      graceEndsAt: settings.deletionGraceEndsAt?.toISOString() ?? null,
       graceEndsDate:
         settings.deletionGraceEndsAt === null
           ? null
@@ -554,7 +529,6 @@ function getAccountSettingsFormValues(
 
   return {
     intent: isAccountAction(intent) ? intent : "unknown",
-    confirmation: getFormText(formData, "confirmation"),
   };
 }
 
