@@ -1,5 +1,5 @@
-import { ArrowLeft, Inbox, MessageCircle, ShieldCheck } from "lucide-react";
-import type { ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
+import type { ShouldRevalidateFunctionArgs } from "react-router";
 import { data, Link, redirect, useActionData } from "react-router";
 
 import type { Route } from "./+types/login.route";
@@ -105,6 +105,21 @@ export async function action({ request }: Route.ActionArgs) {
 
 export function meta() {
   return [{ title: "Log in | Askora" }];
+}
+
+export function shouldRevalidate({
+  actionStatus,
+  defaultShouldRevalidate,
+  formMethod,
+}: ShouldRevalidateFunctionArgs) {
+  if (
+    formMethod === undefined ||
+    (actionStatus !== undefined && actionStatus >= 400)
+  ) {
+    return false;
+  }
+
+  return defaultShouldRevalidate;
 }
 
 export default function LoginRoute({ loaderData }: Route.ComponentProps) {
@@ -397,4 +412,61 @@ function mergeHeaders(...headersToMerge: Headers[]) {
   }
 
   return headers;
+}
+
+type SvgIconProps = ComponentProps<"svg"> & { "data-icon"?: string };
+
+function LucideSvg({ children, ...props }: SvgIconProps) {
+  return (
+    <svg
+      aria-hidden="true"
+      fill="none"
+      height="24"
+      stroke="currentColor"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      strokeWidth="2"
+      viewBox="0 0 24 24"
+      width="24"
+      xmlns="http://www.w3.org/2000/svg"
+      {...props}
+    >
+      {children}
+    </svg>
+  );
+}
+
+function ArrowLeft(props: SvgIconProps) {
+  return (
+    <LucideSvg {...props}>
+      <path d="m12 19-7-7 7-7" />
+      <path d="M19 12H5" />
+    </LucideSvg>
+  );
+}
+
+function Inbox(props: SvgIconProps) {
+  return (
+    <LucideSvg {...props}>
+      <polyline points="22 12 16 12 14 15 10 15 8 12 2 12" />
+      <path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11" />
+    </LucideSvg>
+  );
+}
+
+function MessageCircle(props: SvgIconProps) {
+  return (
+    <LucideSvg {...props}>
+      <path d="M2.992 16.342a2 2 0 0 1 .094 1.167l-1.065 3.29a1 1 0 0 0 1.236 1.168l3.413-.998a2 2 0 0 1 1.099.092 10 10 0 1 0-4.777-4.719" />
+    </LucideSvg>
+  );
+}
+
+function ShieldCheck(props: SvgIconProps) {
+  return (
+    <LucideSvg {...props}>
+      <path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z" />
+      <path d="m9 12 2 2 4-4" />
+    </LucideSvg>
+  );
 }

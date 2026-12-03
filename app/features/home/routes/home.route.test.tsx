@@ -3,12 +3,11 @@ import type { ComponentType } from "react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { describe, expect, it } from "vitest";
 
-import HomeRoute from "~/features/home/routes/home.route";
-import type { AuthProviderStatus } from "~/lib/config.types";
+import HomeRoute, { shouldRevalidate } from "~/features/home/routes/home.route";
 
 interface HomeRouteProps {
   loaderData: {
-    auth: AuthProviderStatus;
+    databaseConfigured: boolean;
   };
 }
 
@@ -16,13 +15,7 @@ const HomeRouteForTest = HomeRoute as ComponentType<HomeRouteProps>;
 
 describe("HomeRoute", () => {
   it("renders the foundation homepage", () => {
-    renderHomeRoute(
-      {
-        databaseConfigured: true,
-        googleConfigured: true,
-        emailMagicLinkConfigured: true,
-      },
-    );
+    renderHomeRoute(true);
 
     expect(
       screen.getByRole("heading", {
@@ -38,25 +31,46 @@ describe("HomeRoute", () => {
   });
 
   it("shows a disabled waitlist state without database configuration", () => {
-    renderHomeRoute({
-      databaseConfigured: false,
-      googleConfigured: false,
-      emailMagicLinkConfigured: false,
-    });
+    renderHomeRoute(false);
 
     expect(screen.getByRole("textbox", { name: /email/i })).toBeDisabled();
     expect(
       screen.queryByText(/waitlist storage is disabled/i),
     ).not.toBeInTheDocument();
   });
+
+  it("skips revalidation on navigation and failed mutations", () => {
+    expect(
+      shouldRevalidate({
+        defaultShouldRevalidate: true,
+        formMethod: undefined,
+      } as unknown as Parameters<typeof shouldRevalidate>[0]),
+    ).toBe(false);
+
+    expect(
+      shouldRevalidate({
+        actionStatus: 400,
+        defaultShouldRevalidate: true,
+        formMethod: "POST",
+      } as unknown as Parameters<typeof shouldRevalidate>[0]),
+    ).toBe(false);
+
+    expect(
+      shouldRevalidate({
+        actionStatus: 200,
+        defaultShouldRevalidate: true,
+        formMethod: "POST",
+      } as unknown as Parameters<typeof shouldRevalidate>[0]),
+    ).toBe(true);
+  });
 });
 
-function renderHomeRoute(auth: AuthProviderStatus) {
+function renderHomeRoute(databaseConfigured: boolean) {
   const router = createMemoryRouter(
     [
       {
         path: "/",
-        element: <HomeRouteForTest loaderData={{ auth }} />,
+        element: <HomeRouteForTest loaderData={{ databaseConfigured }} />,
       },
     ],
     {
