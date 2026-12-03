@@ -3,6 +3,39 @@ import type { ExternalToast, toast as sonnerToast } from "sonner";
 
 export type ActionToastTone = "error" | "info" | "success" | "warning";
 
+const TOASTER_MOUNT_EVENT = "askora:toaster-mount";
+const TOASTER_MOUNT_KEY = Symbol.for("askora.toasterMountRequested");
+const TOASTER_HOST_MOUNTED_KEY = Symbol.for("askora.toasterHostMounted");
+const TOASTER_READY_EVENT = "askora:toaster-ready";
+const TOASTER_READY_KEY = Symbol.for("askora.toasterReady");
+
+function getToasterMountGlobal() {
+  return globalThis as Record<symbol, boolean | undefined>;
+}
+
+function waitForToasterReady(): Promise<void> {
+  if (typeof window === "undefined") {
+    return Promise.resolve();
+  }
+
+  const globals = getToasterMountGlobal();
+
+  if (
+    globals[TOASTER_READY_KEY] === true ||
+    globals[TOASTER_HOST_MOUNTED_KEY] !== true
+  ) {
+    return Promise.resolve();
+  }
+
+  return new Promise((resolve) => {
+    const onReady = () => {
+      window.removeEventListener(TOASTER_READY_EVENT, onReady);
+      resolve();
+    };
+    window.addEventListener(TOASTER_READY_EVENT, onReady, { once: true });
+  });
+}
+
 let toasterRequested = false;
 const toasterListeners = new Set<() => void>();
 
@@ -15,6 +48,11 @@ export const toasterMountStore = {
     }
 
     toasterRequested = true;
+    getToasterMountGlobal()[TOASTER_MOUNT_KEY] = true;
+
+    if (typeof window !== "undefined") {
+      window.dispatchEvent(new Event(TOASTER_MOUNT_EVENT));
+    }
 
     for (const listener of toasterListeners) {
       listener();
@@ -22,6 +60,7 @@ export const toasterMountStore = {
   },
   resetForTesting: () => {
     toasterRequested = false;
+    getToasterMountGlobal()[TOASTER_MOUNT_KEY] = false;
   },
   subscribe: (listener: () => void) => {
     toasterListeners.add(listener);
@@ -30,6 +69,7 @@ export const toasterMountStore = {
       toasterListeners.delete(listener);
     };
   },
+  whenReady: waitForToasterReady,
 };
 
 interface ActionToastProps {
@@ -50,18 +90,13 @@ export function ActionToast({
       return;
     }
 
-    let cancelled = false;
     toasterMountStore.request();
 
-    void import("sonner").then(({ toast }) => {
-      if (!cancelled) {
+    void Promise.all([import("sonner"), waitForToasterReady()]).then(
+      ([{ toast }]) => {
         showToast(toast, tone, message, description);
-      }
-    });
-
-    return () => {
-      cancelled = true;
-    };
+      },
+    );
   }, [description, message, tone, trigger]);
 
   return null;

@@ -1,21 +1,55 @@
-import { CircleAlert, CircleCheck, Info, LoaderCircle } from "lucide-react";
+import { useEffect } from "react";
 import { Toaster as Sonner, type ToasterProps } from "sonner";
 
 import { cn } from "~/lib/utils";
 
+const TOASTER_READY_EVENT = "askora:toaster-ready";
+const TOASTER_READY_KEY = Symbol.for("askora.toasterReady");
+
+const toastIconProps = {
+  "aria-hidden": true,
+  fill: "none",
+  height: 18,
+  stroke: "currentColor",
+  strokeLinecap: "round",
+  strokeLinejoin: "round",
+  strokeWidth: 2.5,
+  viewBox: "0 0 24 24",
+  width: 18,
+} as const;
+
+const alertIcon = (
+  <svg {...toastIconProps}>
+    <circle cx="12" cy="12" r="10" />
+    <line x1="12" x2="12" y1="8" y2="12" />
+    <line x1="12" x2="12.01" y1="16" y2="16" />
+  </svg>
+);
+
 const toastIcons: ToasterProps["icons"] = {
-  error: <CircleAlert aria-hidden="true" size={18} strokeWidth={2.5} />,
-  info: <Info aria-hidden="true" size={18} strokeWidth={2.5} />,
-  loading: (
-    <LoaderCircle
-      aria-hidden="true"
-      className="animate-spin motion-reduce:animate-none"
-      size={18}
-      strokeWidth={2.5}
-    />
+  error: alertIcon,
+  info: (
+    <svg {...toastIconProps}>
+      <circle cx="12" cy="12" r="10" />
+      <path d="M12 16v-4" />
+      <path d="M12 8h.01" />
+    </svg>
   ),
-  success: <CircleCheck aria-hidden="true" size={18} strokeWidth={2.5} />,
-  warning: <CircleAlert aria-hidden="true" size={18} strokeWidth={2.5} />,
+  loading: (
+    <svg
+      {...toastIconProps}
+      className="animate-spin motion-reduce:animate-none"
+    >
+      <path d="M21 12a9 9 0 1 1-6.219-8.56" />
+    </svg>
+  ),
+  success: (
+    <svg {...toastIconProps}>
+      <circle cx="12" cy="12" r="10" />
+      <path d="m16 9-5.5 5.5L8 12" />
+    </svg>
+  ),
+  warning: alertIcon,
 };
 
 const toastClassNames: NonNullable<
@@ -44,6 +78,19 @@ function Toaster({
   toastOptions,
   ...props
 }: ToasterProps) {
+  useEffect(() => {
+    const globals = globalThis as Record<symbol, boolean | undefined>;
+    globals[TOASTER_READY_KEY] = true;
+
+    if (typeof window !== "undefined") {
+      window.dispatchEvent(new Event(TOASTER_READY_EVENT));
+    }
+
+    return () => {
+      globals[TOASTER_READY_KEY] = false;
+    };
+  }, []);
+
   return (
     <Sonner
       className={cn("toaster group", className)}

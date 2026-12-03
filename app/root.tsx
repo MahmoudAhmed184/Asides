@@ -25,16 +25,11 @@ import type { Route } from "./+types/root";
 import "./app.css";
 
 import { AppShellDataContext } from "~/components/layout/app-shell/app-shell-data-context";
-import { toasterMountStore } from "~/components/shared/action-toast/action-toast";
 import { BrandLogo } from "~/components/shared/brand-logo/brand-logo";
 import { ThemeWatcher } from "~/components/shared/theme-watcher/theme-watcher";
 import { usesAppShell } from "~/features/app-shell/app-shell-route";
 import { loadAppShellData } from "~/features/app-shell/services/app-shell.service.server";
 import { loadAnswerModalData } from "~/features/answers/services/answer-modal.service.server";
-import {
-  hasAnswerModalSearchParamChange,
-  getAnswerModalParams,
-} from "~/features/answers/answer-modal";
 import { currentSessionContext } from "~/features/auth/auth.context";
 import {
   getCurrentSessionSummaryWithHeaders,
@@ -46,11 +41,7 @@ import {
   withSessionCookieHeaders,
 } from "~/features/auth/services/auth.service.server";
 import { loadThreadModalData } from "~/features/threads/services/thread-modal.service.server";
-import {
-  getThreadModalParams,
-  hasThreadModalSearchParamChange,
-  type ThreadModalData,
-} from "~/features/threads/thread-modal";
+import type { ThreadModalData } from "~/features/threads/thread-modal";
 import { getPublicAppConfig } from "~/lib/config.server";
 import type { PublicAppConfig } from "~/lib/config.types";
 import type {
@@ -63,9 +54,11 @@ import {
 } from "~/lib/response.server";
 
 const LazyAppShellNavigationHost = lazy(() =>
-  import("~/components/layout/app-shell/app-shell").then((module) => ({
-    default: module.AppShellNavigationHost,
-  })),
+  import("~/components/layout/app-shell/app-shell-navigation-host").then(
+    (module) => ({
+      default: module.AppShellNavigationHost,
+    }),
+  ),
 );
 const LazyThreadModalHost = lazy(() =>
   import("~/features/threads/components/thread-modal-host").then((module) => ({
@@ -84,6 +77,82 @@ const LazyToaster = lazy(() =>
     default: module.Toaster,
   })),
 );
+
+const TOASTER_MOUNT_EVENT = "askora:toaster-mount";
+const TOASTER_MOUNT_KEY = Symbol.for("askora.toasterMountRequested");
+const TOASTER_HOST_MOUNTED_KEY = Symbol.for("askora.toasterHostMounted");
+const ANSWER_MODAL_QUESTION_ID_PARAM = "answerQuestionId";
+const THREAD_MODAL_USERNAME_PARAM = "threadUsername";
+const THREAD_MODAL_PUBLIC_ID_PARAM = "threadPublicId";
+const PUBLIC_ID_PATTERN = /^[A-Za-z0-9_-]{1,68}$/;
+const USERNAME_PATTERN = /^[a-z0-9_]{3,30}$/;
+
+function getToasterRequestedSnapshot() {
+  return (
+    (globalThis as Record<symbol, boolean | undefined>)[TOASTER_MOUNT_KEY] ===
+    true
+  );
+}
+
+function subscribeToasterMount(listener: () => void) {
+  if (typeof window === "undefined") {
+    return () => undefined;
+  }
+
+  const globals = globalThis as Record<symbol, boolean | undefined>;
+  globals[TOASTER_HOST_MOUNTED_KEY] = true;
+  window.addEventListener(TOASTER_MOUNT_EVENT, listener);
+
+  return () => {
+    globals[TOASTER_HOST_MOUNTED_KEY] = false;
+    window.removeEventListener(TOASTER_MOUNT_EVENT, listener);
+  };
+}
+
+function hasValidAnswerModalParams(searchParams: URLSearchParams) {
+  if (
+    searchParams.has(THREAD_MODAL_USERNAME_PARAM) ||
+    searchParams.has(THREAD_MODAL_PUBLIC_ID_PARAM)
+  ) {
+    return false;
+  }
+
+  const questionPublicId = searchParams.get(ANSWER_MODAL_QUESTION_ID_PARAM);
+
+  return questionPublicId !== null && PUBLIC_ID_PATTERN.test(questionPublicId);
+}
+
+function hasValidThreadModalParams(searchParams: URLSearchParams) {
+  if (searchParams.has(ANSWER_MODAL_QUESTION_ID_PARAM)) {
+    return false;
+  }
+
+  const username = searchParams.get(THREAD_MODAL_USERNAME_PARAM);
+  const threadPublicId = searchParams.get(THREAD_MODAL_PUBLIC_ID_PARAM);
+
+  return (
+    username !== null &&
+    threadPublicId !== null &&
+    USERNAME_PATTERN.test(username) &&
+    PUBLIC_ID_PATTERN.test(threadPublicId)
+  );
+}
+
+function hasAnswerModalParamChange(currentUrl: URL, nextUrl: URL) {
+  return (
+    currentUrl.searchParams.get(ANSWER_MODAL_QUESTION_ID_PARAM) !==
+    nextUrl.searchParams.get(ANSWER_MODAL_QUESTION_ID_PARAM)
+  );
+}
+
+function hasThreadModalParamChange(currentUrl: URL, nextUrl: URL) {
+  return (
+    currentUrl.searchParams.get(THREAD_MODAL_USERNAME_PARAM) !==
+      nextUrl.searchParams.get(THREAD_MODAL_USERNAME_PARAM) ||
+    currentUrl.searchParams.get(THREAD_MODAL_PUBLIC_ID_PARAM) !==
+      nextUrl.searchParams.get(THREAD_MODAL_PUBLIC_ID_PARAM)
+  );
+}
 
 const nonAppShellExactPathnames = new Set([
   "/",
@@ -136,18 +205,18 @@ export async function loader({ context, request }: Route.LoaderArgs) {
   const session = getCurrentSessionSummaryFromContext(context);
   const url = new URL(request.url);
   const searchParams = url.searchParams;
-  const answerParams = getAnswerModalParams(searchParams);
-  const threadParams = getThreadModalParams(searchParams);
+  const hasAnswerParams = hasValidAnswerModalParams(searchParams);
+  const hasThreadParams = hasValidThreadModalParams(searchParams);
   const [shell, threadModal, answerModal] = await Promise.all([
     session.status === "authenticated" &&
     session.profileStatus === "complete" &&
     shouldLoadAppShellData(url.pathname)
       ? loadAppShellData({ session })
       : Promise.resolve(undefined),
-    answerParams === undefined && threadParams !== undefined
+    !hasAnswerParams && hasThreadParams
       ? loadThreadModalData({ request, session })
       : Promise.resolve(undefined),
-    threadParams === undefined && answerParams !== undefined
+    !hasThreadParams && hasAnswerParams
       ? loadAnswerModalData({ request, session })
       : Promise.resolve(undefined),
   ]);
@@ -201,12 +270,12 @@ export function shouldRevalidate({
   }
 
   if (
-    hasThreadModalSearchParamChange(currentUrl, nextUrl) ||
-    hasAnswerModalSearchParamChange(currentUrl, nextUrl)
+    hasThreadModalParamChange(currentUrl, nextUrl) ||
+    hasAnswerModalParamChange(currentUrl, nextUrl)
   ) {
     const hasNextModalParams =
-      getThreadModalParams(nextUrl.searchParams) !== undefined ||
-      getAnswerModalParams(nextUrl.searchParams) !== undefined;
+      hasValidThreadModalParams(nextUrl.searchParams) ||
+      hasValidAnswerModalParams(nextUrl.searchParams);
 
     if (hasNextModalParams) {
       return true;
@@ -376,14 +445,12 @@ export default function App({ loaderData }: Route.ComponentProps) {
     () => new URLSearchParams(location.search),
     [location.search],
   );
-  const activeThreadModal =
-    getThreadModalParams(searchParams) !== undefined
-      ? loaderData.threadModal
-      : undefined;
-  const activeAnswerModal =
-    getAnswerModalParams(searchParams) !== undefined
-      ? loaderData.answerModal
-      : undefined;
+  const activeThreadModal = hasValidThreadModalParams(searchParams)
+    ? loaderData.threadModal
+    : undefined;
+  const activeAnswerModal = hasValidAnswerModalParams(searchParams)
+    ? loaderData.answerModal
+    : undefined;
   const [hasMountedThreadModal, setHasMountedThreadModal] = useState(
     activeThreadModal !== undefined,
   );
@@ -399,12 +466,11 @@ export default function App({ loaderData }: Route.ComponentProps) {
     setHasMountedAnswerModal(true);
   }
 
-  const toasterRequested = useSyncExternalStore(
-    toasterMountStore.subscribe,
-    toasterMountStore.getSnapshot,
+  const shouldMountToaster = useSyncExternalStore(
+    subscribeToasterMount,
+    getToasterRequestedSnapshot,
     () => false,
   );
-  const shouldMountToaster = shell !== undefined || toasterRequested;
 
   const content = (
     <>

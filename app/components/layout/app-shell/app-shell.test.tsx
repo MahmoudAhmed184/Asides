@@ -47,12 +47,12 @@ vi.mock("react-router", async () => {
   };
 });
 
+import { AppShell } from "~/components/layout/app-shell/app-shell";
 import {
   AppNavigation,
-  AppShell,
   AppShellDataProvider,
   AppShellNavigationHost,
-} from "~/components/layout/app-shell/app-shell";
+} from "~/components/layout/app-shell/app-shell-navigation-host";
 import { AppShellDataContext } from "~/components/layout/app-shell/app-shell-data-context";
 
 describe("AppShell navigation", () => {
