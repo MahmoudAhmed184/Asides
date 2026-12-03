@@ -3,7 +3,7 @@ import type { ComponentType } from "react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { describe, expect, it } from "vitest";
 
-import LoginRoute from "~/features/auth/routes/login.route";
+import LoginRoute, { shouldRevalidate } from "~/features/auth/routes/login.route";
 import { getPostAuthRedirectPath } from "~/features/auth/services/post-auth-redirect.service.server";
 import { magicLinkRequestSchema } from "~/features/auth/validations/magic-link.validations";
 import type { AuthProviderStatus } from "~/lib/config.types";
@@ -78,6 +78,31 @@ describe("LoginRoute", () => {
 
   it("uses login as the auth callback target before the session exists", () => {
     expect(getPostAuthRedirectPath()).toBe("/login");
+  });
+
+  it("skips revalidation on navigation and failed mutations", () => {
+    expect(
+      shouldRevalidate({
+        defaultShouldRevalidate: true,
+        formMethod: undefined,
+      } as unknown as Parameters<typeof shouldRevalidate>[0]),
+    ).toBe(false);
+
+    expect(
+      shouldRevalidate({
+        actionStatus: 400,
+        defaultShouldRevalidate: true,
+        formMethod: "POST",
+      } as unknown as Parameters<typeof shouldRevalidate>[0]),
+    ).toBe(false);
+
+    expect(
+      shouldRevalidate({
+        actionStatus: 200,
+        defaultShouldRevalidate: true,
+        formMethod: "POST",
+      } as unknown as Parameters<typeof shouldRevalidate>[0]),
+    ).toBe(true);
   });
 });
 

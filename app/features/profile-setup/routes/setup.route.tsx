@@ -1,5 +1,6 @@
 import { CircleAlert, Link2 } from "lucide-react";
 import { useState } from "react";
+import type { ShouldRevalidateFunctionArgs } from "react-router";
 import { data, redirect, useActionData } from "react-router";
 
 import type { Route } from "./+types/setup.route";
@@ -65,6 +66,21 @@ export async function action({ context, request }: Route.ActionArgs) {
 
 export function meta() {
   return [{ title: "Set up profile | Askora" }];
+}
+
+export function shouldRevalidate({
+  actionStatus,
+  defaultShouldRevalidate,
+  formMethod,
+}: ShouldRevalidateFunctionArgs) {
+  if (
+    formMethod === undefined ||
+    (actionStatus !== undefined && actionStatus >= 400)
+  ) {
+    return false;
+  }
+
+  return defaultShouldRevalidate;
 }
 
 export default function SetupRoute({ loaderData }: Route.ComponentProps) {

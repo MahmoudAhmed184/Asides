@@ -1,8 +1,26 @@
+import type { Route } from "./+types/terms.route";
 import { PublicShell } from "~/components/layout/public-shell/public-shell";
 import { Badge } from "~/components/ui/badge/badge";
 
+export function headers({ parentHeaders }: Route.HeadersArgs) {
+  const headers = new Headers(parentHeaders);
+
+  if (headers.get("Cache-Control")?.startsWith("public")) {
+    headers.set(
+      "Cache-Control",
+      "public, max-age=300, stale-while-revalidate=3600",
+    );
+  }
+
+  return headers;
+}
+
 export function meta() {
   return [{ title: "Terms | Askora" }];
+}
+
+export function shouldRevalidate() {
+  return false;
 }
 
 export default function TermsRoute() {

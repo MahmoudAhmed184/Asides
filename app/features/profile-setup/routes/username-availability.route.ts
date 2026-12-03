@@ -19,12 +19,24 @@ export async function loader({ context, request }: Route.LoaderArgs) {
   if (session.status !== "authenticated") {
     return data<UsernameAvailabilityData>(
       { availability: "invalid", username },
-      { status: 401 },
+      {
+        headers: {
+          "Cache-Control": "private, no-store",
+        },
+        status: 401,
+      },
     );
   }
 
-  return data<UsernameAvailabilityData>({
-    availability: await checkUsernameAvailability(username),
-    username,
-  });
+  return data<UsernameAvailabilityData>(
+    {
+      availability: await checkUsernameAvailability(username),
+      username,
+    },
+    {
+      headers: {
+        "Cache-Control": "private, max-age=10",
+      },
+    },
+  );
 }

@@ -1,14 +1,5 @@
-import {
-  ArrowRight,
-  CircleCheck,
-  EyeOff,
-  Flag,
-  Heart,
-  Inbox,
-  Link2,
-  MessageCircle,
-} from "lucide-react";
-import type { ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
+import type { ShouldRevalidateFunctionArgs } from "react-router";
 import { data, Form, Link, redirect, useActionData } from "react-router";
 
 import { PublicShell } from "~/components/layout/public-shell/public-shell";
@@ -67,8 +58,23 @@ export function loader({ context }: Route.LoaderArgs) {
   }
 
   return {
-    auth: getAuthProviderStatus(),
+    databaseConfigured: getAuthProviderStatus().databaseConfigured,
   };
+}
+
+export function shouldRevalidate({
+  actionStatus,
+  defaultShouldRevalidate,
+  formMethod,
+}: ShouldRevalidateFunctionArgs) {
+  if (
+    formMethod === undefined ||
+    (actionStatus !== undefined && actionStatus >= 400)
+  ) {
+    return false;
+  }
+
+  return defaultShouldRevalidate;
 }
 
 export async function action({ request }: Route.ActionArgs) {
@@ -137,7 +143,7 @@ export default function HomeRoute({ loaderData }: Route.ComponentProps) {
               </p>
             </div>
             <WaitlistForm
-              disabled={!loaderData.auth.databaseConfigured}
+              disabled={!loaderData.databaseConfigured}
               result={actionData?.waitlist}
             />
           </div>
@@ -454,5 +460,99 @@ function ClosingCallToAction() {
         </Button>
       </div>
     </section>
+  );
+}
+
+type SvgIconProps = ComponentProps<"svg"> & { "data-icon"?: string };
+
+function LucideSvg({ children, ...props }: SvgIconProps) {
+  return (
+    <svg
+      aria-hidden="true"
+      fill="none"
+      height="24"
+      stroke="currentColor"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      strokeWidth="2"
+      viewBox="0 0 24 24"
+      width="24"
+      xmlns="http://www.w3.org/2000/svg"
+      {...props}
+    >
+      {children}
+    </svg>
+  );
+}
+
+function ArrowRight(props: SvgIconProps) {
+  return (
+    <LucideSvg {...props}>
+      <path d="M5 12h14" />
+      <path d="m12 5 7 7-7 7" />
+    </LucideSvg>
+  );
+}
+
+function CircleCheck(props: SvgIconProps) {
+  return (
+    <LucideSvg {...props}>
+      <circle cx="12" cy="12" r="10" />
+      <path d="m16 9-5.5 5.5L8 12" />
+    </LucideSvg>
+  );
+}
+
+function EyeOff(props: SvgIconProps) {
+  return (
+    <LucideSvg {...props}>
+      <path d="M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.747 10.747 0 0 1-1.444 2.49" />
+      <path d="M14.084 14.158a3 3 0 0 1-4.242-4.242" />
+      <path d="M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143" />
+      <path d="m2 2 20 20" />
+    </LucideSvg>
+  );
+}
+
+function Flag(props: SvgIconProps) {
+  return (
+    <LucideSvg {...props}>
+      <path d="M4 22V4a1 1 0 0 1 .4-.8A6 6 0 0 1 8 2c3 0 5 2 7.333 2q2 0 3.067-.8A1 1 0 0 1 20 4v10a1 1 0 0 1-.4.8A6 6 0 0 1 16 16c-3 0-5-2-8-2a6 6 0 0 0-4 1.528" />
+    </LucideSvg>
+  );
+}
+
+function Heart(props: SvgIconProps) {
+  return (
+    <LucideSvg {...props}>
+      <path d="M2 9.5a5.5 5.5 0 0 1 9.591-3.676.56.56 0 0 0 .818 0A5.49 5.49 0 0 1 22 9.5c0 2.29-1.5 4-3 5.5l-5.492 5.313a2 2 0 0 1-3 .019L5 15c-1.5-1.5-3-3.2-3-5.5" />
+    </LucideSvg>
+  );
+}
+
+function Inbox(props: SvgIconProps) {
+  return (
+    <LucideSvg {...props}>
+      <polyline points="22 12 16 12 14 15 10 15 8 12 2 12" />
+      <path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11" />
+    </LucideSvg>
+  );
+}
+
+function Link2(props: SvgIconProps) {
+  return (
+    <LucideSvg {...props}>
+      <path d="M9 17H7A5 5 0 0 1 7 7h2" />
+      <path d="M15 7h2a5 5 0 1 1 0 10h-2" />
+      <line x1="8" x2="16" y1="12" y2="12" />
+    </LucideSvg>
+  );
+}
+
+function MessageCircle(props: SvgIconProps) {
+  return (
+    <LucideSvg {...props}>
+      <path d="M2.992 16.342a2 2 0 0 1 .094 1.167l-1.065 3.29a1 1 0 0 0 1.236 1.168l3.413-.998a2 2 0 0 1 1.099.092 10 10 0 1 0-4.777-4.719" />
+    </LucideSvg>
   );
 }

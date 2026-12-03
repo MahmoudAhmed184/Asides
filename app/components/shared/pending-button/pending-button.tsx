@@ -1,5 +1,4 @@
 import type * as React from "react";
-import { LoaderCircle } from "lucide-react";
 import { useNavigation } from "react-router";
 
 import { Button } from "~/components/ui/button/button";
@@ -32,7 +31,7 @@ export function PendingButton({
     <Button disabled={disabled === true || isPending} {...props}>
       {isPending ? (
         <>
-          <LoaderCircle data-icon="inline-start" className="animate-spin" />
+          <LoaderCircleIcon className="animate-spin" data-icon="inline-start" />
           {pendingText}
         </>
       ) : (
@@ -74,4 +73,26 @@ function isButtonSubmissionPending({
 
 function getStringProp(value: unknown) {
   return typeof value === "string" ? value : undefined;
+}
+
+function LoaderCircleIcon(
+  props: React.ComponentProps<"svg"> & { "data-icon"?: string },
+) {
+  return (
+    <svg
+      aria-hidden="true"
+      fill="none"
+      height="24"
+      stroke="currentColor"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      strokeWidth="2"
+      viewBox="0 0 24 24"
+      width="24"
+      xmlns="http://www.w3.org/2000/svg"
+      {...props}
+    >
+      <path d="M21 12a9 9 0 1 1-6.219-8.56" />
+    </svg>
+  );
 }

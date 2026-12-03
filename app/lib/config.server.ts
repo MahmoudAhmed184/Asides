@@ -8,7 +8,6 @@ export function getPublicAppConfig(
     appName: environment.APP_NAME,
     appUrl: environment.APP_URL,
     betaNoindex: environment.PUBLIC_BETA_NOINDEX,
-    environment: environment.NODE_ENV,
   };
 }
 
