@@ -24,7 +24,8 @@ vi.mock("~/features/auth/services/google-sign-in-rate-limit.server", () => ({
   checkGoogleSignInRateLimit: mockCheckGoogleSignInRateLimit,
 }));
 
-import { action } from "~/features/auth/routes/auth.$.route";
+import { action, loader } from "~/features/auth/routes/auth.$.route";
+import { TEMPORARY_INVITE_COOKIE_NAME } from "~/features/auth/services/invite.service.server";
 
 describe("auth catch-all route rate limiting", () => {
   beforeEach(() => {
@@ -69,6 +70,7 @@ describe("auth catch-all route rate limiting", () => {
     expect(rateLimitCall?.request).toBeInstanceOf(Request);
     expect(mockAuthHandler).not.toHaveBeenCalled();
     expect(response.status).toBe(429);
+    expect(response.headers.get("Cache-Control")).toBe("no-store");
     expect(response.headers.get("Retry-After")).toBe("120");
   });
 
@@ -94,6 +96,7 @@ describe("auth catch-all route rate limiting", () => {
     expect(mockCheckGoogleSignInRateLimit).toHaveBeenCalledTimes(1);
     expect(mockAuthHandler).not.toHaveBeenCalled();
     expect(response.status).toBe(429);
+    expect(response.headers.get("Cache-Control")).toBe("no-store");
     expect(response.headers.get("Retry-After")).toBe("90");
   });
 
@@ -117,5 +120,55 @@ describe("auth catch-all route rate limiting", () => {
     await expect(forwardedRequest?.json()).resolves.toEqual({
       email: "person@example.com",
     });
+  });
+
+  it("returns Cache-Control: no-store on /api/auth/ok health checks", async () => {
+    const response = await loader({
+      context: {} as never,
+      params: { "*": "ok" },
+      request: new Request("https://app.example.test/api/auth/ok"),
+      pattern: "/api/auth/*",
+      url: new URL("https://app.example.test/api/auth/ok"),
+    });
+
+    expect(response.status).toBe(200);
+    expect(response.headers.get("Cache-Control")).toBe("no-store");
+    expect(mockAuthHandler).not.toHaveBeenCalled();
+    await expect(response.json()).resolves.toEqual({ status: "ok" });
+  });
+
+  it("skips clearing the temporary invite cookie when the request does not carry it", async () => {
+    const response = await loader({
+      context: {} as never,
+      params: { "*": "callback/google" },
+      request: new Request("https://app.example.test/api/auth/callback/google"),
+      pattern: "/api/auth/*",
+      url: new URL("https://app.example.test/api/auth/callback/google"),
+    });
+
+    expect(response.status).toBe(200);
+    expect(response.headers.get("Cache-Control")).toBe("no-store");
+    expect(response.headers.get("Set-Cookie")).toBeNull();
+  });
+
+  it("clears the temporary invite cookie on callback when present on the request", async () => {
+    const response = await loader({
+      context: {} as never,
+      params: { "*": "magic-link/verify" },
+      request: new Request("https://app.example.test/api/auth/magic-link/verify", {
+        headers: {
+          Cookie: `other=1; ${TEMPORARY_INVITE_COOKIE_NAME}=sealed-token`,
+        },
+      }),
+      pattern: "/api/auth/*",
+      url: new URL("https://app.example.test/api/auth/magic-link/verify"),
+    });
+
+    expect(response.status).toBe(200);
+    expect(response.headers.get("Cache-Control")).toBe("no-store");
+    expect(response.headers.get("Set-Cookie")).toContain(
+      `${TEMPORARY_INVITE_COOKIE_NAME}=;`,
+    );
+    expect(response.headers.get("Set-Cookie")).toContain("Max-Age=0");
   });
 });

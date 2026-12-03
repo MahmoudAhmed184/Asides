@@ -37,12 +37,32 @@ export async function runAccountDeletionCleanup() {
   });
 
   try {
-    const result = await cleanupExpiredAccountDeletions({
+    const rawResult = (await cleanupExpiredAccountDeletions({
       store: createPoolCleanupStore(pool),
-    });
+    })) as CleanupScriptResult;
 
-    return { status: "ok" as const, result };
+    return {
+      status: "ok" as const,
+      result: {
+        scanned: rawResult.scanned,
+        anonymized: rawResult.anonymized,
+        skipped: rawResult.skipped,
+        retention: rawResult.retention,
+      },
+    };
   } finally {
     await pool.end();
   }
+}
+
+interface CleanupScriptResult {
+  scanned: number;
+  anonymized: number;
+  skipped: number;
+  retention?: {
+    expiredNotifications: number;
+    staleRateLimits: number;
+    releasedInviteClaims: number;
+    scrubbedQuestions: number;
+  };
 }
