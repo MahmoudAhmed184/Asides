@@ -4,7 +4,11 @@ import {
   generateQuestionBatch,
   validateGeneratedQuestions,
 } from "~/features/question-generation/question-generation.service.server";
-import type { QuestionGenerationRepository } from "~/features/question-generation/question-generation.repository.server";
+import type {
+  GeneratedQuestionPersistenceInput,
+  QuestionGenerationRepository,
+} from "~/features/question-generation/question-generation.repository.server";
+import { getQuestionGenerationCredential } from "~/features/question-generation/question-generation-settings.service.server";
 import { QuestionGenerationCredentialError } from "~/features/question-generation/question-generation.crypto.server";
 import { QuestionGenerationError } from "~/features/question-generation/question-generation.errors";
 
@@ -131,7 +135,7 @@ describe("question-generation service", () => {
     expect(repository.persisted).toHaveLength(1);
   });
 
-  it("does not persist a failed duplicate precheck", async () => {
+  it("does not run a redundant duplicate precheck query before persistGeneratedBatch", async () => {
     const repository = createRepository({ existing: ["hash"] });
 
     await expect(
@@ -152,10 +156,11 @@ describe("question-generation service", () => {
         }),
       }),
     ).rejects.toMatchObject({ code: "duplicate" });
+    expect(repository.counters.findExistingNormalizedTextHashes).toBe(0);
     expect(repository.persisted).toEqual([]);
   });
 
-  it("checks both current and pre-PR normalized hashes before persistence", async () => {
+  it("passes both current and pre-PR normalized hashes into persistGeneratedBatch", async () => {
     let candidateHashes: string[] = [];
     const repository = createRepository({
       findExisting: (hashes) => {
@@ -180,9 +185,37 @@ describe("question-generation service", () => {
       }),
     ).rejects.toMatchObject({ code: "duplicate" });
 
+    expect(repository.counters.findExistingNormalizedTextHashes).toBe(0);
     expect(candidateHashes).toHaveLength(6);
     expect(candidateHashes[0]).not.toBe(candidateHashes[1]);
     expect(repository.persisted).toEqual([]);
+  });
+
+  it("loads settings once across authorization and credential decryption", async () => {
+    const repository = createRepository();
+
+    const result = await generateQuestionBatch({
+      input: { topic: "", language: "english", style: "balanced", requestedCount: 3 },
+      session: session(),
+      repository: repository as unknown as QuestionGenerationRepository,
+      getCredential: ({ settings }) => {
+        expect(settings?.ownerUserId).toBe("user_1");
+        return getQuestionGenerationCredential({
+          ownerUserId: "user_1",
+          repository: repository as unknown as QuestionGenerationRepository,
+          settings,
+          decryptCredential: () => ({
+            credential: "test-key",
+            rotatedMaterial: undefined,
+          }),
+        });
+      },
+      rateLimiter: () => Promise.resolve({ allowed: true }),
+      generate: generator(),
+    });
+
+    expect(result.questions).toHaveLength(3);
+    expect(repository.counters.findSettings).toBe(1);
   });
 
   it("maps a lazy credential decrypt failure without persisting", async () => {
@@ -293,28 +326,49 @@ function createRepository({
   findExisting?: (hashes: string[]) => string[];
 } = {}) {
   const persisted: unknown[] = [];
+  const counters = {
+    findSettings: 0,
+    findExistingNormalizedTextHashes: 0,
+  };
   return {
     persisted,
-    findSettings: () => Promise.resolve({
-      ownerUserId: "user_1",
-      geminiKeyCiphertext: "ciphertext",
-      geminiKeyNonce: "nonce",
-      geminiKeyAuthTag: "tag",
-      geminiKeyVersion: 1,
-      modelPreference: "auto" as const,
-      questionInterests: [],
-      credentialValidatedAt: credentialValidated ? new Date() : null,
-      dataDisclosureVersion: 1,
-      dataDisclosureAcceptedAt: disclosureAccepted ? new Date() : null,
-    }),
+    counters,
+    findSettings: () => {
+      counters.findSettings += 1;
+      return Promise.resolve({
+        ownerUserId: "user_1",
+        geminiKeyCiphertext: "ciphertext",
+        geminiKeyNonce: "nonce",
+        geminiKeyAuthTag: "tag",
+        geminiKeyVersion: 1,
+        modelPreference: "auto" as const,
+        questionInterests: [],
+        credentialValidatedAt: credentialValidated ? new Date() : null,
+        dataDisclosureVersion: 1,
+        dataDisclosureAcceptedAt: disclosureAccepted ? new Date() : null,
+      });
+    },
     findOwnedActiveProfile: () => Promise.resolve({
       id: "profile_1", userId: "user_1", displayName: "Person", bio: null, isActive: true,
     }),
     findPublishedPairs: () => Promise.resolve([]),
     findMutedPhrases: () => Promise.resolve([]),
-    findExistingNormalizedTextHashes: ({ hashes }: { hashes: string[] }) =>
-      Promise.resolve(findExisting?.(hashes) ?? existing),
-    persistGeneratedBatch: (input: unknown) => {
+    findExistingNormalizedTextHashes: ({ hashes }: { hashes: string[] }) => {
+      counters.findExistingNormalizedTextHashes += 1;
+      return Promise.resolve(findExisting?.(hashes) ?? existing);
+    },
+    persistGeneratedBatch: (input: GeneratedQuestionPersistenceInput) => {
+      const hashes = input.questions.flatMap((question) => [
+        question.normalizedTextHash,
+        ...(question.legacyNormalizedTextHash === undefined
+          ? []
+          : [question.legacyNormalizedTextHash]),
+      ]);
+      const matched = findExisting?.(hashes) ?? existing;
+      if (matched.length > 0) {
+        return Promise.reject(new QuestionGenerationError("duplicate"));
+      }
+
       persisted.push(input);
       return Promise.resolve();
     },

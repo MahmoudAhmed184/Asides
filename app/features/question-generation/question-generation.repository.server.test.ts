@@ -16,6 +16,9 @@ describe("question-generation repository query shapes", () => {
     expect(source).toContain("new QuestionGenerationError(\"duplicate\")");
     expect(source).toContain("threads.ownerProfileId, profileId");
     expect(source).toContain("question: threadItems.displayQuestionText");
+    expect(source).toContain("left(${threadItems.answerText}, 1000)");
+    expect(source).toContain("findSettingsSummary");
+    expect(source).toContain("geminiKeyCiphertext} is not null");
     expect(source).toContain("isNotNull(threadItems.displayQuestionText)");
     expect(source).toContain("previousMaterial.ciphertext");
     expect(source).toContain(".returning({ ownerUserId");

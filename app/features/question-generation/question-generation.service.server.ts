@@ -18,6 +18,7 @@ import {
 import {
   createDrizzleQuestionGenerationRepository,
   type QuestionGenerationRepository,
+  type StoredQuestionGenerationSettings,
 } from "~/features/question-generation/question-generation.repository.server";
 import { getQuestionGenerationCredential } from "~/features/question-generation/question-generation-settings.service.server";
 import {
@@ -64,6 +65,7 @@ export async function generateQuestionBatch({
     ownerUserId: string;
     repository: QuestionGenerationRepository;
     now: Date;
+    settings?: StoredQuestionGenerationSettings | undefined;
   }) => Promise<string | undefined>;
   generate?: (input: {
     apiKey: string;
@@ -107,11 +109,9 @@ export async function generateQuestionBatch({
     requestedCount: request.requestedCount,
     texts: generated.questions.map((question) => question.text),
   });
-  const generatedQuestions = await buildUniqueGeneratedQuestions({
+  const generatedQuestions = buildGeneratedQuestions({
     createId,
     createQuestionPublicId,
-    profileId: profile.id,
-    repository,
     texts,
   });
 
@@ -143,6 +143,7 @@ async function loadAuthorizedGenerationSetup({
     ownerUserId: string;
     repository: QuestionGenerationRepository;
     now: Date;
+    settings?: StoredQuestionGenerationSettings | undefined;
   }) => Promise<string | undefined>;
   now: Date;
   repository: QuestionGenerationRepository;
@@ -173,6 +174,7 @@ async function loadAuthorizedGenerationSetup({
     getCredential,
     now,
     repository,
+    settings,
     userId: session.user.id,
   });
 
@@ -183,20 +185,16 @@ async function loadAuthorizedGenerationSetup({
   return { profile, settings, credential };
 }
 
-async function buildUniqueGeneratedQuestions({
+function buildGeneratedQuestions({
   createId,
   createQuestionPublicId,
-  profileId,
-  repository,
   texts,
 }: {
   createId: () => string;
   createQuestionPublicId: () => string;
-  profileId: string;
-  repository: QuestionGenerationRepository;
   texts: string[];
 }) {
-  const generatedQuestions = texts.map((text) => ({
+  return texts.map((text) => ({
     id: createId(),
     publicId: createQuestionPublicId(),
     text,
@@ -209,39 +207,33 @@ async function buildUniqueGeneratedQuestions({
       "question-text",
     ),
   }));
-  const compatibilityHashes = generatedQuestions.flatMap((question) => [
-    question.normalizedTextHash,
-    question.legacyNormalizedTextHash,
-  ]);
-  const existing = await repository.findExistingNormalizedTextHashes({
-    hashes: compatibilityHashes,
-    profileId,
-  });
-
-  if (existing.length > 0) {
-    throw new QuestionGenerationError("duplicate");
-  }
-
-  return generatedQuestions;
 }
 
 async function getGenerationCredential({
   getCredential,
   now,
   repository,
+  settings,
   userId,
 }: {
   getCredential: (input: {
     ownerUserId: string;
     repository: QuestionGenerationRepository;
     now: Date;
+    settings?: StoredQuestionGenerationSettings | undefined;
   }) => Promise<string | undefined>;
   now: Date;
   repository: QuestionGenerationRepository;
+  settings: StoredQuestionGenerationSettings;
   userId: string;
 }) {
   try {
-    return await getCredential({ ownerUserId: userId, repository, now });
+    return await getCredential({
+      ownerUserId: userId,
+      repository,
+      now,
+      settings,
+    });
   } catch {
     throw new QuestionGenerationError("credential_unavailable");
   }

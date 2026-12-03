@@ -23,6 +23,7 @@ import {
   createDrizzleQuestionGenerationSettingsRepository,
   type QuestionGenerationSettingsRepository,
   type StoredQuestionGenerationSettings,
+  type StoredQuestionGenerationSettingsSummary,
 } from "~/features/question-generation/question-generation.repository.server";
 import {
   isQuestionGenerationModelPreference,
@@ -47,7 +48,7 @@ const CREDENTIAL_VALIDATION_RATE_LIMIT = {
 
 export interface QuestionGenerationSettingsViewData {
   connected: boolean;
-  credentialValidatedAt: string | undefined;
+  credentialValidatedAt?: string | undefined;
   disclosureAcknowledged: boolean;
   disclosureVersion: number;
   modelPreference: QuestionGenerationModelPreference;
@@ -112,7 +113,7 @@ export async function loadQuestionGenerationSettings({
   session: CompletedProfileSessionSummary;
   repository?: QuestionGenerationSettingsRepository;
 }): Promise<QuestionGenerationSettingsViewData> {
-  const settings = await repository.findSettings(session.user.id);
+  const settings = await repository.findSettingsSummary(session.user.id);
 
   return toQuestionGenerationSettingsViewData(settings);
 }
@@ -179,6 +180,7 @@ export async function getQuestionGenerationCredential({
   now = new Date(),
   repository = createDrizzleQuestionGenerationSettingsRepository(),
   ownerUserId,
+  settings,
 }: {
   ownerUserId: string;
   repository?: QuestionGenerationSettingsRepository;
@@ -190,9 +192,11 @@ export async function getQuestionGenerationCredential({
     rotatedMaterial: StoredQuestionGenerationCredential | undefined;
   };
   now?: Date;
+  settings?: StoredQuestionGenerationSettings | undefined;
 }) {
-  const settings = await repository.findSettings(ownerUserId);
-  const material = getStoredCredentialMaterial(settings);
+  const resolvedSettings =
+    settings ?? (await repository.findSettings(ownerUserId));
+  const material = getStoredCredentialMaterial(resolvedSettings);
 
   if (material === undefined) {
     return undefined;
@@ -216,15 +220,11 @@ export async function getQuestionGenerationCredential({
 }
 
 function toQuestionGenerationSettingsViewData(
-  settings: StoredQuestionGenerationSettings | undefined,
+  settings: StoredQuestionGenerationSettingsSummary | undefined,
 ): QuestionGenerationSettingsViewData {
   return {
-    connected: getStoredCredentialMaterial(settings) !== undefined,
-    credentialValidatedAt:
-      settings?.credentialValidatedAt?.toISOString(),
-    disclosureAcknowledged:
-      settings?.dataDisclosureVersion === QUESTION_GENERATION_DISCLOSURE_VERSION &&
-      settings.dataDisclosureAcceptedAt !== null,
+    connected: settings?.connected ?? false,
+    disclosureAcknowledged: settings?.disclosureAcknowledged ?? false,
     disclosureVersion: QUESTION_GENERATION_DISCLOSURE_VERSION,
     modelPreference:
       settings?.modelPreference ?? QUESTION_GENERATION_MODELS.auto,
@@ -272,11 +272,10 @@ async function connectCredential({
     return safeError(values, "rate_limited", rateLimit.retryAfterSeconds);
   }
 
-  const existing = await repository.findSettings(session.user.id);
-  const securityEventAction =
-    getStoredCredentialMaterial(existing) === undefined
-      ? "credential_connected"
-      : "credential_replaced";
+  const existing = await repository.findSettingsSummary(session.user.id);
+  const securityEventAction = existing?.connected
+    ? "credential_replaced"
+    : "credential_connected";
   const validation = await validateCredentialWithAutoFallback({
     apiKey: parsed.value.geminiApiKey,
     modelPreference: parsed.value.modelPreference,
