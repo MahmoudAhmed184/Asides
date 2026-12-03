@@ -1,5 +1,5 @@
 import { LockKeyhole, Pin, Send } from "lucide-react";
-import { lazy, Suspense, useState } from "react";
+import { useState } from "react";
 import { Link } from "react-router";
 
 import type { AppShellData } from "~/types/app-shell-data";
@@ -19,6 +19,7 @@ import {
 } from "~/components/shared/profile-identity/profile-identity";
 import { UnavailableState } from "~/components/shared/unavailable-state/unavailable-state";
 import { Button } from "~/components/ui/button/button";
+import { PublishedAnswerActionsTrigger } from "~/features/answers/components/published-answer-actions/published-answer-actions-trigger";
 import {
   BetaNoindexBadge,
   ProfileReportButton,
@@ -36,12 +37,6 @@ import type {
 } from "~/features/threads/types/threads.types";
 import { formatMediumDateTime } from "~/lib/date-format";
 import { cn } from "~/lib/utils";
-
-const LazyPublishedAnswerActions = lazy(() =>
-  import("~/features/answers/components/published-answer-actions").then(
-    (module) => ({ default: module.PublishedAnswerActions }),
-  ),
-);
 
 interface PublicThreadProps {
   betaNoindex: boolean;
@@ -404,15 +399,11 @@ function AnswerThreadItem({
               onChange={setIsHiddenQuestionRevealed}
             />
           ) : null}
-          {canReport || controls.canManage ? (
-            <Suspense fallback={null}>
-              <LazyPublishedAnswerActions
-                answer={item}
-                canReport={canReport}
-                controls={controls}
-              />
-            </Suspense>
-          ) : null}
+          <PublishedAnswerActionsTrigger
+            answer={item}
+            canReport={canReport}
+            controls={controls}
+          />
         </div>
       </footer>
     </article>

@@ -62,6 +62,7 @@ interface PublishedAnswerActionsProps {
   answer: PublishedAnswerActionAnswer;
   canReport: boolean;
   controls: PublishedAnswerControlState;
+  defaultMenuOpen?: boolean | undefined;
 }
 
 interface PublishedAnswerActionFetcherData {
@@ -80,8 +81,9 @@ export function PublishedAnswerActions({
   answer,
   canReport,
   controls,
+  defaultMenuOpen = false,
 }: PublishedAnswerActionsProps) {
-  const [menuOpen, setMenuOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(defaultMenuOpen);
   const [editOpen, setEditOpen] = useState(false);
   const [reportOpen, setReportOpen] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);

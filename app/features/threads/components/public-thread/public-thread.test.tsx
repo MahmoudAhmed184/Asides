@@ -126,7 +126,7 @@ describe("PublicThread", () => {
     ).toBeInTheDocument();
   });
 
-  it("renders owner controls only when management is allowed", () => {
+  it("renders owner controls only when management is allowed", async () => {
     const ownerRender = renderPublicThread(
       createAvailablePage({
         publishedAnswerControls: { canManage: true, disabled: false },
@@ -136,7 +136,7 @@ describe("PublicThread", () => {
     openPublishedAnswerMenu();
 
     expect(
-      screen.getByRole("menuitem", { name: "Edit silently" }),
+      await screen.findByRole("menuitem", { name: "Edit silently" }),
     ).toBeEnabled();
     expect(screen.getByRole("menuitem", { name: "Pin" })).toBeEnabled();
     expect(screen.getByRole("menuitem", { name: "Unpublish" })).toBeEnabled();

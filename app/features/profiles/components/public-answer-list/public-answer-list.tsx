@@ -1,5 +1,5 @@
 import { MessageCircle, Pin } from "lucide-react";
-import { lazy, Suspense, useState } from "react";
+import { useState } from "react";
 import { Link, useLocation } from "react-router";
 
 import { EditedQuestionBadge } from "~/components/shared/edited-question-badge/edited-question-badge";
@@ -14,6 +14,7 @@ import {
   ProfileIdentityLink,
   type ProfileIdentitySummary,
 } from "~/components/shared/profile-identity/profile-identity";
+import { PublishedAnswerActionsTrigger } from "~/features/answers/components/published-answer-actions/published-answer-actions-trigger";
 import type { PublicPublishedAnswer } from "~/features/answers/types/answers.types";
 import {
   hiddenPublishedAnswerControls,
@@ -22,12 +23,6 @@ import {
 import { LikeButton } from "~/features/social/components/like-button";
 import { createThreadModalLink } from "~/features/threads/thread-modal";
 import { formatMediumDateTime } from "~/lib/date-format";
-
-const LazyPublishedAnswerActions = lazy(() =>
-  import("~/features/answers/components/published-answer-actions").then(
-    (module) => ({ default: module.PublishedAnswerActions }),
-  ),
-);
 
 interface PublicAnswerListProps {
   answers: PublicPublishedAnswer[];
@@ -167,15 +162,11 @@ function PublicAnswerArticle({
           ) : hasPublicHiddenQuestion ? (
             <HiddenQuestionIndicator />
           ) : null}
-          {canReport || controls.canManage ? (
-            <Suspense fallback={null}>
-              <LazyPublishedAnswerActions
-                answer={answer}
-                canReport={canReport}
-                controls={controls}
-              />
-            </Suspense>
-          ) : null}
+          <PublishedAnswerActionsTrigger
+            answer={answer}
+            canReport={canReport}
+            controls={controls}
+          />
         </div>
       </header>
 
