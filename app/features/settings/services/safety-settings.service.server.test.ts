@@ -93,12 +93,10 @@ describe("submitSafetySettings", () => {
       now,
     });
 
-    expect(result).toMatchObject({
+    expect(result).toEqual({
       status: "safety_updated",
-      values: {
-        acceptingQuestions: false,
-      },
     });
+    expect(safety.findCalls).toEqual([]);
     expect(safety.acceptingQuestionUpdates).toEqual([
       {
         profileId: "profile_1",
@@ -125,11 +123,8 @@ describe("submitSafetySettings", () => {
       now,
     });
 
-    expect(result).toMatchObject({
+    expect(result).toEqual({
       status: "muted_phrase_added",
-      values: {
-        phrase: "Spam Text",
-      },
     });
     expect(safety.createdMutedPhrases).toEqual([
       {
@@ -225,7 +220,8 @@ describe("submitSafetySettings", () => {
       now,
     });
 
-    expect(result.status).toBe("muted_phrase_removed");
+    expect(result).toEqual({ status: "muted_phrase_removed" });
+    expect(safety.findCalls).toEqual([]);
     expect(safety.deletedMutedPhrases).toEqual([
       {
         profileId: "profile_1",
@@ -250,7 +246,8 @@ describe("submitSafetySettings", () => {
       now,
     });
 
-    expect(result.status).toBe("sender_unblocked");
+    expect(result).toEqual({ status: "sender_unblocked" });
+    expect(safety.findCalls).toEqual([]);
     expect(safety.deletedBlocks).toEqual([
       {
         ownerProfileId: "profile_1",
@@ -300,13 +297,15 @@ function createSafetyFormData({
   return formData;
 }
 
-function createFakeSafetySettingsStore({
-  createMutedPhraseResult = "created",
-  settings = createStoredSafetySettings(),
-}: {
-  createMutedPhraseResult?: "created" | "existing";
-  settings?: StoredSafetySettings | undefined;
-} = {}) {
+function createFakeSafetySettingsStore(
+  options: {
+    createMutedPhraseResult?: "created" | "existing";
+    settings?: StoredSafetySettings | undefined;
+  } = {},
+) {
+  const createMutedPhraseResult = options.createMutedPhraseResult ?? "created";
+  const settings =
+    "settings" in options ? options.settings : createStoredSafetySettings();
   const acceptingQuestionUpdates: AcceptingQuestionsUpdate[] = [];
   const createdMutedPhrases: NewMutedPhrase[] = [];
   const deletedBlocks: Parameters<SafetySettingsStore["deleteBlock"]>[0][] = [];
@@ -322,7 +321,7 @@ function createFakeSafetySettingsStore({
     },
     updateAcceptingQuestions(update) {
       acceptingQuestionUpdates.push(update);
-      return Promise.resolve();
+      return Promise.resolve(settings !== undefined);
     },
     createMutedPhrase(phrase) {
       createdMutedPhrases.push(phrase);

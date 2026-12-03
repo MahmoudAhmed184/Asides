@@ -1,16 +1,46 @@
-import { data, useActionData, useOutletContext } from "react-router";
+import {
+  data,
+  useActionData,
+  useOutletContext,
+  type ShouldRevalidateFunctionArgs,
+} from "react-router";
 
 import type { Route } from "./+types/privacy.route";
 import { requireCompletedProfileSessionFromContext } from "~/features/auth/services/auth.service.server";
 import { PrivacySettingsForm } from "~/features/settings/components/privacy-settings-form";
 import {
+  loadPrivacySettings,
   submitPrivacySettings,
+  type PrivacySettingsFormValues,
   type PrivacySettingsSubmissionResult,
 } from "~/features/settings/services/privacy-settings.service.server";
 import type { SettingsRouteContext } from "~/features/settings/types/settings.types";
 
 interface PrivacySettingsActionData {
   privacy: PrivacySettingsSubmissionResult;
+}
+
+export async function loader({ context }: Route.LoaderArgs) {
+  const session = requireCompletedProfileSessionFromContext(context);
+
+  if (session instanceof Response) {
+    return session;
+  }
+
+  return {
+    settings: await loadPrivacySettings({ session }),
+  };
+}
+
+export function shouldRevalidate({
+  actionStatus,
+  defaultShouldRevalidate,
+}: ShouldRevalidateFunctionArgs) {
+  if (actionStatus !== undefined && actionStatus >= 400) {
+    return false;
+  }
+
+  return defaultShouldRevalidate;
 }
 
 export async function action({ context, request }: Route.ActionArgs) {
@@ -35,16 +65,18 @@ export function meta() {
   return [{ title: "Privacy settings | Askora" }];
 }
 
-export default function PrivacySettingsRoute() {
+export default function PrivacySettingsRoute({
+  loaderData,
+}: Route.ComponentProps) {
   const actionData = useActionData<typeof action>();
-  const { isSuspended, settings } = useOutletContext<SettingsRouteContext>();
+  const { isSuspended } = useOutletContext<SettingsRouteContext>();
 
   return (
     <PrivacySettingsForm
       disabled={isSuspended}
-      key={getPrivacySettingsFormKey(actionData?.privacy)}
+      key={getPrivacySettingsFormKey(actionData?.privacy, loaderData.settings)}
       result={actionData?.privacy}
-      settings={settings.privacy}
+      settings={loaderData.settings}
     />
   );
 }
@@ -69,18 +101,21 @@ function getPrivacySettingsResponseStatus(
 
 function getPrivacySettingsFormKey(
   result: PrivacySettingsSubmissionResult | undefined,
+  settings: PrivacySettingsFormValues,
 ) {
   if (result === undefined) {
     return "loaded";
   }
 
+  const values = result.status === "updated" ? settings : result.values;
+
   return [
     "action",
     result.status,
-    String(result.values.anonymousQuestionsEnabled),
-    result.values.askPermission,
-    result.values.followUpPermissionDefault,
-    String(result.values.showFollowerCounts),
-    String(result.values.showLikeCounts),
+    String(values.anonymousQuestionsEnabled),
+    values.askPermission,
+    values.followUpPermissionDefault,
+    String(values.showFollowerCounts),
+    String(values.showLikeCounts),
   ].join(":");
 }

@@ -99,6 +99,9 @@ describe("admin report loaders", () => {
     expect(serialized).not.toContain("asker_profile_sensitive");
     expect(serialized).not.toContain("raw_ip_hash_sensitive");
     expect(serialized).not.toContain("raw_fingerprint_sensitive");
+    expect(serialized).not.toContain("updatedAt");
+    expect(serialized).not.toContain("displayName");
+    expect(serialized).not.toContain("isActive");
   });
 
   it("does not serialize generated provenance or fingerprint-presence hints", async () => {
@@ -208,7 +211,6 @@ function createStoredReport(
       status: "open",
       reviewedAt: null,
       createdAt: now,
-      updatedAt: now,
     },
     target: {
       type: "question",
@@ -224,8 +226,6 @@ function createStoredReport(
         id: "recipient_profile_1",
         userId: "recipient_user_1",
         username: "person",
-        displayName: "Person",
-        isActive: true,
       },
       deletedAt: null,
       safetyFingerprintHash: "raw_fingerprint_sensitive",

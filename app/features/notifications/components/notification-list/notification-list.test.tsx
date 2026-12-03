@@ -43,7 +43,6 @@ describe("NotificationList", () => {
           actor: undefined,
           targetHref: undefined,
           type: "follow_up_asked",
-          message: "You received a follow-up.",
         }),
       ],
     });
@@ -57,7 +56,7 @@ describe("NotificationList", () => {
     const { router } = renderNotificationList({
       notifications: [
         createNotificationView({
-          readAt: "2026-05-31T12:05:00.000Z",
+          isRead: true,
         }),
       ],
     });
@@ -74,6 +73,42 @@ describe("NotificationList", () => {
       "/person/a/thread_public_1",
     );
     expect(router.state.location.mask?.hash).toBe("#item-item_public_1");
+  });
+  it("marks unread notifications quietly when opening a target link", async () => {
+    let submittedFormData: FormData | undefined;
+    const router = createMemoryRouter(
+      [
+        {
+          path: "/",
+          element: (
+            <NotificationList notifications={[createNotificationView()]} />
+          ),
+          action: async ({ request }) => {
+            submittedFormData = await request.formData();
+            return {
+              notification: {
+                status: "marked_read",
+                redirectTo: "/notifications",
+              },
+              quiet: true,
+            };
+          },
+        },
+      ],
+      {
+        initialEntries: ["/"],
+      },
+    );
+
+    render(<RouterProvider router={router} />);
+
+    fireEvent.click(screen.getByRole("link", { name: "Open thread" }));
+
+    await waitFor(() => {
+      expect(submittedFormData?.get("_quiet")).toBe("1");
+    });
+    expect(submittedFormData?.get("intent")).toBe("mark_read");
+    expect(submittedFormData?.get("redirectTo")).toBe("notifications");
   });
 });
 
@@ -106,14 +141,12 @@ function createNotificationView(
   return {
     id: "notification_1",
     type: "answer_liked",
-    message: "Your answer got a new like.",
     createdAt: "2026-05-31T12:00:00.000Z",
-    readAt: null,
+    isRead: false,
     actor: {
       displayName: "Liker",
       username: "liker",
       avatarUrl: null,
-      href: "/liker",
     },
     targetHref: "/person/a/thread_public_1#item-item_public_1",
     ...overrides,

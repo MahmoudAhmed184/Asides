@@ -60,7 +60,8 @@ describe("submitPrivacySettings", () => {
       now,
     });
 
-    expect(result.status).toBe("updated");
+    expect(result).toEqual({ status: "updated" });
+    expect(privacySettings.findCalls).toEqual([]);
     expect(privacySettings.updates).toEqual([
       {
         profileId: "profile_1",
@@ -91,7 +92,8 @@ describe("submitPrivacySettings", () => {
       now,
     });
 
-    expect(result.status).toBe("updated");
+    expect(result).toEqual({ status: "updated" });
+    expect(privacySettings.findCalls).toEqual([]);
     expect(privacySettings.updates[0]).toMatchObject({
       anonymousQuestionsEnabled: true,
       showFollowerCounts: true,
@@ -117,6 +119,25 @@ describe("submitPrivacySettings", () => {
       fieldErrors: {
         askPermission: "Choose who can ask questions.",
       },
+    });
+    expect(privacySettings.findCalls).toEqual([]);
+  });
+
+  it("returns not_found without pre-select when update matches no profile", async () => {
+    const privacySettings = createFakePrivacySettingsStore({
+      settings: undefined,
+    });
+
+    const result = await submitPrivacySettings({
+      formData: createPrivacySettingsFormData(),
+      session: createCompletedSession(),
+      store: privacySettings.store,
+      now,
+    });
+
+    expect(result).toMatchObject({
+      status: "not_found",
+      formError: "Your privacy settings could not be loaded.",
     });
     expect(privacySettings.findCalls).toEqual([]);
   });
@@ -177,11 +198,12 @@ function createPrivacySettingsFormData(
   return formData;
 }
 
-function createFakePrivacySettingsStore({
-  settings = createStoredPrivacySettings(),
-}: {
-  settings?: StoredPrivacySettings | undefined;
-} = {}) {
+function createFakePrivacySettingsStore(
+  options: {
+    settings?: StoredPrivacySettings | undefined;
+  } = {},
+) {
+  const settings = "settings" in options ? options.settings : createStoredPrivacySettings();
   const findCalls: { profileId: string; userId: string }[] = [];
   const updates: PrivacySettingsUpdate[] = [];
 
@@ -192,7 +214,7 @@ function createFakePrivacySettingsStore({
     },
     updatePrivacySettings(update) {
       updates.push(update);
-      return Promise.resolve();
+      return Promise.resolve(settings !== undefined);
     },
   };
 

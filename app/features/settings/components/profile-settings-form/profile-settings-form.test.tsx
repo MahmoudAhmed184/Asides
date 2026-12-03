@@ -27,8 +27,6 @@ describe("ProfileSettingsForm", () => {
       settings: {
         ...defaultSettings,
         usernameCooldown: {
-          lastChangedAt: "2026-05-15T12:00:00.000Z",
-          nextChangeAt: "2026-06-14T12:00:00.000Z",
           nextChangeDate: "2026-06-14",
           isActive: true,
         },
@@ -51,7 +49,6 @@ const defaultSettings = {
     avatarSource: "fallback",
   },
   googleAvatarUrl: undefined,
-  currentAvatarUrl: null,
   usernameCooldown: undefined,
   redirectReservationDays: 90,
 } satisfies ProfileSettingsViewData;

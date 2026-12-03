@@ -38,7 +38,6 @@ describe("AccountSettingsForm", () => {
       status: "invalid",
       values: {
         intent: "request_deletion",
-        confirmation: "delete",
       },
       fieldErrors: {
         confirmation: "Type DELETE to request account deletion.",
@@ -98,13 +97,10 @@ describe("AccountSettingsForm", () => {
         profile: {
           ...defaultSettings.profile,
           isActive: false,
-          deactivatedAt: "2026-05-31T12:00:00.000Z",
           deactivationReason: "account_deletion",
         },
         deletion: {
           status: "pending",
-          requestedAt: "2026-05-31T12:00:00.000Z",
-          graceEndsAt: "2026-06-14T12:00:00.000Z",
           graceEndsDate: "2026-06-14",
         },
       },
@@ -127,15 +123,9 @@ describe("AccountSettingsForm", () => {
 });
 
 const defaultSettings = {
-  user: {
-    email: "person@example.com",
-    name: "Person",
-  },
   profile: {
     username: "person",
-    displayName: "Person",
     isActive: true,
-    deactivatedAt: null,
     deactivationReason: null,
   },
   deletion: {

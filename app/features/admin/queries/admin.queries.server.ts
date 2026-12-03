@@ -1,4 +1,4 @@
-import { and, count, desc, eq, lt, or } from "drizzle-orm";
+import { and, count, desc, eq, inArray, lt, or, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 
 import { getRuntimeDatabase, type RuntimeDatabase } from "~/db/client.server";
@@ -40,7 +40,6 @@ export interface StoredAdminReportRecord {
   status: AdminReportStatus;
   reviewedAt: Date | null;
   createdAt: Date;
-  updatedAt: Date;
 }
 
 export type StoredAdminTarget =
@@ -52,8 +51,43 @@ export interface StoredPublicProfileSummary {
   id: string;
   userId: string;
   username: string;
-  displayName: string;
-  isActive: boolean;
+}
+
+export type StoredAdminActionTarget =
+  | {
+      type: "question";
+      id: string;
+      askerUserId: string | null;
+      askerProfileId: string | null;
+    }
+  | {
+      type: "thread_item";
+      id: string;
+      threadId: string;
+      questionId: string;
+      initialQuestionId: string;
+      status: "draft" | "published" | "unpublished" | "deleted";
+      threadStatus: "draft" | "published" | "unpublished" | "deleted";
+      deletedAt: Date | null;
+      ownerProfile: {
+        id: string;
+        userId: string;
+      };
+    }
+  | {
+      type: "profile";
+      id: string;
+      userId: string;
+    };
+
+export interface StoredAdminActionReport {
+  report: {
+    id: string;
+    targetType: AdminReportTargetType;
+    targetId: string;
+    status: AdminReportStatus;
+  };
+  target: StoredAdminActionTarget | undefined;
 }
 
 export interface StoredQuestionAdminTarget {
@@ -120,7 +154,6 @@ export interface StoredRelatedReport {
 
 export interface StoredRelatedAdminAction {
   id: string;
-  reportId: string;
   actionType: AdminActionType;
   notes: string | null;
   createdAt: Date;
@@ -160,7 +193,7 @@ export interface AdminReportQueueItemView {
   detailsPreview: string | null;
   metadata: string[];
   createdAt: string;
-  updatedAt: string;
+  updatedAt?: string;
 }
 
 export interface AdminReportQueueViewData {
@@ -213,9 +246,6 @@ export type AdminReportTargetDetailView =
 
 export interface PublicProfileView {
   username: string;
-  displayName: string;
-  isActive: boolean;
-  publicHref: string;
 }
 
 export interface AdminReportDetailViewData {
@@ -227,7 +257,6 @@ export interface AdminReportDetailViewData {
     targetType: AdminReportTargetType;
     reviewedAt: string | null;
     createdAt: string;
-    updatedAt: string;
   };
   target: AdminReportTargetDetailView;
   availableActions: AdminActionType[];
@@ -240,7 +269,6 @@ export interface AdminReportDetailViewData {
     }[];
     previousAdminActions: {
       id: string;
-      reportId: string;
       actionType: AdminActionType;
       notes: string | null;
       createdAt: string;
@@ -321,7 +349,6 @@ export async function loadAdminReportDetail({
         targetType: report.report.targetType,
         reviewedAt: report.report.reviewedAt?.toISOString() ?? null,
         createdAt: report.report.createdAt.toISOString(),
-        updatedAt: report.report.updatedAt.toISOString(),
       },
       target: toTargetDetailView(report),
       availableActions: getAvailableAdminActions(report),
@@ -334,7 +361,6 @@ export async function loadAdminReportDetail({
         })),
         previousAdminActions: related.adminActions.map((action) => ({
           id: action.id,
-          reportId: action.reportId,
           actionType: action.actionType,
           notes: action.notes,
           createdAt: action.createdAt.toISOString(),
@@ -389,15 +415,13 @@ export function createDrizzleAdminReportLoaderStore(
               ),
             );
       const reportRows = await database
-        .select(reportSelect)
+        .select(reportQueueSelect)
         .from(reports)
         .where(and(eq(reports.status, status), cursorWhere))
         .orderBy(desc(reports.createdAt), desc(reports.id))
         .limit(limit);
 
-      return Promise.all(
-        reportRows.map((report) => resolveStoredAdminReport(database, report)),
-      );
+      return resolveStoredAdminReports(database, reportRows);
     },
     async findRelatedActivity(report) {
       const [relatedReports, relatedAdminActions, questionSafetyCounts] =
@@ -416,13 +440,15 @@ export function createDrizzleAdminReportLoaderStore(
   };
 }
 
-export function getAvailableAdminActions(report: StoredAdminReport) {
+export function getAvailableAdminActions(report: StoredAdminActionReport) {
   return adminActionValues.filter((actionType) =>
     isAdminActionAvailable({ actionType, report }),
   );
 }
 
-export function getAdminActionTargetReferences(report: StoredAdminReport): {
+export function getAdminActionTargetReferences(
+  report: StoredAdminActionReport,
+): {
   targetUserId: string | null;
   targetProfileId: string | null;
   targetQuestionId: string | null;
@@ -481,7 +507,6 @@ function toQueueItemView(report: StoredAdminReport): AdminReportQueueItemView {
       : null,
     metadata: target.metadata,
     createdAt: report.report.createdAt.toISOString(),
-    updatedAt: report.report.updatedAt.toISOString(),
   };
 }
 
@@ -589,7 +614,7 @@ function isAdminActionAvailable({
   report,
 }: {
   actionType: AdminActionType;
-  report: StoredAdminReport;
+  report: StoredAdminActionReport;
 }) {
   if (report.report.status !== "open") {
     return false;
@@ -615,7 +640,7 @@ function isAdminActionAvailable({
   return isRemovePublicContentAvailable(report);
 }
 
-function isHideProfileActionAvailable(report: StoredAdminReport) {
+function isHideProfileActionAvailable(report: StoredAdminActionReport) {
   const target = report.target;
 
   if (target === undefined) {
@@ -625,7 +650,7 @@ function isHideProfileActionAvailable(report: StoredAdminReport) {
   return target.type === "profile" || target.type === "thread_item";
 }
 
-function isRemovePublicContentAvailable(report: StoredAdminReport) {
+function isRemovePublicContentAvailable(report: StoredAdminActionReport) {
   const target = report.target;
 
   return (
@@ -669,9 +694,6 @@ function getPublicQuestionText(target: StoredThreadItemAdminTarget) {
 function toPublicProfileView(profile: StoredPublicProfileSummary): PublicProfileView {
   return {
     username: profile.username,
-    displayName: profile.displayName,
-    isActive: profile.isActive,
-    publicHref: `/${profile.username}`,
   };
 }
 
@@ -694,8 +716,111 @@ const reportSelect = {
   status: reports.status,
   reviewedAt: reports.reviewedAt,
   createdAt: reports.createdAt,
-  updatedAt: reports.updatedAt,
 };
+
+const reportQueueSelect = {
+  id: reports.id,
+  targetType: reports.targetType,
+  targetId: reports.targetId,
+  reason: reports.reason,
+  details: sql<string | null>`left(${reports.details}, 200)`,
+  status: reports.status,
+  reviewedAt: reports.reviewedAt,
+  createdAt: reports.createdAt,
+};
+
+export async function findAdminReportForAction(
+  database: RuntimeDatabase,
+  reportId: string,
+): Promise<StoredAdminActionReport | undefined> {
+  const [report] = await database
+    .select({
+      id: reports.id,
+      targetType: reports.targetType,
+      targetId: reports.targetId,
+      status: reports.status,
+    })
+    .from(reports)
+    .where(eq(reports.id, reportId))
+    .limit(1);
+
+  if (report === undefined) {
+    return undefined;
+  }
+
+  return {
+    report,
+    target: await findActionTarget(database, report.targetType, report.targetId),
+  };
+}
+
+async function findActionTarget(
+  database: RuntimeDatabase,
+  targetType: AdminReportTargetType,
+  targetId: string,
+): Promise<StoredAdminActionTarget | undefined> {
+  if (targetType === "question") {
+    const [question] = await database
+      .select({
+        id: questions.id,
+        askerUserId: questions.askerUserId,
+        askerProfileId: questions.askerProfileId,
+      })
+      .from(questions)
+      .where(eq(questions.id, targetId))
+      .limit(1);
+
+    return question === undefined ? undefined : { type: "question", ...question };
+  }
+
+  if (targetType === "thread_item") {
+    const [item] = await database
+      .select({
+        id: threadItems.id,
+        threadId: threadItems.threadId,
+        questionId: threadItems.questionId,
+        initialQuestionId: threads.initialQuestionId,
+        status: threadItems.status,
+        threadStatus: threads.status,
+        deletedAt: threadItems.deletedAt,
+        ownerProfileId: profiles.id,
+        ownerUserId: profiles.userId,
+      })
+      .from(threadItems)
+      .innerJoin(threads, eq(threads.id, threadItems.threadId))
+      .innerJoin(profiles, eq(profiles.id, threads.ownerProfileId))
+      .where(eq(threadItems.id, targetId))
+      .limit(1);
+
+    return item === undefined
+      ? undefined
+      : {
+          type: "thread_item",
+          id: item.id,
+          threadId: item.threadId,
+          questionId: item.questionId,
+          initialQuestionId: item.initialQuestionId,
+          status: item.status,
+          threadStatus: item.threadStatus,
+          deletedAt: item.deletedAt,
+          ownerProfile: {
+            id: item.ownerProfileId,
+            userId: item.ownerUserId,
+          },
+        };
+  }
+
+  const [profile] = await database
+    .select({
+      id: profiles.id,
+      userId: profiles.userId,
+    })
+    .from(profiles)
+    .where(eq(profiles.id, targetId))
+    .limit(1);
+
+  return profile === undefined ? undefined : { type: "profile", ...profile };
+}
 
 async function resolveStoredAdminReport(
   database: RuntimeDatabase,
@@ -707,46 +832,107 @@ async function resolveStoredAdminReport(
   };
 }
 
+async function resolveStoredAdminReports(
+  database: RuntimeDatabase,
+  reportRows: StoredAdminReportRecord[],
+): Promise<StoredAdminReport[]> {
+  if (reportRows.length === 0) {
+    return [];
+  }
+
+  const questionIds = collectUniqueTargetIds(reportRows, "question");
+  const threadItemIds = collectUniqueTargetIds(reportRows, "thread_item");
+  const profileIds = collectUniqueTargetIds(reportRows, "profile");
+
+  const [questionMap, threadItemMap, profileMap] = await Promise.all([
+    findQuestionTargetsByIds(database, questionIds, { previewOnly: true }),
+    findThreadItemTargetsByIds(database, threadItemIds, { previewOnly: true }),
+    findProfileTargetsByIds(database, profileIds, { previewOnly: true }),
+  ]);
+
+  return reportRows.map((report) => ({
+    report,
+    target:
+      report.targetType === "question"
+        ? questionMap.get(report.targetId)
+        : report.targetType === "thread_item"
+          ? threadItemMap.get(report.targetId)
+          : profileMap.get(report.targetId),
+  }));
+}
+
+function collectUniqueTargetIds(
+  reportRows: StoredAdminReportRecord[],
+  targetType: AdminReportTargetType,
+) {
+  const ids = new Set<string>();
+
+  for (const report of reportRows) {
+    if (report.targetType === targetType) {
+      ids.add(report.targetId);
+    }
+  }
+
+  return [...ids];
+}
+
 async function findStoredTarget(
   database: RuntimeDatabase,
   report: StoredAdminReportRecord,
 ) {
   if (report.targetType === "question") {
-    return findQuestionTarget(database, report.targetId);
+    return (
+      await findQuestionTargetsByIds(database, [report.targetId], {
+        previewOnly: false,
+      })
+    ).get(report.targetId);
   }
 
   if (report.targetType === "thread_item") {
-    return findThreadItemTarget(database, report.targetId);
+    return (
+      await findThreadItemTargetsByIds(database, [report.targetId], {
+        previewOnly: false,
+      })
+    ).get(report.targetId);
   }
 
-  return findProfileTarget(database, report.targetId);
+  return (
+    await findProfileTargetsByIds(database, [report.targetId], {
+      previewOnly: false,
+    })
+  ).get(report.targetId);
 }
 
-async function findQuestionTarget(
+async function findQuestionTargetsByIds(
   database: RuntimeDatabase,
-  questionId: string,
-): Promise<StoredQuestionAdminTarget | undefined> {
+  questionIds: string[],
+  { previewOnly }: { previewOnly: boolean },
+): Promise<Map<string, StoredQuestionAdminTarget>> {
+  const result = new Map<string, StoredQuestionAdminTarget>();
+
+  if (questionIds.length === 0) {
+    return result;
+  }
+
   const askerProfiles = alias(profiles, "admin_question_asker_profiles");
   const recipientProfiles = alias(profiles, "admin_question_recipient_profiles");
 
-  const [question] = await database
+  const rows = await database
     .select({
       id: questions.id,
       publicId: questions.publicId,
       status: questions.status,
-      originalText: questions.originalText,
+      originalText: previewOnly
+        ? sql<string>`left(${questions.originalText}, 200)`
+        : questions.originalText,
       identityMode: questions.identityMode,
       askerUserId: questions.askerUserId,
       askerProfileId: questions.askerProfileId,
       askerProfileUserId: askerProfiles.userId,
       askerProfileUsername: askerProfiles.username,
-      askerProfileDisplayName: askerProfiles.displayName,
-      askerProfileIsActive: askerProfiles.isActive,
       recipientProfileId: recipientProfiles.id,
       recipientUserId: recipientProfiles.userId,
       recipientProfileUsername: recipientProfiles.username,
-      recipientProfileDisplayName: recipientProfiles.displayName,
-      recipientProfileIsActive: recipientProfiles.isActive,
       deletedAt: questions.deletedAt,
       safetyFingerprintHash: questions.safetyFingerprintHash,
       ipHash: questions.ipHash,
@@ -756,56 +942,56 @@ async function findQuestionTarget(
     .from(questions)
     .innerJoin(recipientProfiles, eq(recipientProfiles.id, questions.recipientProfileId))
     .leftJoin(askerProfiles, eq(askerProfiles.id, questions.askerProfileId))
-    .where(eq(questions.id, questionId))
-    .limit(1);
+    .where(inArray(questions.id, questionIds));
 
-  if (question === undefined) {
-    return undefined;
+  for (const question of rows) {
+    result.set(question.id, {
+      type: "question",
+      id: question.id,
+      publicId: question.publicId,
+      status: question.status,
+      originalText: question.originalText,
+      identityMode: question.identityMode,
+      askerUserId: question.askerUserId,
+      askerProfileId: question.askerProfileId,
+      askerProfile:
+        question.askerProfileId === null ||
+        question.askerProfileUserId === null ||
+        question.askerProfileUsername === null
+          ? null
+          : {
+              id: question.askerProfileId,
+              userId: question.askerProfileUserId,
+              username: question.askerProfileUsername,
+            },
+      recipientProfile: {
+        id: question.recipientProfileId,
+        userId: question.recipientUserId,
+        username: question.recipientProfileUsername,
+      },
+      deletedAt: question.deletedAt,
+      safetyFingerprintHash: question.safetyFingerprintHash,
+      ipHash: question.ipHash,
+      normalizedTextHash: question.normalizedTextHash,
+      createdAt: question.createdAt,
+    });
   }
 
-  return {
-    type: "question",
-    id: question.id,
-    publicId: question.publicId,
-    status: question.status,
-    originalText: question.originalText,
-    identityMode: question.identityMode,
-    askerUserId: question.askerUserId,
-    askerProfileId: question.askerProfileId,
-    askerProfile:
-      question.askerProfileId === null ||
-      question.askerProfileUserId === null ||
-      question.askerProfileUsername === null ||
-      question.askerProfileDisplayName === null ||
-      question.askerProfileIsActive === null
-        ? null
-        : {
-            id: question.askerProfileId,
-            userId: question.askerProfileUserId,
-            username: question.askerProfileUsername,
-            displayName: question.askerProfileDisplayName,
-            isActive: question.askerProfileIsActive,
-          },
-    recipientProfile: {
-      id: question.recipientProfileId,
-      userId: question.recipientUserId,
-      username: question.recipientProfileUsername,
-      displayName: question.recipientProfileDisplayName,
-      isActive: question.recipientProfileIsActive,
-    },
-    deletedAt: question.deletedAt,
-    safetyFingerprintHash: question.safetyFingerprintHash,
-    ipHash: question.ipHash,
-    normalizedTextHash: question.normalizedTextHash,
-    createdAt: question.createdAt,
-  };
+  return result;
 }
 
-async function findThreadItemTarget(
+async function findThreadItemTargetsByIds(
   database: RuntimeDatabase,
-  threadItemId: string,
-): Promise<StoredThreadItemAdminTarget | undefined> {
-  const [item] = await database
+  threadItemIds: string[],
+  { previewOnly }: { previewOnly: boolean },
+): Promise<Map<string, StoredThreadItemAdminTarget>> {
+  const result = new Map<string, StoredThreadItemAdminTarget>();
+
+  if (threadItemIds.length === 0) {
+    return result;
+  }
+
+  const rows = await database
     .select({
       id: threadItems.id,
       publicId: threadItems.publicId,
@@ -813,7 +999,9 @@ async function findThreadItemTarget(
       threadPublicId: threads.publicId,
       questionId: threadItems.questionId,
       initialQuestionId: threads.initialQuestionId,
-      answerText: threadItems.answerText,
+      answerText: previewOnly
+        ? sql<string>`left(${threadItems.answerText}, 200)`
+        : threadItems.answerText,
       displayQuestionText: threadItems.displayQuestionText,
       questionTextMode: threadItems.questionTextMode,
       status: threadItems.status,
@@ -824,82 +1012,83 @@ async function findThreadItemTarget(
       ownerProfileId: profiles.id,
       ownerUserId: profiles.userId,
       ownerUsername: profiles.username,
-      ownerDisplayName: profiles.displayName,
-      ownerIsActive: profiles.isActive,
       createdAt: threadItems.createdAt,
     })
     .from(threadItems)
     .innerJoin(threads, eq(threads.id, threadItems.threadId))
     .innerJoin(profiles, eq(profiles.id, threads.ownerProfileId))
-    .where(eq(threadItems.id, threadItemId))
-    .limit(1);
+    .where(inArray(threadItems.id, threadItemIds));
 
-  if (item === undefined) {
-    return undefined;
+  for (const item of rows) {
+    result.set(item.id, {
+      type: "thread_item",
+      id: item.id,
+      publicId: item.publicId,
+      threadId: item.threadId,
+      threadPublicId: item.threadPublicId,
+      questionId: item.questionId,
+      initialQuestionId: item.initialQuestionId,
+      answerText: item.answerText,
+      displayQuestionText: item.displayQuestionText,
+      questionTextMode: item.questionTextMode,
+      status: item.status,
+      threadStatus: item.threadStatus,
+      deletedAt: item.deletedAt,
+      deletedBy: item.deletedBy,
+      publishedAt: item.publishedAt,
+      ownerProfile: {
+        id: item.ownerProfileId,
+        userId: item.ownerUserId,
+        username: item.ownerUsername,
+      },
+      createdAt: item.createdAt,
+    });
   }
 
-  return {
-    type: "thread_item",
-    id: item.id,
-    publicId: item.publicId,
-    threadId: item.threadId,
-    threadPublicId: item.threadPublicId,
-    questionId: item.questionId,
-    initialQuestionId: item.initialQuestionId,
-    answerText: item.answerText,
-    displayQuestionText: item.displayQuestionText,
-    questionTextMode: item.questionTextMode,
-    status: item.status,
-    threadStatus: item.threadStatus,
-    deletedAt: item.deletedAt,
-    deletedBy: item.deletedBy,
-    publishedAt: item.publishedAt,
-    ownerProfile: {
-      id: item.ownerProfileId,
-      userId: item.ownerUserId,
-      username: item.ownerUsername,
-      displayName: item.ownerDisplayName,
-      isActive: item.ownerIsActive,
-    },
-    createdAt: item.createdAt,
-  };
+  return result;
 }
 
-async function findProfileTarget(
+async function findProfileTargetsByIds(
   database: RuntimeDatabase,
-  profileId: string,
-): Promise<StoredProfileAdminTarget | undefined> {
-  const [profile] = await database
+  profileIds: string[],
+  { previewOnly }: { previewOnly: boolean },
+): Promise<Map<string, StoredProfileAdminTarget>> {
+  const result = new Map<string, StoredProfileAdminTarget>();
+
+  if (profileIds.length === 0) {
+    return result;
+  }
+
+  const rows = await database
     .select({
       id: profiles.id,
       userId: profiles.userId,
       username: profiles.username,
       displayName: profiles.displayName,
-      bio: profiles.bio,
+      bio: previewOnly ? sql<string | null>`left(${profiles.bio}, 200)` : profiles.bio,
       isActive: profiles.isActive,
       userDeletedAt: authUsers.deletedAt,
       createdAt: profiles.createdAt,
     })
     .from(profiles)
     .innerJoin(authUsers, eq(authUsers.id, profiles.userId))
-    .where(eq(profiles.id, profileId))
-    .limit(1);
+    .where(inArray(profiles.id, profileIds));
 
-  if (profile === undefined) {
-    return undefined;
+  for (const profile of rows) {
+    result.set(profile.id, {
+      type: "profile",
+      id: profile.id,
+      userId: profile.userId,
+      username: profile.username,
+      displayName: profile.displayName,
+      bio: profile.bio,
+      isActive: profile.isActive,
+      userDeletedAt: profile.userDeletedAt,
+      createdAt: profile.createdAt,
+    });
   }
 
-  return {
-    type: "profile",
-    id: profile.id,
-    userId: profile.userId,
-    username: profile.username,
-    displayName: profile.displayName,
-    bio: profile.bio,
-    isActive: profile.isActive,
-    userDeletedAt: profile.userDeletedAt,
-    createdAt: profile.createdAt,
-  };
+  return result;
 }
 
 async function findRelatedReports(
@@ -931,7 +1120,6 @@ async function findRelatedAdminActions(
   return database
     .select({
       id: adminActions.id,
-      reportId: adminActions.reportId,
       actionType: adminActions.actionType,
       notes: adminActions.notes,
       createdAt: adminActions.createdAt,
@@ -955,47 +1143,42 @@ async function findQuestionSafetyCounts(
     return undefined;
   }
 
-  const [
-    sameSafetyFingerprintQuestionCount,
-    sameIpQuestionCount,
-    sameNormalizedTextQuestionCount,
-  ] = await Promise.all([
-    target.safetyFingerprintHash === null
-      ? Promise.resolve(0)
-      : countQuestionsBy(
-          database,
-          questions.safetyFingerprintHash,
-          target.safetyFingerprintHash,
-        ),
-    target.ipHash === null
-      ? Promise.resolve(0)
-      : countQuestionsBy(database, questions.ipHash, target.ipHash),
-    countQuestionsBy(database, questions.normalizedTextHash, target.normalizedTextHash),
-  ]);
+  const predicates = [
+    eq(questions.normalizedTextHash, target.normalizedTextHash),
+  ];
 
-  return {
-    sameSafetyFingerprintQuestionCount,
-    sameIpQuestionCount,
-    sameNormalizedTextQuestionCount,
-  };
-}
+  if (target.safetyFingerprintHash !== null) {
+    predicates.push(
+      eq(questions.safetyFingerprintHash, target.safetyFingerprintHash),
+    );
+  }
 
-async function countQuestionsBy(
-  database: RuntimeDatabase,
-  column:
-    | typeof questions.safetyFingerprintHash
-    | typeof questions.ipHash
-    | typeof questions.normalizedTextHash,
-  value: string,
-) {
+  if (target.ipHash !== null) {
+    predicates.push(eq(questions.ipHash, target.ipHash));
+  }
+
   const [row] = await database
     .select({
-      count: count(),
+      sameSafetyFingerprintQuestionCount:
+        target.safetyFingerprintHash === null
+          ? sql<number>`0`
+          : sql<number>`count(*) filter (where ${questions.safetyFingerprintHash} = ${target.safetyFingerprintHash})::int`,
+      sameIpQuestionCount:
+        target.ipHash === null
+          ? sql<number>`0`
+          : sql<number>`count(*) filter (where ${questions.ipHash} = ${target.ipHash})::int`,
+      sameNormalizedTextQuestionCount:
+        sql<number>`count(*) filter (where ${questions.normalizedTextHash} = ${target.normalizedTextHash})::int`,
     })
     .from(questions)
-    .where(eq(column, value));
+    .where(or(...predicates));
 
-  return row?.count ?? 0;
+  return {
+    sameSafetyFingerprintQuestionCount:
+      row?.sameSafetyFingerprintQuestionCount ?? 0,
+    sameIpQuestionCount: row?.sameIpQuestionCount ?? 0,
+    sameNormalizedTextQuestionCount: row?.sameNormalizedTextQuestionCount ?? 0,
+  };
 }
 
 function createEmptyStatusCounts(): Record<AdminQueueStatus, number> {

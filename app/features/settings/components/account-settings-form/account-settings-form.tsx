@@ -30,7 +30,6 @@ import {
 } from "~/components/ui/field/field";
 import { Input } from "~/components/ui/input/input";
 import {
-  type AccountSettingsFieldErrors,
   type AccountSettingsSubmissionResult,
   type AccountSettingsViewData,
 } from "~/features/settings/types/settings.types";
@@ -534,13 +533,11 @@ function getConfirmationError(
   result: AccountSettingsSubmissionResult | undefined,
   intent: AccountAction,
 ) {
-  const errors = getFieldErrors(result);
-
-  if (result?.values.intent !== intent) {
+  if (result?.status !== "invalid" || result.values.intent !== intent) {
     return undefined;
   }
 
-  return errors.confirmation;
+  return result.fieldErrors.confirmation;
 }
 
 function getConfirmationTokenError(
@@ -551,12 +548,6 @@ function getConfirmationTokenError(
   }
 
   return "Type DELETE to request account deletion.";
-}
-
-function getFieldErrors(
-  result: AccountSettingsSubmissionResult | undefined,
-): AccountSettingsFieldErrors {
-  return result?.status === "invalid" ? result.fieldErrors : {};
 }
 
 function getFormError(result: AccountSettingsSubmissionResult | undefined) {

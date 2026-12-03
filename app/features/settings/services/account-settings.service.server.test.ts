@@ -58,7 +58,7 @@ describe("submitAccountSettings", () => {
       store: accountSettings.store,
     });
 
-    expect(result.status).toBe("deactivated");
+    expect(result).toEqual({ status: "deactivated" });
     expect(accountSettings.deactivations).toEqual([
       { profileId: "profile_1", userId: "user_1", now },
     ]);
@@ -247,15 +247,12 @@ function createStoredAccountSettings(
 ): StoredAccountSettings {
   return {
     userId: "user_1",
-    email: "person@example.com",
-    name: "Person",
     deletedAt: null,
     deletionGraceEndsAt: null,
     deletionAnonymizedAt: null,
     profileId: "profile_1",
     profileUserId: "user_1",
     username: "person",
-    displayName: "Person",
     isActive: true,
     deactivatedAt: null,
     deactivationReason: null,

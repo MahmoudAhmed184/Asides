@@ -78,15 +78,13 @@ export interface NotificationActorView {
   displayName: string;
   username: string;
   avatarUrl: string | null;
-  href: string;
 }
 
 export interface NotificationView {
   id: string;
   type: NotificationType;
-  message: string;
   createdAt: string;
-  readAt: string | null;
+  isRead: boolean;
   actor: NotificationActorView | undefined;
   targetHref: string | undefined;
 }
@@ -97,15 +95,10 @@ export interface NotificationsPageData {
 
 export interface NotificationRow {
   id: string;
-  recipientUserId: string;
   type: NotificationType;
   actorUserId: string | null;
-  threadId: string | null;
-  threadItemId: string | null;
-  questionId: string | null;
   readAt: Date | null;
   createdAt: Date;
-  expiresAt: Date;
   actorUsername: string | null;
   actorDisplayName: string | null;
   actorAvatarUrl: string | null;
@@ -428,6 +421,19 @@ export async function handleNotificationAction({
     };
   }
 
+  if (parsed.value.redirectTo === "notifications") {
+    await store.markNotificationRead({
+      id: parsed.value.notificationId,
+      now,
+      recipientUserId: session.user.id,
+    });
+
+    return {
+      status: "marked_read",
+      redirectTo: NOTIFICATIONS_ROUTE,
+    };
+  }
+
   const row = await store.findNotificationByIdForRecipient({
     id: parsed.value.notificationId,
     now,
@@ -446,13 +452,6 @@ export async function handleNotificationAction({
     now,
     recipientUserId: session.user.id,
   });
-
-  if (parsed.value.redirectTo === "notifications") {
-    return {
-      status: "marked_read",
-      redirectTo: NOTIFICATIONS_ROUTE,
-    };
-  }
 
   return {
     status: "marked_read",
@@ -522,6 +521,8 @@ export function createDrizzleNotificationStore(
           and(
             eq(notifications.id, id),
             eq(notifications.recipientUserId, recipientUserId),
+            isNull(notifications.readAt),
+            gt(notifications.expiresAt, now),
           ),
         );
     },
@@ -537,15 +538,10 @@ function selectNotificationRows(database: RuntimeDatabase) {
   return database
     .select({
       id: notifications.id,
-      recipientUserId: notifications.recipientUserId,
       type: notifications.type,
       actorUserId: notifications.actorUserId,
-      threadId: notifications.threadId,
-      threadItemId: notifications.threadItemId,
-      questionId: notifications.questionId,
       readAt: notifications.readAt,
       createdAt: notifications.createdAt,
-      expiresAt: notifications.expiresAt,
       actorUsername: actorProfiles.username,
       actorDisplayName: actorProfiles.displayName,
       actorAvatarUrl: actorProfiles.avatarUrl,
@@ -583,9 +579,8 @@ function toNotificationView(row: NotificationRow): NotificationView {
   return {
     id: row.id,
     type: row.type,
-    message: getNotificationMessage(row.type),
     createdAt: row.createdAt.toISOString(),
-    readAt: row.readAt?.toISOString() ?? null,
+    isRead: row.readAt !== null,
     actor,
     targetHref: toNotificationTargetHref(row, actor),
   };
@@ -613,7 +608,6 @@ function toNotificationActor(row: NotificationRow) {
     displayName: row.actorDisplayName,
     username: row.actorUsername,
     avatarUrl: row.actorAvatarUrl,
-    href: `/${row.actorUsername}`,
   } satisfies NotificationActorView;
 }
 
@@ -629,22 +623,7 @@ function toNotificationTargetHref(
     case "follow_up_asked":
       return getFollowUpAskedHref(row);
     case "profile_followed":
-      return actor?.href;
-  }
-}
-
-function getNotificationMessage(type: NotificationType) {
-  switch (type) {
-    case "question_answered":
-      return "Your question was answered.";
-    case "follow_up_asked":
-      return "You received a follow-up.";
-    case "follow_up_answered":
-      return "A follow-up was answered.";
-    case "answer_liked":
-      return "Your answer got a new like.";
-    case "profile_followed":
-      return "You have a new follower.";
+      return actor === undefined ? undefined : `/${actor.username}`;
   }
 }
 

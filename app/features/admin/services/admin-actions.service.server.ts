@@ -11,10 +11,10 @@ import {
 } from "~/features/admin/validations/admin.validations";
 import type { AdminSession } from "~/features/admin/services/admin-auth.service.server";
 import {
-  createDrizzleAdminReportLoaderStore,
+  findAdminReportForAction,
   getAdminActionTargetReferences,
   getAvailableAdminActions,
-  type StoredAdminReport,
+  type StoredAdminActionReport,
 } from "~/features/admin/queries/admin.queries.server";
 import { createDatabaseId } from "~/lib/ids.server";
 import { parseFormData } from "~/lib/zod-form";
@@ -52,14 +52,14 @@ export type AdminReportActionResult =
 
 export interface AdminActionMutationParams {
   id: string;
-  report: StoredAdminReport;
+  report: StoredAdminActionReport;
   form: AdminActionSubmission;
   adminUserId: string;
   now: Date;
 }
 
 export interface AdminReportActionStore {
-  findReportById(reportId: string): Promise<StoredAdminReport | undefined>;
+  findReportById(reportId: string): Promise<StoredAdminActionReport | undefined>;
   applyAdminAction(params: AdminActionMutationParams): Promise<boolean>;
 }
 
@@ -122,11 +122,9 @@ export async function handleAdminReportAction({
 export function createDrizzleAdminReportActionStore(
   database: RuntimeDatabase = getRuntimeDatabase(),
 ): AdminReportActionStore {
-  const reportLoader = createDrizzleAdminReportLoaderStore(database);
-
   return {
     findReportById(reportId) {
-      return reportLoader.findReportById(reportId);
+      return findAdminReportForAction(database, reportId);
     },
     async applyAdminAction(params) {
       return database.transaction(async (transaction) => {
