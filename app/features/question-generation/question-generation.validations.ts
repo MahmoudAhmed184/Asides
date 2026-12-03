@@ -11,6 +11,18 @@ import {
   type QuestionGenerationStyle,
 } from "~/features/question-generation/question-generation.constants";
 
+import {
+  MAX_QUESTION_GENERATION_INTEREST_LENGTH,
+  MIN_QUESTION_GENERATION_INTEREST_LENGTH,
+  normalizeQuestionGenerationInterest,
+} from "~/features/question-generation/question-generation-interest-policy";
+
+export {
+  MAX_QUESTION_GENERATION_INTEREST_LENGTH,
+  MIN_QUESTION_GENERATION_INTEREST_LENGTH,
+  normalizeQuestionGenerationInterest,
+};
+
 export const questionGenerationSettingsIntentValues = [
   "connect",
   "disconnect",
@@ -19,8 +31,6 @@ export const questionGenerationSettingsIntentValues = [
 ] as const;
 
 export const MAX_QUESTION_GENERATION_INTERESTS = 12;
-export const MIN_QUESTION_GENERATION_INTEREST_LENGTH = 2;
-export const MAX_QUESTION_GENERATION_INTEREST_LENGTH = 40;
 
 const trimmedString = z.string().transform((value) => value.trim());
 
@@ -155,10 +165,6 @@ export const questionGenerationDisclosureSchema = z.object({
 export type QuestionGenerationPreferences = z.infer<
   typeof questionGenerationPreferencesSchema
 >;
-
-export function normalizeQuestionGenerationInterest(value: string) {
-  return value.normalize("NFKC").trim().toLocaleLowerCase("und");
-}
 
 export function normalizeInterestFormValue(value: unknown) {
   if (typeof value !== "string") {

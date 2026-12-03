@@ -1,9 +1,9 @@
 import { LockKeyhole, Pin, Send } from "lucide-react";
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import { Link } from "react-router";
 
 import type { AppShellData } from "~/types/app-shell-data";
-import { AppShell } from "~/components/layout/app-shell/app-shell";
+import { AppShell } from "~/components/layout/app-shell/app-shell-frame";
 import { PublicShell } from "~/components/layout/public-shell/public-shell";
 import { EditedQuestionBadge } from "~/components/shared/edited-question-badge/edited-question-badge";
 import {
@@ -19,11 +19,12 @@ import {
 } from "~/components/shared/profile-identity/profile-identity";
 import { UnavailableState } from "~/components/shared/unavailable-state/unavailable-state";
 import { Button } from "~/components/ui/button/button";
-import { PublishedAnswerActions } from "~/features/answers/components/published-answer-actions";
-import { BetaNoindexBadge } from "~/features/profiles/components/profile-header";
+import {
+  BetaNoindexBadge,
+  ProfileReportButton,
+} from "~/features/profiles/components/profile-header";
 import { FollowButton } from "~/features/social/components/follow-button";
 import { LikeButton } from "~/features/social/components/like-button";
-import { PublicReportDialog } from "~/features/moderation/components/public-report-dialog";
 import { ThreadFollowUpComposer } from "~/features/threads/components/thread-follow-up-composer";
 import type { ThreadModalData } from "~/features/threads/thread-modal";
 import type {
@@ -35,6 +36,12 @@ import type {
 } from "~/features/threads/types/threads.types";
 import { formatMediumDateTime } from "~/lib/date-format";
 import { cn } from "~/lib/utils";
+
+const LazyPublishedAnswerActions = lazy(() =>
+  import("~/features/answers/components/published-answer-actions").then(
+    (module) => ({ default: module.PublishedAnswerActions }),
+  ),
+);
 
 interface PublicThreadProps {
   betaNoindex: boolean;
@@ -293,11 +300,9 @@ function PublicThreadHeader({
       />
       <div className="flex shrink-0 flex-wrap items-center gap-2">
         <FollowButton follow={follow} />
-        <PublicReportDialog
+        <ProfileReportButton
           canReport={canReport}
-          targetId={profile.username}
-          targetLabel="profile"
-          targetType="profile"
+          username={profile.username}
         />
       </div>
     </header>
@@ -399,11 +404,15 @@ function AnswerThreadItem({
               onChange={setIsHiddenQuestionRevealed}
             />
           ) : null}
-          <PublishedAnswerActions
-            answer={item}
-            canReport={canReport}
-            controls={controls}
-          />
+          {canReport || controls.canManage ? (
+            <Suspense fallback={null}>
+              <LazyPublishedAnswerActions
+                answer={item}
+                canReport={canReport}
+                controls={controls}
+              />
+            </Suspense>
+          ) : null}
         </div>
       </footer>
     </article>

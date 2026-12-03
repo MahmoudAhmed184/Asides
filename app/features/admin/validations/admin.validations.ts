@@ -1,14 +1,24 @@
 import { z } from "zod";
 
 import {
-  adminActionTypeValues,
-  moderationReportStatusValues,
-} from "~/db/schema/moderation-values";
+  adminActionValues,
+  adminQueueStatusValues,
+  requiresAdminActionNotes,
+  type AdminActionType,
+  type AdminQueueStatus,
+} from "~/features/admin/validations/admin-validation-constants";
 
-export const adminQueueStatusValues = moderationReportStatusValues;
-export const adminActionValues = adminActionTypeValues;
+export {
+  adminActionValues,
+  adminQueueStatusValues,
+  requiresAdminActionNotes,
+  type AdminActionType,
+  type AdminQueueStatus,
+};
 
-export const adminQueueStatusSchema = z.enum(adminQueueStatusValues).catch("open");
+export const adminQueueStatusSchema = z
+  .enum(adminQueueStatusValues)
+  .catch("open");
 
 export const adminActionNotesSchema = z.preprocess(
   (value) =>
@@ -40,19 +50,8 @@ export const adminActionFormSchema = z
     }
   });
 
-export type AdminQueueStatus = z.infer<typeof adminQueueStatusSchema>;
-export type AdminActionType = (typeof adminActionValues)[number];
 export type AdminActionSubmission = z.infer<typeof adminActionFormSchema>;
 
 export function parseAdminQueueStatus(value: string | null) {
   return adminQueueStatusSchema.parse(value ?? "open");
-}
-
-export function requiresAdminActionNotes(actionType: AdminActionType) {
-  return (
-    actionType === "suspend_7_days" ||
-    actionType === "suspend_30_days" ||
-    actionType === "permanent_suspension" ||
-    actionType === "remove_public_content"
-  );
 }

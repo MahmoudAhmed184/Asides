@@ -1,5 +1,4 @@
 import type { ReactNode } from "react";
-import { ArrowRight, UserRound } from "lucide-react";
 import { Link, useRouteLoaderData } from "react-router";
 
 import { ThemeToggle } from "~/components/shared/theme-toggle/theme-toggle";
@@ -97,7 +96,7 @@ function PublicSessionEntry({
       <Button asChild className="px-4" size="sm">
         <Link to="/login">
           Log in
-          <ArrowRight data-icon="inline-end" />
+          <ArrowRightIcon />
         </Link>
       </Button>
     );
@@ -108,7 +107,7 @@ function PublicSessionEntry({
       <Button asChild className="px-4" size="sm" variant="secondary">
         <Link to="/setup">
           Complete setup
-          <ArrowRight data-icon="inline-end" />
+          <ArrowRightIcon />
         </Link>
       </Button>
     );
@@ -126,9 +125,49 @@ function PublicSessionEntry({
         <span className="hidden max-w-28 truncate sm:inline">
           {session.profile.displayName}
         </span>
-        <UserRound data-icon="inline-end" />
+        <UserRoundIcon />
       </Link>
     </Button>
+  );
+}
+
+function ArrowRightIcon() {
+  return (
+    <svg
+      aria-hidden="true"
+      data-icon="inline-end"
+      fill="none"
+      height="24"
+      stroke="currentColor"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      strokeWidth="2"
+      viewBox="0 0 24 24"
+      width="24"
+    >
+      <path d="M5 12h14" />
+      <path d="m12 5 7 7-7 7" />
+    </svg>
+  );
+}
+
+function UserRoundIcon() {
+  return (
+    <svg
+      aria-hidden="true"
+      data-icon="inline-end"
+      fill="none"
+      height="24"
+      stroke="currentColor"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      strokeWidth="2"
+      viewBox="0 0 24 24"
+      width="24"
+    >
+      <circle cx="12" cy="8" r="5" />
+      <path d="M20 21a8 8 0 0 0-16 0" />
+    </svg>
   );
 }
 

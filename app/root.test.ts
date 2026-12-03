@@ -1,7 +1,8 @@
 import { RouterContextProvider } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { middleware, shouldRevalidate } from "~/root";
+import { loader, middleware, shouldRevalidate } from "~/root";
+import * as appShellService from "~/features/app-shell/services/app-shell.service.server";
 import { currentSessionContext } from "~/features/auth/auth.context";
 import {
   auth,
@@ -100,6 +101,57 @@ describe("root session middleware", () => {
   });
 });
 
+describe("root shell loader filtering", () => {
+  it.each([
+    "/",
+    "/login",
+    "/setup",
+    "/terms",
+    "/privacy",
+    "/up",
+    "/reports",
+    "/likes",
+    "/follows",
+    "/admin",
+    "/admin/reports/report_1",
+    "/api/notifications/unread-count",
+  ])("skips loadAppShellData on %s", async (pathname) => {
+    const loadShellSpy = vi
+      .spyOn(appShellService, "loadAppShellData")
+      .mockResolvedValue({
+        profileHref: "/person",
+        unreadNotificationCount: 0,
+      });
+
+    const result = await callRootLoader(pathname);
+
+    expect(loadShellSpy).not.toHaveBeenCalled();
+    expect(result.data.shell).toBeUndefined();
+  });
+
+  it.each([
+    "/feed",
+    "/inbox",
+    "/settings/profile",
+    "/administrator",
+    "/person",
+    "/person/a/thr_1",
+  ])("loads app shell data on %s for completed sessions", async (pathname) => {
+    const shell = {
+      profileHref: "/person",
+      unreadNotificationCount: 2,
+    };
+    const loadShellSpy = vi
+      .spyOn(appShellService, "loadAppShellData")
+      .mockResolvedValue(shell);
+
+    const result = await callRootLoader(pathname);
+
+    expect(loadShellSpy).toHaveBeenCalledOnce();
+    expect(result.data.shell).toEqual(shell);
+  });
+});
+
 describe("root revalidation", () => {
   it("skips the root loader for ordinary pathname navigation", () => {
     expect(shouldRevalidateBetween("/feed", "/inbox")).toBe(false);
@@ -113,8 +165,50 @@ describe("root revalidation", () => {
     ).toBe(true);
   });
 
+  it("skips the root loader after failed mutations", () => {
+    expect(
+      shouldRevalidateBetween("/inbox", "/inbox", {
+        formMethod: "POST",
+        actionStatus: 400,
+      }),
+    ).toBe(false);
+    expect(
+      shouldRevalidateBetween("/settings/profile", "/settings/profile", {
+        formMethod: "POST",
+        actionStatus: 500,
+      }),
+    ).toBe(false);
+  });
+
+  it.each([
+    "/likes",
+    "/follows",
+    "/reports",
+    "/settings/privacy",
+    "/settings/safety",
+    "/settings/question-generation",
+    "/answers/titem_1/actions",
+  ])(
+    "skips the root loader for non-shell-mutating formAction %s",
+    (formAction) => {
+      expect(
+        shouldRevalidateBetween("/person", "/person", {
+          formMethod: "POST",
+          formAction,
+          actionStatus: 200,
+        }),
+      ).toBe(false);
+    },
+  );
+
   it("revalidates the root loader across authentication boundaries", () => {
     expect(shouldRevalidateBetween("/login", "/feed")).toBe(true);
+  });
+
+  it("revalidates when navigating from a non-shell route to an app-shell route", () => {
+    expect(shouldRevalidateBetween("/terms", "/feed")).toBe(true);
+    expect(shouldRevalidateBetween("/admin", "/feed")).toBe(true);
+    expect(shouldRevalidateBetween("/feed", "/terms")).toBe(false);
   });
 
   it("revalidates the root loader when answer modal parameters change", () => {
@@ -135,6 +229,23 @@ describe("root revalidation", () => {
     ).toBe(true);
   });
 
+  it("skips the root loader when closing modals with defaultShouldRevalidate false", () => {
+    expect(
+      shouldRevalidateBetween(
+        "/feed?threadUsername=person&threadPublicId=thread-public-id",
+        "/feed",
+        { defaultShouldRevalidate: false },
+      ),
+    ).toBe(false);
+    expect(
+      shouldRevalidateBetween(
+        "/inbox?answerQuestionId=question-public-id",
+        "/inbox",
+        { defaultShouldRevalidate: false },
+      ),
+    ).toBe(false);
+  });
+
   it("keeps React Router's default for same-path revalidation", () => {
     expect(
       shouldRevalidateBetween("/feed", "/feed", {
@@ -143,6 +254,37 @@ describe("root revalidation", () => {
     ).toBe(false);
   });
 });
+
+async function callRootLoader(pathname: string) {
+  const context = new RouterContextProvider();
+  context.set(currentSessionContext, {
+    status: "authenticated",
+    profileStatus: "complete",
+    suspensionStatus: "none",
+    user: {
+      id: "user_1",
+      email: "person@example.com",
+      name: "Person",
+      image: undefined,
+    },
+    profile: {
+      id: "prof_1",
+      username: "person",
+      displayName: "Person",
+      avatarUrl: null,
+    },
+  });
+
+  const url = new URL(pathname, "https://app.example.test");
+
+  return loader({
+    context,
+    params: {},
+    pattern: "*",
+    request: new Request(url),
+    url,
+  });
+}
 
 function shouldRevalidateBetween(
   currentPath: string,

@@ -14,11 +14,8 @@ import {
   AppShellDataContext,
   useAppShellData,
 } from "~/components/layout/app-shell/app-shell-data-context";
-import { cn } from "~/lib/utils";
 
-interface AppShellProps {
-  children: ReactNode;
-}
+export { AppShell } from "~/components/layout/app-shell/app-shell-frame";
 
 const UNREAD_NOTIFICATION_COUNT_REFRESH_INTERVAL_MILLISECONDS = 60_000;
 const UNREAD_NOTIFICATION_COUNT_ENDPOINT =
@@ -49,26 +46,27 @@ export function AppShellDataProvider({
   );
 }
 
-export function AppShell({ children }: AppShellProps) {
-  const location = useLocation();
-  const navigation = useNavigation();
-  const isRouteLoading =
-    navigation.state === "loading" &&
-    navigation.location.pathname !== location.pathname;
+export function AppShellNavigationHost({
+  onUnreadCountChange,
+}: {
+  onUnreadCountChange: (data: UnreadNotificationCountData) => void;
+}) {
+  const shell = useAppShellData();
+  const unreadCountFetcher = useFetcher<UnreadNotificationCountData>();
 
-  return (
-    <div className="min-h-screen bg-background text-foreground">
-      <main
-        aria-busy={isRouteLoading || undefined}
-        className={cn(
-          "mx-auto w-full max-w-7xl px-4 pb-[calc(8.5rem+env(safe-area-inset-bottom))] pt-8 transition-opacity duration-150 sm:px-6 sm:pt-10 lg:px-8",
-          isRouteLoading && "opacity-70",
-        )}
-      >
-        {children}
-      </main>
-    </div>
-  );
+  useRefreshUnreadNotificationCount({
+    enabled: shell !== undefined,
+    load: unreadCountFetcher.load,
+    state: unreadCountFetcher.state,
+  });
+
+  useEffect(() => {
+    if (unreadCountFetcher.data !== undefined) {
+      onUnreadCountChange(unreadCountFetcher.data);
+    }
+  }, [onUnreadCountChange, unreadCountFetcher.data]);
+
+  return <AppNavigation />;
 }
 
 export function AppNavigation() {
