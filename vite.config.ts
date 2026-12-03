@@ -16,51 +16,65 @@ const reactVendorPattern =
   /node_modules[\\/](?:react|react-dom|scheduler)[\\/]/;
 const routerVendorPattern =
   /node_modules[\\/](?:react-router|@remix-run[\\/]route-pattern|cookie-es)[\\/]/;
-const lucideIconsPattern = /node_modules[\\/]lucide-react[\\/]/;
+const lucideIconFilePattern =
+  /node_modules[\\/]lucide-react[\\/]dist[\\/]esm[\\/]icons[\\/]/;
 
-const sharedUiDirectoryPrefixes = [
-  "/app/components/ui/alert/",
+const coreUiPrefixes = [
+  "/app/lib/utils.",
+  "/app/lib/theme.",
+  "/node_modules/clsx/",
+  "/node_modules/class-variance-authority/",
+  "/node_modules/lucide-react/dist/esm/createLucideIcon",
+  "/node_modules/lucide-react/dist/esm/shared/",
+  "/app/components/shared/brand-logo/",
+  "/app/components/shared/theme-watcher/",
+  "/app/components/shared/action-toast/",
+  "/app/components/shared/toast-result/",
+  "/app/components/layout/app-shell/app-shell-data-context.",
   "/app/components/ui/avatar/",
   "/app/components/ui/badge/",
   "/app/components/ui/button/",
+  "/app/features/app-shell/app-shell-route.",
+  "/app/features/profile-setup/username-policy.",
+  "/app/features/threads/thread-modal.",
+  "/app/features/answers/answer-modal.",
+  "/app/hooks/use-hydrated.",
+];
+
+const formUiPrefixes = [
+  "/app/components/layout/public-shell/",
+  "/app/components/ui/alert/",
   "/app/components/ui/card/",
   "/app/components/ui/field/",
   "/app/components/ui/input/",
   "/app/components/ui/separator/",
-  "/app/components/ui/textarea/",
-  "/app/components/layout/",
-  "/app/hooks/",
-  "/node_modules/clsx/",
-  "/node_modules/tailwind-merge/",
-  "/node_modules/class-variance-authority/",
+  "/app/components/shared/pending-button/",
 ];
 
-const sharedTinyFeatureModules = [
-  "/app/db/schema/moderation-values.ts",
-  "/app/features/app-shell/app-shell-route.ts",
-  "/app/features/profile-setup/username-policy.ts",
-  "/app/features/profiles/avatar-url.ts",
+const socialUiPrefixes = [
+  "/app/components/shared/profile-identity/",
+  "/app/components/shared/empty-state/",
+  "/app/components/shared/page-header/",
+  "/app/components/shared/edited-question-badge/",
+  "/app/features/profiles/avatar-url.",
+  "/app/lib/date-format.",
 ];
 
-function isSharedUiHelper(id: string): boolean {
+function matchesAnyPrefix(id: string, prefixes: readonly string[]): boolean {
   const normalized = id.replaceAll("\\", "/");
-  if (sharedUiDirectoryPrefixes.some((prefix) => normalized.includes(prefix))) {
-    return true;
-  }
-  if (
-    normalized.includes("/app/components/shared/") &&
-    !normalized.includes("/app/components/shared/action-toast/") &&
-    !normalized.includes("/app/components/shared/identity-switch/")
-  ) {
-    return true;
-  }
-  if (
-    normalized.includes("/app/lib/") &&
-    !normalized.includes("/app/lib/zod-form.")
-  ) {
-    return true;
-  }
-  return sharedTinyFeatureModules.some((suffix) => normalized.endsWith(suffix));
+  return prefixes.some((prefix) => normalized.includes(prefix));
+}
+
+function isCoreUi(id: string): boolean {
+  return matchesAnyPrefix(id, coreUiPrefixes);
+}
+
+function isFormUi(id: string): boolean {
+  return matchesAnyPrefix(id, formUiPrefixes);
+}
+
+function isSocialUi(id: string): boolean {
+  return matchesAnyPrefix(id, socialUiPrefixes);
 }
 
 const colorMixSupportsPrefix = /^\s*color\s*:\s*color-mix\(/;
@@ -220,16 +234,28 @@ export default defineConfig(({ command, isSsrBuild }) => {
                           priority: 30,
                         },
                         {
-                          name: "lucide-icons",
-                          test: lucideIconsPattern,
+                          name: "ui-core",
+                          test: isCoreUi,
+                          minShareCount: 2,
+                          priority: 25,
+                        },
+                        {
+                          name: "lucide-common",
+                          test: lucideIconFilePattern,
+                          minShareCount: 4,
+                          priority: 22,
+                        },
+                        {
+                          name: "ui-forms",
+                          test: isFormUi,
                           minShareCount: 2,
                           priority: 20,
                         },
                         {
-                          name: "ui-shared",
-                          test: isSharedUiHelper,
+                          name: "ui-social",
+                          test: isSocialUi,
                           minShareCount: 2,
-                          priority: 10,
+                          priority: 15,
                         },
                       ],
                     },

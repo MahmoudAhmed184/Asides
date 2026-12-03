@@ -1,12 +1,10 @@
 @import "tailwindcss" source(none);
 
-@source "./components";
-@source "./features";
-@source "./hooks";
-@source "./lib";
+@source "./components/**/*.tsx";
+@source "./components/**/*-variants.ts";
+@source "./features/**/*.tsx";
 @source "./root.tsx";
 @source not "./**/*.test.*";
-@source not "./**/*.server.*";
 
 @custom-variant dark (&:is(.dark *));
 
