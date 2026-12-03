@@ -273,7 +273,7 @@ describe("public profile components", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("renders owner controls only when management is allowed", () => {
+  it("renders owner controls only when management is allowed", async () => {
     const ownerRender = renderWithRouter(
       <PublicAnswerList
         answers={[createPublishedAnswer()]}
@@ -285,7 +285,7 @@ describe("public profile components", () => {
     openPublishedAnswerMenu();
 
     expect(
-      screen.getByRole("menuitem", { name: "Edit silently" }),
+      await screen.findByRole("menuitem", { name: "Edit silently" }),
     ).toBeEnabled();
     expect(screen.getByRole("menuitem", { name: "Pin" })).toBeEnabled();
     expect(screen.getByRole("menuitem", { name: "Unpublish" })).toBeEnabled();
@@ -373,7 +373,9 @@ describe("public profile components", () => {
 
     render(<RouterProvider router={router} />);
     openPublishedAnswerMenu();
-    fireEvent.click(screen.getByRole("menuitem", { name: "Unpublish" }));
+    fireEvent.click(
+      await screen.findByRole("menuitem", { name: "Unpublish" }),
+    );
     fireEvent.click(screen.getByRole("button", { name: "Unpublish answer" }));
 
     await waitFor(() => {
@@ -426,7 +428,9 @@ describe("public profile components", () => {
 
     render(<RouterProvider router={router} />);
     openPublishedAnswerMenu();
-    fireEvent.click(screen.getByRole("menuitem", { name: "Edit silently" }));
+    fireEvent.click(
+      await screen.findByRole("menuitem", { name: "Edit silently" }),
+    );
 
     const dialog = screen.getByRole("dialog", { name: "Silent edit" });
     fireEvent.change(screen.getByRole("textbox", { name: "Answer text" }), {

@@ -36,7 +36,29 @@ describe("loadProfileSettings", () => {
       bio: "Hello",
       avatarSource: "google",
     });
-    expect(settings.usernameCooldown?.nextChangeDate).toBe("2026-04-01");
+    expect(settings.usernameCooldown).toBeUndefined();
+  });
+
+  it("includes usernameCooldown when a cooldown is active", async () => {
+    const profileSettings = createFakeProfileSettingsStore({
+      profile: createStoredProfile({
+        activeUsernameReservation: {
+          id: "reservation_1",
+          createdAt: new Date("2026-05-15T12:00:00.000Z"),
+        },
+      }),
+    });
+
+    const settings = await loadProfileSettings({
+      session: createCompletedSession(),
+      store: profileSettings.store,
+      now,
+    });
+
+    expect(settings.usernameCooldown).toEqual({
+      nextChangeDate: "2026-06-14",
+      isActive: true,
+    });
   });
 });
 
@@ -206,12 +228,6 @@ describe("submitProfileSettings", () => {
 
     expect(result).toEqual({
       status: "updated",
-      values: {
-        username: "new_person",
-        displayName: "New Person",
-        bio: "",
-        avatarSource: "fallback",
-      },
       usernameChanged: true,
       previousUsername: "person",
       redirectUntilDate: "2026-08-29",

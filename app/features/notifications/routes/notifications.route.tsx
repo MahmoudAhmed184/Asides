@@ -5,6 +5,7 @@ import {
   useActionData,
   Form,
   useOutletContext,
+  type ShouldRevalidateFunctionArgs,
 } from "react-router";
 
 import type { Route } from "./+types/notifications.route";
@@ -23,9 +24,11 @@ import {
   loadNotifications,
   type NotificationActionResult,
 } from "~/features/notifications/services/notification.service.server";
+import { isThreadModalOnlySearchParamChange } from "~/features/threads/thread-modal";
 
 interface NotificationsRouteActionData {
   notification: NotificationActionResult;
+  quiet?: boolean;
 }
 
 export async function loader({ context }: Route.LoaderArgs) {
@@ -58,6 +61,13 @@ export async function action({ context, request }: Route.ActionArgs) {
       return data<NotificationsRouteActionData>({ notification: result });
     }
 
+    if (formData.get("_quiet") === "1") {
+      return data<NotificationsRouteActionData>({
+        notification: result,
+        quiet: true,
+      });
+    }
+
     return redirect(result.redirectTo);
   }
 
@@ -69,6 +79,29 @@ export async function action({ context, request }: Route.ActionArgs) {
 
 export function meta() {
   return [{ title: "Notifications | Askora" }];
+}
+
+export function shouldRevalidate({
+  actionStatus,
+  currentUrl,
+  defaultShouldRevalidate,
+  formAction,
+  formMethod,
+  nextUrl,
+}: ShouldRevalidateFunctionArgs) {
+  if (isThreadModalOnlySearchParamChange(currentUrl, nextUrl)) {
+    return false;
+  }
+
+  if (formMethod === undefined || formMethod.toUpperCase() === "GET") {
+    return defaultShouldRevalidate;
+  }
+
+  if (actionStatus !== undefined && actionStatus >= 400) {
+    return false;
+  }
+
+  return isNotificationsMutation(formAction);
 }
 
 export default function NotificationsRoute({
@@ -143,4 +176,16 @@ function getNotificationToastCopy(
   }
 
   return { message: result.formError, tone: "error" };
+}
+
+function isNotificationsMutation(formAction: string | undefined) {
+  if (formAction === undefined) {
+    return false;
+  }
+
+  const pathname = formAction.startsWith("http")
+    ? new URL(formAction).pathname
+    : (formAction.split("?")[0] ?? "");
+
+  return pathname === "/notifications";
 }

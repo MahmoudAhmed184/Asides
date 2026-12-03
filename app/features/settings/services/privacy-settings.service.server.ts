@@ -35,7 +35,6 @@ export interface PrivacySettingsFieldErrors {
 export type PrivacySettingsSubmissionResult =
   | {
       status: "updated";
-      values: PrivacySettingsFormValues;
     }
   | {
       status: "invalid";
@@ -73,7 +72,7 @@ export interface PrivacySettingsStore {
     profileId: string;
     userId: string;
   }): Promise<StoredPrivacySettings | undefined>;
-  updatePrivacySettings(update: PrivacySettingsUpdate): Promise<void>;
+  updatePrivacySettings(update: PrivacySettingsUpdate): Promise<boolean>;
 }
 
 interface LoadPrivacySettingsOptions {
@@ -133,31 +132,25 @@ export async function submitPrivacySettings({
     };
   }
 
-  const currentSettings = await store.findPrivacySettings({
-    profileId: session.profile.id,
-    userId: session.user.id,
-  });
-
-  if (currentSettings === undefined) {
-    return {
-      status: "not_found",
-      values: getPrivacySettingsValues(parsed.value),
-      formError: privacySettingsNotFoundMessage,
-    };
-  }
-
   const normalizedValues = getPrivacySettingsValues(parsed.value);
 
-  await store.updatePrivacySettings({
+  const updated = await store.updatePrivacySettings({
     profileId: session.profile.id,
     userId: session.user.id,
     updatedAt: now,
     ...normalizedValues,
   });
 
+  if (!updated) {
+    return {
+      status: "not_found",
+      values: normalizedValues,
+      formError: privacySettingsNotFoundMessage,
+    };
+  }
+
   return {
     status: "updated",
-    values: normalizedValues,
   };
 }
 
@@ -181,7 +174,7 @@ export function createDrizzlePrivacySettingsStore(
       return settings;
     },
     async updatePrivacySettings(update) {
-      await database
+      const [updated] = await database
         .update(profiles)
         .set({
           anonymousQuestionsEnabled: update.anonymousQuestionsEnabled,
@@ -193,7 +186,10 @@ export function createDrizzlePrivacySettingsStore(
         })
         .where(
           and(eq(profiles.id, update.profileId), eq(profiles.userId, update.userId)),
-        );
+        )
+        .returning({ id: profiles.id });
+
+      return updated !== undefined;
     },
   };
 }

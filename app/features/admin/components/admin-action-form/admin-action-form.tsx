@@ -29,8 +29,10 @@ import {
 } from "~/components/ui/field/field";
 import { Select } from "~/components/ui/select/select";
 import { Textarea } from "~/components/ui/textarea/textarea";
-import type { AdminActionType } from "~/features/admin/validations/admin.validations";
-import { requiresAdminActionNotes } from "~/features/admin/validations/admin.validations";
+import {
+  requiresAdminActionNotes,
+  type AdminActionType,
+} from "~/features/admin/validations/admin-validation-constants";
 import type { AdminReportActionResult } from "~/features/admin/types/admin.types";
 import { adminActionLabels } from "~/features/admin/components/admin-labels";
 

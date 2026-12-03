@@ -8,12 +8,6 @@ export async function loadAppShellData({
   session: CompletedProfileSessionSummary;
 }): Promise<AppShellData> {
   return {
-    session: {
-      profile: {
-        username: session.profile.username,
-        displayName: session.profile.displayName,
-      },
-    },
     profileHref: `/${session.profile.username}`,
     unreadNotificationCount: await getUnreadNotificationCount({
       recipientUserId: session.user.id,

@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 
+import type { RuntimeDatabase } from "~/db/client.server";
 import { checkRateLimit, clearMemoryRateLimits } from "~/lib/rate-limit.server";
 
 describe("checkRateLimit", () => {
@@ -119,5 +120,59 @@ describe("checkRateLimit", () => {
       allowed: false,
       retryAfterSeconds: 30,
     });
+  });
+
+  it("projects only count and oldestTimestamp in database rolling rate limits", async () => {
+    let observedReturning: Record<string, unknown> | undefined;
+    let row: { count: number; oldestTimestamp: string | number | null } = {
+      count: 2,
+      oldestTimestamp: "1000",
+    };
+
+    const database = {
+      insert: () => ({
+        values: () => ({
+          onConflictDoUpdate: () => ({
+            returning: (projection: Record<string, unknown>) => {
+              observedReturning = projection;
+              return Promise.resolve([row]);
+            },
+          }),
+        }),
+      }),
+    } as unknown as RuntimeDatabase;
+
+    await expect(
+      checkRateLimit({
+        algorithm: "rolling",
+        database,
+        key: "test:db-rolling",
+        max: 1,
+        now: () => 31_000,
+        storage: "database",
+        windowSeconds: 60,
+      }),
+    ).resolves.toEqual({
+      allowed: false,
+      retryAfterSeconds: 30,
+    });
+
+    expect(Object.keys(observedReturning ?? {})).toEqual([
+      "count",
+      "oldestTimestamp",
+    ]);
+
+    row = { count: 1, oldestTimestamp: null };
+    await expect(
+      checkRateLimit({
+        algorithm: "rolling",
+        database,
+        key: "test:db-rolling",
+        max: 1,
+        now: () => 31_000,
+        storage: "database",
+        windowSeconds: 60,
+      }),
+    ).resolves.toEqual({ allowed: true });
   });
 });

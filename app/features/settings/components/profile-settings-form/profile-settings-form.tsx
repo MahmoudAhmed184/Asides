@@ -43,7 +43,10 @@ export function ProfileSettingsForm({
   disabled,
   result,
 }: ProfileSettingsFormProps) {
-  const initialValues = result?.values ?? settings.values;
+  const initialValues =
+    result === undefined || result.status === "updated"
+      ? settings.values
+      : result.values;
   const [username, setUsername] = useState(initialValues.username);
   const [displayName, setDisplayName] = useState(initialValues.displayName);
   const [bio, setBio] = useState(initialValues.bio);
@@ -64,6 +67,7 @@ export function ProfileSettingsForm({
     >
       <ActionToast
         message={getProfileSettingsToastMessage({
+          currentUsername: settings.values.username,
           redirectReservationDays: settings.redirectReservationDays,
           result,
         })}
@@ -305,9 +309,11 @@ function LockedNotice() {
 }
 
 function getProfileSettingsToastMessage({
+  currentUsername,
   redirectReservationDays,
   result,
 }: {
+  currentUsername: string;
   redirectReservationDays: number;
   result: ProfileSettingsSubmissionResult | undefined;
 }) {
@@ -323,7 +329,7 @@ function getProfileSettingsToastMessage({
     return "Profile saved.";
   }
 
-  return `Profile saved. @${result.previousUsername} redirects to @${result.values.username} through ${result.redirectUntilDate}; the old username stays reserved for ${String(redirectReservationDays)} days.`;
+  return `Profile saved. @${result.previousUsername} redirects to @${currentUsername} through ${result.redirectUntilDate}; the old username stays reserved for ${String(redirectReservationDays)} days.`;
 }
 
 function getFieldErrors(

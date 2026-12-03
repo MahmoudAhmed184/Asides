@@ -9,12 +9,36 @@ import {
 } from "~/features/app-shell/routes/app-layout.route";
 
 describe("app layout route", () => {
-  it("uses normal GET revalidation so shell counts do not freeze", () => {
+  it("skips revalidation on ordinary GET navigations and non-account mutations", () => {
+    expect(shouldRevalidateBetween("/feed", "/inbox")).toBe(false);
     expect(
-      shouldRevalidate({
-        defaultShouldRevalidate: true,
-      } as Parameters<typeof shouldRevalidate>[0]),
+      shouldRevalidateBetween("/feed", "/feed", {
+        formMethod: "POST",
+        formAction: "/likes",
+      }),
+    ).toBe(false);
+    expect(
+      shouldRevalidateBetween("/settings/privacy", "/settings/privacy", {
+        formMethod: "POST",
+        formAction: "/settings/privacy",
+      }),
+    ).toBe(false);
+  });
+
+  it("revalidates on /settings/account mutations and authentication boundary changes", () => {
+    expect(
+      shouldRevalidateBetween("/settings/account", "/settings/account", {
+        formMethod: "POST",
+        formAction: "/settings/account",
+      }),
     ).toBe(true);
+    expect(
+      shouldRevalidateBetween("/settings/account", "/settings/account/", {
+        formMethod: "POST",
+      }),
+    ).toBe(true);
+    expect(shouldRevalidateBetween("/login", "/feed")).toBe(true);
+    expect(shouldRevalidateBetween("/feed", "/login")).toBe(true);
   });
 
   it("keeps a safe return path around a nested route error", () => {
@@ -42,6 +66,23 @@ describe("app layout route", () => {
     expect(
       screen.getByRole("link", { name: "Return to feed" }),
     ).toBeInTheDocument();
-    expect(screen.queryByText("private database detail")).not.toBeInTheDocument();
+    expect(
+      screen.queryByText("private database detail"),
+    ).not.toBeInTheDocument();
   });
 });
+
+function shouldRevalidateBetween(
+  currentPath: string,
+  nextPath: string,
+  overrides: Partial<Parameters<typeof shouldRevalidate>[0]> = {},
+) {
+  return shouldRevalidate({
+    currentParams: {},
+    currentUrl: new URL(currentPath, "https://app.example.test"),
+    defaultShouldRevalidate: true,
+    nextParams: {},
+    nextUrl: new URL(nextPath, "https://app.example.test"),
+    ...overrides,
+  });
+}

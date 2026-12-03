@@ -52,9 +52,7 @@ export function SafetySettingsForm({
   settings,
 }: SafetySettingsFormProps) {
   const [acceptingQuestions, setAcceptingQuestions] = useState(
-    result?.status === "safety_updated"
-      ? result.values.acceptingQuestions
-      : settings.acceptingQuestions,
+    settings.acceptingQuestions,
   );
   const fieldErrors = getFieldErrors(result);
 

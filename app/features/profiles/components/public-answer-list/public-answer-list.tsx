@@ -14,8 +14,8 @@ import {
   ProfileIdentityLink,
   type ProfileIdentitySummary,
 } from "~/components/shared/profile-identity/profile-identity";
+import { PublishedAnswerActionsTrigger } from "~/features/answers/components/published-answer-actions/published-answer-actions-trigger";
 import type { PublicPublishedAnswer } from "~/features/answers/types/answers.types";
-import { PublishedAnswerActions } from "~/features/answers/components/published-answer-actions";
 import {
   hiddenPublishedAnswerControls,
   type PublishedAnswerControlState,
@@ -162,7 +162,7 @@ function PublicAnswerArticle({
           ) : hasPublicHiddenQuestion ? (
             <HiddenQuestionIndicator />
           ) : null}
-          <PublishedAnswerActions
+          <PublishedAnswerActionsTrigger
             answer={answer}
             canReport={canReport}
             controls={controls}

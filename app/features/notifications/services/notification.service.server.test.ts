@@ -137,7 +137,6 @@ describe("notification loading and actions", () => {
           questionIdentityMode: "account_anonymous",
           questionPublicId: "qst_1",
           questionStatus: "inbox",
-          threadItemId: null,
           threadItemPublicId: null,
           threadItemStatus: null,
         }),
@@ -146,7 +145,6 @@ describe("notification loading and actions", () => {
           type: "follow_up_asked",
           questionPublicId: "qst_filtered",
           questionStatus: "filtered",
-          threadItemId: null,
           threadItemPublicId: null,
           threadItemStatus: null,
         }),
@@ -163,11 +161,12 @@ describe("notification loading and actions", () => {
       expect.objectContaining({
         id: "anonymous_follow_up",
         actor: undefined,
-        message: "You received a follow-up.",
+        isRead: false,
         targetHref: "/answer/qst_1",
       }),
       expect.objectContaining({
         id: "filtered_follow_up",
+        isRead: false,
         targetHref: "/filtered",
       }),
     ]);
@@ -213,7 +212,7 @@ describe("notification loading and actions", () => {
     ).toBeNull();
   });
 
-  it("can mark one notification read and stay on notifications", async () => {
+  it("can mark one notification read and stay on notifications without joining target rows", async () => {
     const notifications = createNotificationStore({
       rows: [createNotificationRow({ id: "mine" })],
     });
@@ -234,6 +233,7 @@ describe("notification loading and actions", () => {
       redirectTo: "/notifications",
     });
 
+    expect(notifications.findByIdCalls).toBe(0);
     expect(notifications.rows.find((row) => row.id === "mine")?.readAt).toBe(
       now,
     );
@@ -285,7 +285,14 @@ describe("notification loading and actions", () => {
   });
 });
 
-function createNotificationStore({ rows }: { rows: NotificationRow[] }) {
+interface FakeNotificationRow extends NotificationRow {
+  recipientUserId: string;
+  expiresAt: Date;
+}
+
+function createNotificationStore({ rows }: { rows: FakeNotificationRow[] }) {
+  let findByIdCalls = 0;
+
   const store: NotificationStore = {
     countUnreadNotifications({ now: currentTime, recipientUserId }) {
       return Promise.resolve(
@@ -302,6 +309,8 @@ function createNotificationStore({ rows }: { rows: NotificationRow[] }) {
       now: currentTime,
       recipientUserId,
     }) {
+      findByIdCalls += 1;
+
       return Promise.resolve(
         rows.find(
           (row) =>
@@ -357,20 +366,23 @@ function createNotificationStore({ rows }: { rows: NotificationRow[] }) {
     },
   };
 
-  return { rows, store };
+  return {
+    get findByIdCalls() {
+      return findByIdCalls;
+    },
+    rows,
+    store,
+  };
 }
 
 function createNotificationRow(
-  overrides: Partial<NotificationRow> = {},
-): NotificationRow {
+  overrides: Partial<FakeNotificationRow> = {},
+): FakeNotificationRow {
   return {
     id: "notification_1",
     recipientUserId: "user_1",
     type: "question_answered",
     actorUserId: "actor_user",
-    threadId: "thread_1",
-    threadItemId: "item_1",
-    questionId: "question_1",
     readAt: null,
     createdAt: now,
     expiresAt: new Date("2026-11-27T12:00:00.000Z"),

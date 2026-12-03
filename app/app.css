@@ -1,7 +1,12 @@
 @import "tailwindcss" source(none);
-@import "tw-animate-css";
 
-@source ".";
+@source "./components";
+@source "./features";
+@source "./hooks";
+@source "./lib";
+@source "./root.tsx";
+@source not "./**/*.test.*";
+@source not "./**/*.server.*";
 
 @custom-variant dark (&:is(.dark *));
 
@@ -20,7 +25,6 @@
   --muted: oklch(0.925 0.024 295);
   --muted-foreground: oklch(0.42 0.035 286);
   --accent: oklch(0.52 0.17 302);
-  --accent-foreground: oklch(0.99 0.004 300);
   --destructive: oklch(0.55 0.22 25);
   --destructive-foreground: oklch(0.99 0.004 300);
   --border: oklch(0.86 0.026 295);
@@ -46,8 +50,6 @@
   --toast-fg: oklch(0.985 0.005 295);
   --toast-fg-muted: oklch(0.985 0.005 295 / 0.72);
   --toast-icon: oklch(0.78 0.12 300);
-  --serif: "Playfair Display", Georgia, Cambria, "Times New Roman", serif;
-  --mono: "JetBrains Mono", "SFMono-Regular", Consolas, "Liberation Mono", monospace;
 }
 
 .dark {
@@ -64,7 +66,6 @@
   --muted: oklch(0.27 0.035 292);
   --muted-foreground: oklch(0.77 0.025 295);
   --accent: oklch(0.74 0.14 302);
-  --accent-foreground: oklch(0.17 0.035 292);
   --destructive: oklch(0.72 0.17 27);
   --destructive-foreground: oklch(0.18 0.035 292);
   --border: oklch(0.34 0.04 292);
@@ -92,8 +93,8 @@
 
 @theme inline {
   --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji";
-  --font-serif: var(--serif);
-  --font-mono: var(--mono);
+  --font-serif: "Playfair Display", Georgia, Cambria, "Times New Roman", serif;
+  --font-mono: "JetBrains Mono", "SFMono-Regular", Consolas, "Liberation Mono", monospace;
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -107,7 +108,6 @@
   --color-muted: var(--muted);
   --color-muted-foreground: var(--muted-foreground);
   --color-accent: var(--accent);
-  --color-accent-foreground: var(--accent-foreground);
   --color-destructive: var(--destructive);
   --color-destructive-foreground: var(--destructive-foreground);
   --color-border: var(--border);
@@ -122,7 +122,6 @@
   --shadow-card: var(--shadow-card);
   --shadow-card-hover: var(--shadow-card-hover);
   --shadow-navbar: var(--shadow-navbar);
-  --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
 }
@@ -190,6 +189,73 @@
   &::-webkit-scrollbar {
     display: none;
   }
+}
+
+@keyframes enter {
+  from {
+    opacity: var(--tw-enter-opacity, 1);
+    transform: translate3d(
+      var(--tw-enter-translate-x, 0),
+      var(--tw-enter-translate-y, 0),
+      0
+    )
+    scale3d(
+      var(--tw-enter-scale, 1),
+      var(--tw-enter-scale, 1),
+      var(--tw-enter-scale, 1)
+    );
+  }
+}
+
+@keyframes exit {
+  to {
+    opacity: var(--tw-exit-opacity, 1);
+    transform: scale3d(
+      var(--tw-exit-scale, 1),
+      var(--tw-exit-scale, 1),
+      var(--tw-exit-scale, 1)
+    );
+  }
+}
+
+@utility animate-in {
+  animation: enter var(--tw-duration, 150ms) var(--tw-ease, ease);
+}
+
+@utility animate-out {
+  animation: exit var(--tw-duration, 150ms) var(--tw-ease, ease);
+}
+
+@utility fade-in-0 {
+  --tw-enter-opacity: 0;
+}
+
+@utility fade-out-0 {
+  --tw-exit-opacity: 0;
+}
+
+@utility zoom-in-95 {
+  --tw-enter-scale: 0.95;
+}
+
+@utility zoom-out-95 {
+  --tw-exit-scale: 0.95;
+}
+
+@utility slide-in-from-top-1 {
+  --tw-enter-translate-y: calc(var(--spacing) * -1);
+}
+
+@utility slide-in-from-bottom-1 {
+  --tw-enter-translate-y: var(--spacing);
+}
+
+@utility slide-in-from-left-1 {
+  --tw-enter-translate-x: calc(var(--spacing) * -1);
+}
+
+@utility slide-in-from-right-1 {
+  --tw-enter-translate-x: var(--spacing);
 }
 
 @layer components {

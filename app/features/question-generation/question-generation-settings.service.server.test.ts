@@ -329,6 +329,43 @@ describe("question generation settings", () => {
     expect(credential).toBe("server-only-test-key");
     expect(stores.rotations).toHaveLength(1);
   });
+
+  it("loads settings view data via findSettingsSummary without fetching encrypted fields", async () => {
+    const stores = createRepository({ settings: connectedSettings });
+
+    const viewData = await loadQuestionGenerationSettings({
+      repository: stores.repository,
+      session,
+    });
+
+    expect(viewData).toEqual({
+      connected: true,
+      disclosureAcknowledged: false,
+      disclosureVersion: 1,
+      modelPreference: "auto",
+      questionInterests: [],
+    });
+    expect(stores.counters.findSettingsSummary).toBe(1);
+    expect(stores.counters.findSettings).toBe(0);
+  });
+
+  it("reuses preloaded settings in getQuestionGenerationCredential without querying findSettings again", async () => {
+    const stores = createRepository({ settings: connectedSettings });
+
+    const credential = await getQuestionGenerationCredential({
+      decryptCredential: () => ({
+        credential: "server-only-test-key",
+        rotatedMaterial: undefined,
+      }),
+      now,
+      ownerUserId: session.user.id,
+      repository: stores.repository,
+      settings: connectedSettings,
+    });
+
+    expect(credential).toBe("server-only-test-key");
+    expect(stores.counters.findSettings).toBe(0);
+  });
 });
 
 function createRepository({
@@ -353,8 +390,35 @@ function createRepository({
     QuestionGenerationSettingsRepository["replaceCredentialMaterial"]
   >[0][] = [];
 
+  const counters = {
+    findSettings: 0,
+    findSettingsSummary: 0,
+  };
+
   const repository = {
-    findSettings: () => Promise.resolve(settings),
+    findSettings: () => {
+      counters.findSettings += 1;
+      return Promise.resolve(settings);
+    },
+    findSettingsSummary: () => {
+      counters.findSettingsSummary += 1;
+      if (settings === undefined) {
+        return Promise.resolve(undefined);
+      }
+
+      return Promise.resolve({
+        connected:
+          settings.geminiKeyCiphertext !== null &&
+          settings.geminiKeyNonce !== null &&
+          settings.geminiKeyAuthTag !== null &&
+          settings.geminiKeyVersion !== null,
+        disclosureAcknowledged:
+          settings.dataDisclosureVersion === 1 &&
+          settings.dataDisclosureAcceptedAt !== null,
+        modelPreference: settings.modelPreference,
+        questionInterests: settings.questionInterests,
+      });
+    },
     savePreferences: (input) => {
       preferences.push(input);
       return Promise.resolve();
@@ -389,6 +453,7 @@ function createRepository({
     clearCalls,
     events,
     rotations,
+    counters,
   };
 }
 

@@ -1,7 +1,36 @@
 import { useEffect } from "react";
-import { toast, type ExternalToast } from "sonner";
+import type { ExternalToast, toast as sonnerToast } from "sonner";
 
 export type ActionToastTone = "error" | "info" | "success" | "warning";
+
+let toasterRequested = false;
+const toasterListeners = new Set<() => void>();
+
+// eslint-disable-next-line react-refresh/only-export-components -- Co-located pub-sub store lets callers mount the lazy Toaster on demand.
+export const toasterMountStore = {
+  getSnapshot: () => toasterRequested,
+  request: () => {
+    if (toasterRequested) {
+      return;
+    }
+
+    toasterRequested = true;
+
+    for (const listener of toasterListeners) {
+      listener();
+    }
+  },
+  resetForTesting: () => {
+    toasterRequested = false;
+  },
+  subscribe: (listener: () => void) => {
+    toasterListeners.add(listener);
+
+    return () => {
+      toasterListeners.delete(listener);
+    };
+  },
+};
 
 interface ActionToastProps {
   description?: string | undefined;
@@ -21,13 +50,25 @@ export function ActionToast({
       return;
     }
 
-    showToast(tone, message, description);
+    let cancelled = false;
+    toasterMountStore.request();
+
+    void import("sonner").then(({ toast }) => {
+      if (!cancelled) {
+        showToast(toast, tone, message, description);
+      }
+    });
+
+    return () => {
+      cancelled = true;
+    };
   }, [description, message, tone, trigger]);
 
   return null;
 }
 
 function showToast(
+  toast: typeof sonnerToast,
   tone: ActionToastTone,
   message: string,
   description: string | undefined,

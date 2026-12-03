@@ -1,9 +1,15 @@
-import { data, useActionData, useOutletContext } from "react-router";
+import {
+  data,
+  useActionData,
+  useOutletContext,
+  type ShouldRevalidateFunctionArgs,
+} from "react-router";
 
 import type { Route } from "./+types/account.route";
 import { requireCompletedProfileSessionAllowingInactiveFromContext } from "~/features/auth/services/auth.service.server";
 import { AccountSettingsForm } from "~/features/settings/components/account-settings-form";
 import {
+  loadAccountSettings,
   submitAccountSettings,
   type AccountSettingsSubmissionResult,
 } from "~/features/settings/services/account-settings.service.server";
@@ -11,6 +17,29 @@ import type { SettingsRouteContext } from "~/features/settings/types/settings.ty
 
 interface AccountSettingsActionData {
   account: AccountSettingsSubmissionResult;
+}
+
+export async function loader({ context }: Route.LoaderArgs) {
+  const session = requireCompletedProfileSessionAllowingInactiveFromContext(context);
+
+  if (session instanceof Response) {
+    return session;
+  }
+
+  return {
+    settings: await loadAccountSettings({ session }),
+  };
+}
+
+export function shouldRevalidate({
+  actionStatus,
+  defaultShouldRevalidate,
+}: ShouldRevalidateFunctionArgs) {
+  if (actionStatus !== undefined && actionStatus >= 400) {
+    return false;
+  }
+
+  return defaultShouldRevalidate;
 }
 
 export async function action({ context, request }: Route.ActionArgs) {
@@ -35,16 +64,18 @@ export function meta() {
   return [{ title: "Account settings | Askora" }];
 }
 
-export default function AccountSettingsRoute() {
+export default function AccountSettingsRoute({
+  loaderData,
+}: Route.ComponentProps) {
   const actionData = useActionData<typeof action>();
-  const { isSuspended, settings } = useOutletContext<SettingsRouteContext>();
+  const { isSuspended } = useOutletContext<SettingsRouteContext>();
 
   return (
     <AccountSettingsForm
       isSuspended={isSuspended}
       key={getAccountSettingsFormKey(actionData?.account)}
       result={actionData?.account}
-      settings={settings.account}
+      settings={loaderData.settings}
     />
   );
 }
@@ -88,10 +119,9 @@ function getAccountSettingsFormKey(
     return "loaded";
   }
 
-  return [
-    "action",
-    result.status,
-    result.values.intent,
-    result.values.confirmation,
-  ].join(":");
+  if (!("values" in result)) {
+    return `action:${result.status}`;
+  }
+
+  return ["action", result.status, result.values.intent].join(":");
 }

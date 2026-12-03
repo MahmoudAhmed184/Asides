@@ -1,16 +1,46 @@
-import { data, useActionData, useOutletContext } from "react-router";
+import {
+  data,
+  useActionData,
+  useOutletContext,
+  type ShouldRevalidateFunctionArgs,
+} from "react-router";
 
 import type { Route } from "./+types/profile.route";
 import { requireCompletedProfileSessionFromContext } from "~/features/auth/services/auth.service.server";
 import { ProfileSettingsForm } from "~/features/settings/components/profile-settings-form";
 import {
+  loadProfileSettings,
   submitProfileSettings,
   type ProfileSettingsSubmissionResult,
+  type ProfileSettingsViewData,
 } from "~/features/settings/services/profile-settings.service.server";
 import type { SettingsRouteContext } from "~/features/settings/types/settings.types";
 
 interface ProfileSettingsActionData {
   profile: ProfileSettingsSubmissionResult;
+}
+
+export async function loader({ context }: Route.LoaderArgs) {
+  const session = requireCompletedProfileSessionFromContext(context);
+
+  if (session instanceof Response) {
+    return session;
+  }
+
+  return {
+    settings: await loadProfileSettings({ session }),
+  };
+}
+
+export function shouldRevalidate({
+  actionStatus,
+  defaultShouldRevalidate,
+}: ShouldRevalidateFunctionArgs) {
+  if (actionStatus !== undefined && actionStatus >= 400) {
+    return false;
+  }
+
+  return defaultShouldRevalidate;
 }
 
 export async function action({ context, request }: Route.ActionArgs) {
@@ -35,16 +65,18 @@ export function meta() {
   return [{ title: "Profile settings | Askora" }];
 }
 
-export default function ProfileSettingsRoute() {
+export default function ProfileSettingsRoute({
+  loaderData,
+}: Route.ComponentProps) {
   const actionData = useActionData<typeof action>();
-  const { isSuspended, settings } = useOutletContext<SettingsRouteContext>();
+  const { isSuspended } = useOutletContext<SettingsRouteContext>();
 
   return (
     <ProfileSettingsForm
       disabled={isSuspended}
-      key={getProfileSettingsFormKey(actionData?.profile)}
+      key={getProfileSettingsFormKey(actionData?.profile, loaderData.settings)}
       result={actionData?.profile}
-      settings={settings.profile}
+      settings={loaderData.settings}
     />
   );
 }
@@ -77,17 +109,20 @@ function getProfileSettingsResponseStatus(
 
 function getProfileSettingsFormKey(
   result: ProfileSettingsSubmissionResult | undefined,
+  settings: ProfileSettingsViewData,
 ) {
   if (result === undefined) {
     return "loaded";
   }
 
+  const values = result.status === "updated" ? settings.values : result.values;
+
   return [
     "action",
     result.status,
-    result.values.username,
-    result.values.displayName,
-    result.values.bio,
-    result.values.avatarSource,
+    values.username,
+    values.displayName,
+    values.bio,
+    values.avatarSource,
   ].join(":");
 }

@@ -17,6 +17,7 @@ import { createDatabaseId } from "~/lib/ids.server";
 import { parseFormData } from "~/lib/zod-form";
 
 export const MAX_MUTED_PHRASES_PER_PROFILE = 50;
+const MAX_SAFETY_BLOCKS = 100;
 
 export const safetySettingsIntentValues = [
   "update_safety",
@@ -46,11 +47,9 @@ export interface SafetySettingsFieldErrors {
 export type SafetySettingsSubmissionResult =
   | {
       status: "safety_updated";
-      values: SafetySettingsFormValues;
     }
   | {
       status: "muted_phrase_added";
-      values: SafetySettingsFormValues;
     }
   | {
       status: "muted_phrase_duplicate" | "muted_phrase_limit";
@@ -60,7 +59,6 @@ export type SafetySettingsSubmissionResult =
     }
   | {
       status: "muted_phrase_removed" | "sender_unblocked";
-      values: SafetySettingsFormValues;
     }
   | {
       status: "invalid";
@@ -151,7 +149,7 @@ export interface SafetySettingsStore {
     profileId: string;
     userId: string;
   }): Promise<StoredSafetySettings | undefined>;
-  updateAcceptingQuestions(update: AcceptingQuestionsUpdate): Promise<void>;
+  updateAcceptingQuestions(update: AcceptingQuestionsUpdate): Promise<boolean>;
   createMutedPhrase(phrase: NewMutedPhrase): Promise<"created" | "existing">;
   deleteMutedPhrase(params: {
     profileId: string;
@@ -280,7 +278,7 @@ export function createDrizzleSafetySettingsStore(
       };
     },
     async updateAcceptingQuestions(update) {
-      await database
+      const [updated] = await database
         .update(profiles)
         .set({
           acceptingQuestions: update.acceptingQuestions,
@@ -288,7 +286,10 @@ export function createDrizzleSafetySettingsStore(
         })
         .where(
           and(eq(profiles.id, update.profileId), eq(profiles.userId, update.userId)),
-        );
+        )
+        .returning({ id: profiles.id });
+
+      return updated !== undefined;
     },
     async createMutedPhrase(phrase) {
       const [inserted] = await database
@@ -342,23 +343,19 @@ async function submitKnownSafetyAction({
       return invalidResult(values, getSafetySettingsFieldErrors(parsed.error));
     }
 
-    if ((await findSettingsForAction({ session, store })) === undefined) {
-      return notFoundResult(values);
-    }
-
-    await store.updateAcceptingQuestions({
+    const updated = await store.updateAcceptingQuestions({
       profileId: session.profile.id,
       userId: session.user.id,
       acceptingQuestions: parsed.value.acceptingQuestions,
       updatedAt: now,
     });
 
+    if (!updated) {
+      return notFoundResult(values);
+    }
+
     return {
       status: "safety_updated",
-      values: {
-        ...values,
-        acceptingQuestions: parsed.value.acceptingQuestions,
-      },
     };
   }
 
@@ -393,10 +390,6 @@ async function submitKnownSafetyAction({
       return invalidResult(values, getSafetySettingsFieldErrors(parsed.error));
     }
 
-    if ((await findSettingsForAction({ session, store })) === undefined) {
-      return notFoundResult(values);
-    }
-
     await store.deleteMutedPhrase({
       profileId: session.profile.id,
       mutedPhraseId: parsed.value.mutedPhraseId,
@@ -404,10 +397,6 @@ async function submitKnownSafetyAction({
 
     return {
       status: "muted_phrase_removed",
-      values: {
-        ...values,
-        mutedPhraseId: parsed.value.mutedPhraseId,
-      },
     };
   }
 
@@ -415,10 +404,6 @@ async function submitKnownSafetyAction({
 
   if (!parsed.ok) {
     return invalidResult(values, getSafetySettingsFieldErrors(parsed.error));
-  }
-
-  if ((await findSettingsForAction({ session, store })) === undefined) {
-    return notFoundResult(values);
   }
 
   await store.deleteBlock({
@@ -429,10 +414,6 @@ async function submitKnownSafetyAction({
 
   return {
     status: "sender_unblocked",
-    values: {
-      ...values,
-      blockId: parsed.value.blockId,
-    },
   };
 }
 
@@ -508,10 +489,6 @@ async function addMutedPhrase({
 
   return {
     status: "muted_phrase_added",
-    values: {
-      ...values,
-      phrase: mutedPhrase.phrase,
-    },
   };
 }
 
@@ -665,7 +642,8 @@ async function findSafetyBlockRows({
     .from(blocks)
     .leftJoin(blockedProfiles, eq(blockedProfiles.id, blocks.blockedProfileId))
     .where(and(eq(blocks.ownerProfileId, profileId), eq(blocks.ownerUserId, userId)))
-    .orderBy(desc(blocks.createdAt));
+    .orderBy(desc(blocks.createdAt))
+    .limit(MAX_SAFETY_BLOCKS);
 
   return rows.map((row) => ({
     id: row.id,

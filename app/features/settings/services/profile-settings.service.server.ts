@@ -33,8 +33,6 @@ export interface ProfileSettingsFieldErrors {
 }
 
 export interface UsernameCooldownStatus {
-  lastChangedAt: string;
-  nextChangeAt: string;
   nextChangeDate: string;
   isActive: boolean;
 }
@@ -42,7 +40,6 @@ export interface UsernameCooldownStatus {
 export interface ProfileSettingsViewData {
   values: ProfileSettingsFormValues;
   googleAvatarUrl: string | undefined;
-  currentAvatarUrl: string | null;
   usernameCooldown: UsernameCooldownStatus | undefined;
   redirectReservationDays: number;
 }
@@ -50,7 +47,6 @@ export interface ProfileSettingsViewData {
 export type ProfileSettingsSubmissionResult =
   | {
       status: "updated";
-      values: ProfileSettingsFormValues;
       usernameChanged: boolean;
       previousUsername?: string;
       redirectUntilDate?: string;
@@ -252,7 +248,6 @@ export async function submitProfileSettings({
 
     return {
       status: "updated",
-      values: normalizedValues,
       usernameChanged: false,
     };
   }
@@ -326,7 +321,6 @@ export async function submitProfileSettings({
 
     return {
       status: "updated",
-      values: normalizedValues,
       usernameChanged: true,
       previousUsername: profile.username,
       redirectUntilDate: formatSettingsDate(oldUsernameExpiration),
@@ -515,7 +509,6 @@ function createProfileSettingsViewData({
       avatarSource,
     },
     googleAvatarUrl,
-    currentAvatarUrl: avatarSource === "google" ? googleAvatarUrl ?? null : null,
     usernameCooldown: getUsernameCooldownStatus(
       profile.activeUsernameReservation?.createdAt,
       now,
@@ -636,11 +629,13 @@ function getUsernameCooldownStatus(
 
   const nextChangeAt = addDays(lastChangedAt, USERNAME_CHANGE_COOLDOWN_DAYS);
 
+  if (nextChangeAt.getTime() <= now.getTime()) {
+    return undefined;
+  }
+
   return {
-    lastChangedAt: lastChangedAt.toISOString(),
-    nextChangeAt: nextChangeAt.toISOString(),
     nextChangeDate: formatSettingsDate(nextChangeAt),
-    isActive: nextChangeAt.getTime() > now.getTime(),
+    isActive: true,
   };
 }
 
