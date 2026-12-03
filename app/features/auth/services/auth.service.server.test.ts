@@ -4,6 +4,8 @@ import {
   auth,
   getBetterAuthSessionWithHeaders,
   getCompletedProfileGuardRedirectPath,
+  getCurrentSessionSummaryWithHeaders,
+  hasSessionTokenCookie,
   type CurrentSessionSummary,
 } from "~/features/auth/services/auth.service.server";
 
@@ -12,6 +14,49 @@ afterEach(() => {
 });
 
 describe("session cookie cache", () => {
+  it("disables Better Auth cookieCache so session_data cookies are not emitted", () => {
+    expect(auth.options.session.cookieCache).toEqual({
+      enabled: false,
+    });
+  });
+
+  it("fast-paths anonymous requests without a session token cookie", async () => {
+    const getSession = vi.spyOn(auth.api, "getSession");
+
+    expect(
+      hasSessionTokenCookie(new Request("https://app.example.test/feed")),
+    ).toBe(false);
+    expect(
+      hasSessionTokenCookie(
+        new Request("https://app.example.test/feed", {
+          headers: { Cookie: "askora_public_ask_flash=sealed; better-auth.session_token=" },
+        }),
+      ),
+    ).toBe(false);
+    expect(
+      hasSessionTokenCookie(
+        new Request("https://app.example.test/feed", {
+          headers: { Cookie: "better-auth.session_token=signed-token" },
+        }),
+      ),
+    ).toBe(true);
+    expect(
+      hasSessionTokenCookie(
+        new Request("https://app.example.test/feed", {
+          headers: { Cookie: "__Secure-better-auth.session_token=signed-token" },
+        }),
+      ),
+    ).toBe(true);
+
+    const result = await getCurrentSessionSummaryWithHeaders(
+      new Request("https://app.example.test/feed"),
+    );
+
+    expect(getSession).not.toHaveBeenCalled();
+    expect(result.session).toEqual({ status: "anonymous" });
+    expect(result.headers.getSetCookie()).toEqual([]);
+  });
+
   it("requests an authoritative session and exposes Better Auth response cookies", async () => {
     const request = new Request("https://app.example.test/settings/account", {
       headers: { Cookie: "better-auth.session_token=signed-token" },
