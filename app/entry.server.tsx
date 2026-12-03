@@ -8,6 +8,9 @@ import { renderToPipeableStream } from "react-dom/server";
 
 export const streamTimeout = 5_000;
 
+const publicDataCacheControl = "public, max-age=30, stale-while-revalidate=120";
+const privateNoStoreCacheControl = "private, no-store";
+
 export default function handleRequest(
   request: Request,
   responseStatusCode: number,
@@ -17,6 +20,14 @@ export default function handleRequest(
 ) {
   return new Promise<Response>((resolve, reject) => {
     let shellRendered = false;
+    let timeoutId: ReturnType<typeof setTimeout> | undefined;
+    const clearAbortTimeout = () => {
+      if (timeoutId !== undefined) {
+        clearTimeout(timeoutId);
+        timeoutId = undefined;
+      }
+    };
+
     const userAgent = request.headers.get("user-agent");
     const readyOption =
       (userAgent !== null && isbot(userAgent)) || routerContext.isSpaMode
@@ -29,9 +40,11 @@ export default function handleRequest(
         [readyOption]() {
           shellRendered = true;
           const body = new PassThrough();
+          body.once("close", clearAbortTimeout);
+          body.once("error", clearAbortTimeout);
           const stream = createReadableStreamFromReadable(body);
 
-          responseHeaders.set("Content-Type", "text/html");
+          applyDocumentResponseHeaders(responseHeaders, responseStatusCode);
           resolve(
             new Response(stream, {
               headers: responseHeaders,
@@ -41,6 +54,7 @@ export default function handleRequest(
           pipe(body);
         },
         onShellError(error) {
+          clearAbortTimeout();
           handleError(error, { request });
           reject(normalizeError(error));
         },
@@ -53,8 +67,79 @@ export default function handleRequest(
       },
     );
 
-    setTimeout(abort, streamTimeout + 1_000);
+    timeoutId = setTimeout(abort, streamTimeout + 1_000);
+    timeoutId.unref();
   });
+}
+
+export function handleDataRequest(
+  response: Response,
+  { request }: { request: Request },
+) {
+  const headers = new Headers(response.headers);
+
+  if (response.status >= 500) {
+    headers.set("Cache-Control", "no-store");
+  } else if (request.method !== "GET" && request.method !== "HEAD") {
+    if (!headers.has("Cache-Control")) {
+      headers.set("Cache-Control", privateNoStoreCacheControl);
+    }
+  } else {
+    if (!headers.has("Cache-Control")) {
+      const isPubliclyCacheable =
+        response.status === 200 &&
+        !request.headers.has("Cookie") &&
+        !request.headers.has("Authorization") &&
+        !headers.has("Set-Cookie");
+
+      headers.set(
+        "Cache-Control",
+        isPubliclyCacheable
+          ? publicDataCacheControl
+          : privateNoStoreCacheControl,
+      );
+    }
+
+    appendVaryHeader(headers, "Cookie");
+  }
+
+  return new Response(response.body, {
+    headers,
+    status: response.status,
+    statusText: response.statusText,
+  });
+}
+
+function applyDocumentResponseHeaders(
+  headers: Headers,
+  responseStatusCode: number,
+) {
+  headers.set("Content-Type", "text/html");
+
+  if (responseStatusCode >= 500) {
+    headers.set("Cache-Control", "no-store");
+  } else if (!headers.has("Cache-Control")) {
+    headers.set("Cache-Control", privateNoStoreCacheControl);
+  }
+}
+
+function appendVaryHeader(headers: Headers, value: string) {
+  const existing = headers.get("Vary");
+
+  if (existing === null || existing.trim() === "") {
+    headers.set("Vary", value);
+    return;
+  }
+
+  const existingValues = existing
+    .split(",")
+    .map((headerValue) => headerValue.trim().toLowerCase());
+
+  if (existingValues.includes(value.toLowerCase())) {
+    return;
+  }
+
+  headers.set("Vary", `${existing}, ${value}`);
 }
 
 export function handleError(

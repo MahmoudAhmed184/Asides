@@ -2,13 +2,18 @@ import type { Route } from "./+types/auth.$.route";
 
 import { auth } from "~/features/auth/services/auth.service.server";
 import { checkGoogleSignInRateLimit } from "~/features/auth/services/google-sign-in-rate-limit.server";
-import { clearTemporaryInviteCookieHeader } from "~/features/auth/services/invite.service.server";
+import {
+  clearTemporaryInviteCookieHeader,
+  TEMPORARY_INVITE_COOKIE_NAME,
+} from "~/features/auth/services/invite.service.server";
 import { checkMagicLinkRateLimit } from "~/features/auth/services/magic-link-rate-limit.server";
 import { magicLinkRequestSchema } from "~/features/auth/validations/magic-link.validations";
 
+const noStoreHeaders = { "Cache-Control": "no-store" };
+
 export async function loader({ request, url }: Route.LoaderArgs) {
   if (isAuthHealthCheck(url)) {
-    return Response.json({ status: "ok" });
+    return Response.json({ status: "ok" }, { headers: noStoreHeaders });
   }
 
   return handleAuthRequest(request);
@@ -30,12 +35,30 @@ function isAuthHealthCheck(url: URL) {
 
 async function handleAuthRequest(request: Request) {
   const response = await auth.handler(request);
+  const shouldClearCookie =
+    shouldClearTemporaryInviteCookie(new URL(request.url).pathname) &&
+    hasTemporaryInviteCookie(request);
+  const needsCacheControl = !response.headers.has("Cache-Control");
 
-  if (shouldClearTemporaryInviteCookie(new URL(request.url).pathname)) {
-    return withClearedTemporaryInviteCookie(response);
+  if (!shouldClearCookie && !needsCacheControl) {
+    return response;
   }
 
-  return response;
+  const headers = new Headers(response.headers);
+
+  if (needsCacheControl) {
+    headers.set("Cache-Control", "no-store");
+  }
+
+  if (shouldClearCookie) {
+    headers.append("Set-Cookie", clearTemporaryInviteCookieHeader());
+  }
+
+  return new Response(response.body, {
+    headers,
+    status: response.status,
+    statusText: response.statusText,
+  });
 }
 
 async function checkDirectSignInRateLimit(request: Request) {
@@ -121,6 +144,7 @@ function createRateLimitResponse(message: string, retryAfterSeconds: number) {
     {
       status: 429,
       headers: {
+        "Cache-Control": "no-store",
         "Retry-After": String(retryAfterSeconds),
       },
     },
@@ -131,13 +155,15 @@ function shouldClearTemporaryInviteCookie(pathname: string) {
   return pathname.includes("/callback/") || pathname.endsWith("/magic-link/verify");
 }
 
-function withClearedTemporaryInviteCookie(response: Response) {
-  const headers = new Headers(response.headers);
-  headers.append("Set-Cookie", clearTemporaryInviteCookieHeader());
+function hasTemporaryInviteCookie(request: Request) {
+  const cookieHeader = request.headers.get("cookie");
 
-  return new Response(response.body, {
-    headers,
-    status: response.status,
-    statusText: response.statusText,
-  });
+  if (cookieHeader === null) {
+    return false;
+  }
+
+  const cookiePrefix = `${TEMPORARY_INVITE_COOKIE_NAME}=`;
+  return cookieHeader
+    .split(";")
+    .some((cookie) => cookie.trim().startsWith(cookiePrefix));
 }
