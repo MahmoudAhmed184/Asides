@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, inArray, isNotNull, isNull } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNotNull, isNull, sql } from "drizzle-orm";
 
 import { getRuntimeDatabase, type RuntimeDatabase } from "~/db/client.server";
 import {
@@ -12,7 +12,10 @@ import {
   threadItems,
   threads,
 } from "~/db/schema";
-import type { QuestionGenerationModelPreference } from "~/features/question-generation/question-generation.constants";
+import {
+  QUESTION_GENERATION_DISCLOSURE_VERSION,
+  type QuestionGenerationModelPreference,
+} from "~/features/question-generation/question-generation.constants";
 import type { StoredQuestionGenerationCredential } from "~/features/question-generation/question-generation.crypto.server";
 import { QuestionGenerationError } from "~/features/question-generation/question-generation.errors";
 import { createDatabaseId } from "~/lib/ids.server";
@@ -89,8 +92,18 @@ export interface StoredQuestionGenerationSettings {
   dataDisclosureAcceptedAt: Date | null;
 }
 
+export interface StoredQuestionGenerationSettingsSummary {
+  connected: boolean;
+  disclosureAcknowledged: boolean;
+  modelPreference: QuestionGenerationModelPreference;
+  questionInterests: string[];
+}
+
 export interface QuestionGenerationSettingsRepository {
   findSettings(ownerUserId: string): Promise<StoredQuestionGenerationSettings | undefined>;
+  findSettingsSummary(
+    ownerUserId: string,
+  ): Promise<StoredQuestionGenerationSettingsSummary | undefined>;
   savePreferences(params: {
     ownerUserId: string;
     modelPreference: QuestionGenerationModelPreference;
@@ -149,6 +162,20 @@ export function createDrizzleQuestionGenerationSettingsRepository(
           dataDisclosureVersion: questionGenerationSettings.dataDisclosureVersion,
           dataDisclosureAcceptedAt:
             questionGenerationSettings.dataDisclosureAcceptedAt,
+        })
+        .from(questionGenerationSettings)
+        .where(eq(questionGenerationSettings.ownerUserId, ownerUserId))
+        .limit(1);
+
+      return settings;
+    },
+    async findSettingsSummary(ownerUserId) {
+      const [settings] = await database
+        .select({
+          connected: sql<boolean>`${questionGenerationSettings.geminiKeyCiphertext} is not null`,
+          disclosureAcknowledged: sql<boolean>`coalesce(${questionGenerationSettings.dataDisclosureVersion} = ${QUESTION_GENERATION_DISCLOSURE_VERSION} and ${questionGenerationSettings.dataDisclosureAcceptedAt} is not null, false)`,
+          modelPreference: questionGenerationSettings.modelPreference,
+          questionInterests: questionGenerationSettings.questionInterests,
         })
         .from(questionGenerationSettings)
         .where(eq(questionGenerationSettings.ownerUserId, ownerUserId))
@@ -342,7 +369,7 @@ export function createDrizzleQuestionGenerationRepository(
         .select({
           id: threadItems.id,
           question: threadItems.displayQuestionText,
-          answer: threadItems.answerText,
+          answer: sql<string>`left(${threadItems.answerText}, 1000)`,
           pinPosition: pinnedAnswers.position,
           publishedAt: threadItems.publishedAt,
         })

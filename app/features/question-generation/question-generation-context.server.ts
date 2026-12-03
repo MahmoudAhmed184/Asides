@@ -7,6 +7,18 @@ export const MAX_CONTEXT_PUBLISHED_PAIRS = 20;
 export const MAX_CONTEXT_PINNED_PAIRS = 3;
 export const MAX_CONTEXT_ANSWER_CHARACTERS = 1_000;
 export const MAX_CONTEXT_SERIALIZED_CHARACTERS = 30_000;
+export const MAX_WIRE_CONTEXT_ANSWER_CHARACTERS = 350;
+export const MAX_WIRE_CONTEXT_UTF8_BYTES = 12_000;
+
+interface CompactQuestionGenerationWireContext {
+  topic?: string;
+  profile: {
+    displayName: string;
+    bio?: string;
+  };
+  interests?: string[];
+  publishedPairs?: [string, string][];
+}
 
 export interface QuestionGenerationContextProfile {
   displayName: string;
@@ -63,6 +75,34 @@ export function buildQuestionGenerationContext(
 
 export function serializeQuestionGenerationContext(context: QuestionGenerationContext) {
   return JSON.stringify(context);
+}
+
+export function serializeCompactQuestionGenerationContext(
+  context: QuestionGenerationContext,
+  maxUtf8Bytes = MAX_WIRE_CONTEXT_UTF8_BYTES,
+) {
+  const wire: CompactQuestionGenerationWireContext = {
+    ...(context.topic.length > 0 ? { topic: context.topic } : {}),
+    profile: {
+      displayName: context.profile.displayName,
+      ...(context.profile.bio !== null && context.profile.bio.length > 0
+        ? { bio: context.profile.bio }
+        : {}),
+    },
+    ...(context.interests.length > 0
+      ? { interests: [...context.interests] }
+      : {}),
+    ...(context.publishedPairs.length > 0
+      ? {
+          publishedPairs: context.publishedPairs.map((pair) => [
+            pair.question,
+            clipUnicode(pair.answer, MAX_WIRE_CONTEXT_ANSWER_CHARACTERS),
+          ]),
+        }
+      : {}),
+  };
+
+  return clipCompactWireContextToUtf8Limit(wire, maxUtf8Bytes);
 }
 
 function selectPublishedPairs(pairs: QuestionGenerationContextPair[]) {
@@ -140,4 +180,97 @@ function clipToSerializedLimit(
 
 function clipUnicode(value: string, maximumCharacters: number) {
   return Array.from(value).slice(0, maximumCharacters).join("");
+}
+
+function clipCompactWireContextToUtf8Limit(
+  wire: CompactQuestionGenerationWireContext,
+  maxUtf8Bytes: number,
+) {
+  const serialize = () => JSON.stringify(wire);
+
+  trimArrayFieldToUtf8Limit(wire.publishedPairs, maxUtf8Bytes, serialize, () => {
+    delete wire.publishedPairs;
+  });
+  trimArrayFieldToUtf8Limit(wire.interests, maxUtf8Bytes, serialize, () => {
+    delete wire.interests;
+  });
+
+  clipOptionalFieldToUtf8Limit(
+    wire.profile.bio,
+    maxUtf8Bytes,
+    (candidate) => {
+      if (candidate === undefined) {
+        delete wire.profile.bio;
+      } else {
+        wire.profile.bio = candidate;
+      }
+    },
+    serialize,
+  );
+  clipOptionalFieldToUtf8Limit(
+    wire.topic,
+    maxUtf8Bytes,
+    (candidate) => {
+      if (candidate === undefined) {
+        delete wire.topic;
+      } else {
+        wire.topic = candidate;
+      }
+    },
+    serialize,
+  );
+
+  return serialize();
+}
+
+function trimArrayFieldToUtf8Limit(
+  items: unknown[] | undefined,
+  maxUtf8Bytes: number,
+  serialize: () => string,
+  clearField: () => void,
+) {
+  if (items === undefined) {
+    return;
+  }
+
+  while (items.length > 0 && utf8ByteLength(serialize()) > maxUtf8Bytes) {
+    items.pop();
+  }
+
+  if (items.length === 0) {
+    clearField();
+  }
+}
+
+function clipOptionalFieldToUtf8Limit(
+  value: string | undefined,
+  maxUtf8Bytes: number,
+  setField: (candidate: string | undefined) => void,
+  serialize: () => string,
+) {
+  if (value === undefined || utf8ByteLength(serialize()) <= maxUtf8Bytes) {
+    return;
+  }
+
+  const characters = Array.from(value);
+  let lower = 0;
+  let upper = characters.length;
+
+  while (lower < upper) {
+    const middle = Math.ceil((lower + upper) / 2);
+    const candidate = characters.slice(0, middle).join("");
+    setField(candidate.length === 0 ? undefined : candidate);
+    if (utf8ByteLength(serialize()) <= maxUtf8Bytes) {
+      lower = middle;
+    } else {
+      upper = middle - 1;
+    }
+  }
+
+  const finalValue = characters.slice(0, lower).join("");
+  setField(finalValue.length === 0 ? undefined : finalValue);
+}
+
+function utf8ByteLength(value: string) {
+  return Buffer.byteLength(value, "utf8");
 }

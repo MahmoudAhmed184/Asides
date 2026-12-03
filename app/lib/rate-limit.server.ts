@@ -158,15 +158,14 @@ async function checkDatabaseRollingRateLimit(
     })
     .returning({
       count: authRateLimits.count,
-      requestTimestamps: authRateLimits.requestTimestamps,
+      oldestTimestamp: sql<string | null>`${authRateLimits.requestTimestamps}[1]`,
     });
 
-  const requestTimestamps = counter?.requestTimestamps ?? [now];
   if ((counter?.count ?? 1) <= options.max) {
     return { allowed: true };
   }
 
-  const oldest = requestTimestamps[0] ?? now;
+  const oldest = parseOldestTimestamp(counter?.oldestTimestamp, now);
   return {
     allowed: false,
     retryAfterSeconds: Math.max(
@@ -174,6 +173,24 @@ async function checkDatabaseRollingRateLimit(
       Math.ceil((oldest + windowMilliseconds - now) / 1000),
     ),
   };
+}
+
+function parseOldestTimestamp(
+  value: string | number | null | undefined,
+  fallback: number,
+) {
+  if (typeof value === "number" && Number.isFinite(value)) {
+    return value;
+  }
+
+  if (typeof value === "string" && value.trim().length > 0) {
+    const parsed = Number(value);
+    if (Number.isFinite(parsed)) {
+      return parsed;
+    }
+  }
+
+  return fallback;
 }
 
 function checkMemoryRateLimit(options: RateLimitOptions, now: number) {

@@ -18,9 +18,20 @@ describe("generateGeminiQuestions", () => {
           generateContent: ({ model, contents, config }) => {
             models.push(model);
             if (models.length === 1) return Promise.reject(providerError({ status: 404 }));
-            expect(contents).toContain("Quoted user context JSON:");
+            expect(contents).toBe('Quoted user context JSON: {"profile":{"displayName":"Person"}}');
             expect(contents).not.toContain("Return JSON only matching the provided schema");
             expect(config.systemInstruction).toContain("Requested count: 3.");
+            expect(config.systemInstruction).toContain("Selected language: english.");
+            expect(typeof config.systemInstruction).toBe("string");
+            expect(
+              Buffer.byteLength(
+                typeof config.systemInstruction === "string"
+                  ? config.systemInstruction
+                  : "",
+                "utf8",
+              ),
+            ).toBeLessThan(600);
+            expect(config.maxOutputTokens).toBe(736);
             expect(config.responseMimeType).toBe("application/json");
             expect(config.responseJsonSchema).not.toHaveProperty("$schema");
             expect(config.responseJsonSchema).toMatchObject({
@@ -63,6 +74,62 @@ describe("generateGeminiQuestions", () => {
 
     expect(observedThinkingLevel).toBe(ThinkingLevel.MINIMAL);
     expect(result.modelUsed).toBe("gemini-3.5-flash-lite");
+  });
+
+  it("caps maxOutputTokens and sends compact tuple context within 12_000 UTF-8 bytes", async () => {
+    let observedContents = "";
+    let observedMaxOutputTokens: number | undefined;
+
+    await generateGeminiQuestions({
+      apiKey: "test-key",
+      preference: "gemini-3.8-flash",
+      requestedCount: 10,
+      context: {
+        language: "egyptian_arabic",
+        style: "personal",
+        topic: "Learning",
+        profile: { displayName: "Person", bio: "Short bio" },
+        interests: ["Books"],
+        publishedPairs: Array.from({ length: 20 }, (_, index) => ({
+          question: `Question ${String(index)}?`,
+          answer: "😀".repeat(500),
+        })),
+      },
+      clientFactory: () => ({
+        models: {
+          generateContent: ({ contents, config }) => {
+            observedContents = contents;
+            observedMaxOutputTokens = config.maxOutputTokens;
+            return Promise.resolve({
+              text: JSON.stringify({
+                questions: Array.from({ length: 10 }, (_, index) => ({
+                  text: `Question ${String(index)}?`,
+                })),
+              }),
+            });
+          },
+        },
+      }),
+    });
+
+    expect(observedMaxOutputTokens).toBe(1_856);
+    expect(Buffer.byteLength(observedContents, "utf8")).toBeLessThanOrEqual(12_000);
+    expect(observedContents.startsWith("Quoted user context JSON: ")).toBe(true);
+
+    const payload = JSON.parse(
+      observedContents.slice("Quoted user context JSON: ".length),
+    ) as {
+      language?: unknown;
+      style?: unknown;
+      topic?: string;
+      publishedPairs?: [string, string][];
+    };
+
+    expect(payload.language).toBeUndefined();
+    expect(payload.style).toBeUndefined();
+    expect(payload.topic).toBe("Learning");
+    expect(Array.isArray(payload.publishedPairs?.[0])).toBe(true);
+    expect(Array.from(payload.publishedPairs?.[0]?.[1] ?? "")).toHaveLength(350);
   });
 
   it("does not expose provider detail on non-fallback failures", async () => {
