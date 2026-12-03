@@ -5,9 +5,35 @@ export type ActionToastTone = "error" | "info" | "success" | "warning";
 
 const TOASTER_MOUNT_EVENT = "askora:toaster-mount";
 const TOASTER_MOUNT_KEY = Symbol.for("askora.toasterMountRequested");
+const TOASTER_HOST_MOUNTED_KEY = Symbol.for("askora.toasterHostMounted");
+const TOASTER_READY_EVENT = "askora:toaster-ready";
+const TOASTER_READY_KEY = Symbol.for("askora.toasterReady");
 
 function getToasterMountGlobal() {
   return globalThis as Record<symbol, boolean | undefined>;
+}
+
+function waitForToasterReady(): Promise<void> {
+  if (typeof window === "undefined") {
+    return Promise.resolve();
+  }
+
+  const globals = getToasterMountGlobal();
+
+  if (
+    globals[TOASTER_READY_KEY] === true ||
+    globals[TOASTER_HOST_MOUNTED_KEY] !== true
+  ) {
+    return Promise.resolve();
+  }
+
+  return new Promise((resolve) => {
+    const onReady = () => {
+      window.removeEventListener(TOASTER_READY_EVENT, onReady);
+      resolve();
+    };
+    window.addEventListener(TOASTER_READY_EVENT, onReady, { once: true });
+  });
 }
 
 let toasterRequested = false;
@@ -43,6 +69,7 @@ export const toasterMountStore = {
       toasterListeners.delete(listener);
     };
   },
+  whenReady: waitForToasterReady,
 };
 
 interface ActionToastProps {
@@ -66,11 +93,13 @@ export function ActionToast({
     let cancelled = false;
     toasterMountStore.request();
 
-    void import("sonner").then(({ toast }) => {
-      if (!cancelled) {
-        showToast(toast, tone, message, description);
-      }
-    });
+    void Promise.all([import("sonner"), waitForToasterReady()]).then(
+      ([{ toast }]) => {
+        if (!cancelled) {
+          showToast(toast, tone, message, description);
+        }
+      },
+    );
 
     return () => {
       cancelled = true;

@@ -166,10 +166,16 @@ async function copyProfileLink(username: string) {
 
   try {
     await navigator.clipboard.writeText(profileUrl);
-    const { toast } = await import("sonner");
+    const [{ toast }] = await Promise.all([
+      import("sonner"),
+      toasterMountStore.whenReady(),
+    ]);
     toast.success("Profile URL copied.", { id: "profile-url-copied" });
   } catch {
-    const { toast } = await import("sonner");
+    const [{ toast }] = await Promise.all([
+      import("sonner"),
+      toasterMountStore.whenReady(),
+    ]);
     toast.error("Could not copy profile URL.", {
       id: "profile-url-copy-unavailable",
     });

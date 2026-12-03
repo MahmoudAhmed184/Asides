@@ -80,6 +80,7 @@ const LazyToaster = lazy(() =>
 
 const TOASTER_MOUNT_EVENT = "askora:toaster-mount";
 const TOASTER_MOUNT_KEY = Symbol.for("askora.toasterMountRequested");
+const TOASTER_HOST_MOUNTED_KEY = Symbol.for("askora.toasterHostMounted");
 const ANSWER_MODAL_QUESTION_ID_PARAM = "answerQuestionId";
 const THREAD_MODAL_USERNAME_PARAM = "threadUsername";
 const THREAD_MODAL_PUBLIC_ID_PARAM = "threadPublicId";
@@ -98,9 +99,12 @@ function subscribeToasterMount(listener: () => void) {
     return () => undefined;
   }
 
+  const globals = globalThis as Record<symbol, boolean | undefined>;
+  globals[TOASTER_HOST_MOUNTED_KEY] = true;
   window.addEventListener(TOASTER_MOUNT_EVENT, listener);
 
   return () => {
+    globals[TOASTER_HOST_MOUNTED_KEY] = false;
     window.removeEventListener(TOASTER_MOUNT_EVENT, listener);
   };
 }

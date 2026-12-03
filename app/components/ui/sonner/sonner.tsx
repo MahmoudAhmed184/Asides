@@ -1,6 +1,10 @@
+import { useEffect } from "react";
 import { Toaster as Sonner, type ToasterProps } from "sonner";
 
 import { cn } from "~/lib/utils";
+
+const TOASTER_READY_EVENT = "askora:toaster-ready";
+const TOASTER_READY_KEY = Symbol.for("askora.toasterReady");
 
 const toastIconProps = {
   "aria-hidden": true,
@@ -74,6 +78,19 @@ function Toaster({
   toastOptions,
   ...props
 }: ToasterProps) {
+  useEffect(() => {
+    const globals = globalThis as Record<symbol, boolean | undefined>;
+    globals[TOASTER_READY_KEY] = true;
+
+    if (typeof window !== "undefined") {
+      window.dispatchEvent(new Event(TOASTER_READY_EVENT));
+    }
+
+    return () => {
+      globals[TOASTER_READY_KEY] = false;
+    };
+  }, []);
+
   return (
     <Sonner
       className={cn("toaster group", className)}
