@@ -1,8 +1,5 @@
 import {
-  AtSign,
-  IdCard,
   Image,
-  MessageSquareText,
   RotateCcw,
   Save,
   TriangleAlert,
@@ -80,26 +77,19 @@ export function ProfileSettingsForm({
         <fieldset className="contents" disabled={disabled}>
           <Field data-invalid={usernameMessage !== undefined ? true : undefined}>
             <FieldLabel htmlFor="username">Username</FieldLabel>
-            <div className="relative">
-              <AtSign
-                aria-hidden="true"
-                className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
-              />
-              <Input
-                aria-describedby="username-description username-message"
-                aria-invalid={usernameMessage !== undefined}
-                autoComplete="username"
-                className="pl-9"
-                id="username"
-                inputMode="text"
-                name="username"
-                onChange={(event) => {
-                  setUsername(event.currentTarget.value);
-                }}
-                placeholder="your_name"
-                value={username}
-              />
-            </div>
+            <Input
+              aria-describedby="username-description username-message"
+              aria-invalid={usernameMessage !== undefined}
+              autoComplete="username"
+              id="username"
+              inputMode="text"
+              name="username"
+              onChange={(event) => {
+                setUsername(event.currentTarget.value);
+              }}
+              placeholder="your_name"
+              value={username}
+            />
             <FieldDescription id="username-description">
               Lowercase letters, numbers, and underscores only. Previous
               usernames stay reserved and redirect for{" "}
@@ -127,26 +117,19 @@ export function ProfileSettingsForm({
             data-invalid={fieldErrors.displayName !== undefined ? true : undefined}
           >
             <FieldLabel htmlFor="displayName">Display name</FieldLabel>
-            <div className="relative">
-              <IdCard
-                aria-hidden="true"
-                className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
-              />
-              <Input
-                aria-describedby="display-name-message"
-                aria-invalid={fieldErrors.displayName !== undefined}
-                autoComplete="name"
-                className="pl-9"
-                id="displayName"
-                maxLength={50}
-                name="displayName"
-                onChange={(event) => {
-                  setDisplayName(event.currentTarget.value);
-                }}
-                placeholder="Your display name"
-                value={displayName}
-              />
-            </div>
+            <Input
+              aria-describedby="display-name-message"
+              aria-invalid={fieldErrors.displayName !== undefined}
+              autoComplete="name"
+              id="displayName"
+              maxLength={50}
+              name="displayName"
+              onChange={(event) => {
+                setDisplayName(event.currentTarget.value);
+              }}
+              placeholder="Your display name"
+              value={displayName}
+            />
             <ValidationMessage
               id="display-name-message"
               message={fieldErrors.displayName}
@@ -156,29 +139,22 @@ export function ProfileSettingsForm({
           <Field data-invalid={fieldErrors.bio !== undefined ? true : undefined}>
             <div className="flex items-center justify-between gap-3">
               <FieldLabel htmlFor="bio">Bio</FieldLabel>
-              <span className="text-xs tabular-nums text-muted-foreground">
+              <span className="font-mono text-xs tabular-nums text-muted-foreground">
                 {bio.length}/{bioMaxLength}
               </span>
             </div>
-            <div className="relative">
-              <MessageSquareText
-                aria-hidden="true"
-                className="pointer-events-none absolute left-3 top-3 size-4 text-muted-foreground"
-              />
-              <Textarea
-                aria-describedby="bio-description bio-message"
-                aria-invalid={fieldErrors.bio !== undefined}
-                className="pl-9"
-                id="bio"
-                maxLength={bioMaxLength}
-                name="bio"
-                onChange={(event) => {
-                  setBio(event.currentTarget.value);
-                }}
-                placeholder="Optional: tell visitors what they can ask about."
-                value={bio}
-              />
-            </div>
+            <Textarea
+              aria-describedby="bio-description bio-message"
+              aria-invalid={fieldErrors.bio !== undefined}
+              id="bio"
+              maxLength={bioMaxLength}
+              name="bio"
+              onChange={(event) => {
+                setBio(event.currentTarget.value);
+              }}
+              placeholder="Optional: tell visitors what they can ask about."
+              value={bio}
+            />
             <FieldDescription id="bio-description">
               Optional public copy shown on profile previews.
             </FieldDescription>
@@ -274,7 +250,7 @@ function AvatarSourceOption({
         value={value}
       />
       <span className="flex min-w-0 flex-1 items-start gap-3">
-        <span className="flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-secondary text-sm font-semibold text-secondary-foreground">
+        <span className="flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-full border bg-card text-sm font-semibold text-foreground">
           {imageUrl === undefined ? (
             <Image aria-hidden="true" className="size-4" />
           ) : (

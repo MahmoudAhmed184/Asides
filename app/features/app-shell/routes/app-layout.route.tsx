@@ -100,10 +100,10 @@ export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
   const content = (
     <section
       aria-labelledby="app-route-error-title"
-      className="mx-auto flex w-full max-w-2xl flex-col gap-4 rounded-3xl border bg-card p-6 text-card-foreground shadow-card"
+      className="mx-auto flex w-full max-w-2xl flex-col gap-4 rounded-2xl border bg-card p-6 text-card-foreground shadow-card"
     >
       <h1
-        className="font-serif text-3xl font-bold text-primary"
+        className="font-serif text-3xl font-semibold text-primary"
         id="app-route-error-title"
       >
         {title}

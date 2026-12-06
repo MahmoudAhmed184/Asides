@@ -1,5 +1,5 @@
 import { render, screen } from "@testing-library/react";
-import { Bell, House } from "lucide-react";
+import { Bell, House, Inbox, Settings, ShieldCheck, UserRound } from "lucide-react";
 import { MemoryRouter } from "react-router";
 import { describe, expect, it, vi } from "vitest";
 
@@ -52,6 +52,22 @@ describe("FloatingPillNav", () => {
     expect(
       notifications.querySelector("[aria-hidden='true'].bg-accent"),
     ).toBeInTheDocument();
+
+    const activeNav = render(
+      <MemoryRouter>
+        <FloatingPillNav activeValue="notifications" items={items} />
+      </MemoryRouter>,
+    );
+    const activeNotifications = activeNav.container.querySelector(
+      "a[aria-label='Notifications'], a[href='/notifications']",
+    );
+
+    expect(
+      activeNotifications?.querySelector(
+        "[aria-hidden='true'].bg-primary-foreground",
+      ),
+    ).toBeInTheDocument();
+    activeNav.unmount();
   });
 
   it("exposes a focus ring on every link", () => {
@@ -76,6 +92,12 @@ describe("FloatingPillNav", () => {
           ? rectangle({ left: 140, width: 100 })
           : rectangle({ left: 30, width: 90 });
       });
+    const clientLeft = vi
+      .spyOn(HTMLElement.prototype, "clientLeft", "get")
+      .mockReturnValue(1);
+    const clientTop = vi
+      .spyOn(HTMLElement.prototype, "clientTop", "get")
+      .mockReturnValue(1);
     const { container, rerender } = renderNav();
 
     rerender(
@@ -90,7 +112,7 @@ describe("FloatingPillNav", () => {
 
     expect(
       container.querySelector("[data-slot='floating-pill-nav-capsule']"),
-    ).toHaveStyle({ left: "120px", width: "100px" });
+    ).toHaveStyle({ left: "119px", top: "-1px", width: "100px" });
     expect(screen.getByRole("link", { name: "Feed" })).toHaveAttribute(
       "aria-current",
       "page",
@@ -99,7 +121,41 @@ describe("FloatingPillNav", () => {
       screen.getByRole("link", { name: "Notifications" }),
     ).not.toHaveAttribute("aria-current");
 
+    clientLeft.mockRestore();
+    clientTop.mockRestore();
     getBoundingClientRect.mockRestore();
+  });
+
+  it("supports 6-item admin navigation without forcing equal compressed tablet widths", () => {
+    const adminItems: FloatingPillNavItem[] = [
+      { value: "feed", to: "/feed", label: "Feed", icon: House },
+      { value: "inbox", to: "/inbox", label: "Inbox", icon: Inbox },
+      {
+        value: "notifications",
+        to: "/notifications",
+        label: "Notifications",
+        icon: Bell,
+        hasIndicator: true,
+      },
+      { value: "profile", to: "/mod", label: "Profile", icon: UserRound },
+      { value: "settings", to: "/settings/profile", label: "Settings", icon: Settings },
+      { value: "admin", to: "/admin", label: "Admin", icon: ShieldCheck },
+    ];
+
+    render(
+      <MemoryRouter>
+        <FloatingPillNav
+          activeValue="admin"
+          className="md:max-w-[52rem]"
+          items={adminItems}
+        />
+      </MemoryRouter>,
+    );
+
+    const adminLink = screen.getByRole("link", { name: "Admin" });
+    expect(adminLink).toHaveAttribute("aria-current", "page");
+    expect(adminLink).toHaveClass("sm:flex-auto");
+    expect(adminLink).not.toHaveClass("md:flex-1");
   });
 });
 

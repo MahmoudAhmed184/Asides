@@ -67,48 +67,53 @@ function DraftCard({
   });
 
   return (
-    <article className="flex flex-col gap-4 rounded-3xl border bg-card p-6 text-card-foreground shadow-card transition-[border-color] duration-[250ms] ease-[ease] hover:border-border-strong">
-      <header className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
-        <div className="flex min-w-0 flex-col gap-2">
-          <DraftQuestionSender draft={draft} />
-          <p
-            className="break-words font-serif text-xl font-bold italic leading-8 text-foreground"
-            dir={draft.direction}
-          >
-            {draft.questionText}
-          </p>
-        </div>
-        <div className="flex shrink-0 flex-wrap gap-2">
-          <Button asChild size="sm" variant="outline">
-            <Link
-              defaultShouldRevalidate={false}
-              id={answerHref.focusReturnId}
-              mask={answerHref.mask}
-              preventScrollReset
-              to={answerHref.to}
-            >
-              <PencilLine data-icon="inline-start" />
-              Continue
-            </Link>
-          </Button>
-          <Form action="/drafts" method="post">
-            <input name="intent" type="hidden" value="delete" />
-            <input
-              name="questionPublicId"
-              type="hidden"
-              value={draft.questionPublicId}
-            />
-            <Button disabled={disabled} size="sm" type="submit" variant="ghost">
-              <Trash2 data-icon="inline-start" />
-              Discard
-            </Button>
-          </Form>
-        </div>
+    <article className="flex flex-col gap-4 rounded-2xl border bg-card p-5 text-card-foreground shadow-card sm:p-6">
+      <header className="flex min-w-0 flex-col gap-2">
+        <DraftQuestionSender draft={draft} />
+        <p
+          className="break-words font-serif text-xl font-semibold italic leading-8 text-foreground"
+          dir={draft.direction}
+        >
+          {draft.questionText}
+        </p>
       </header>
 
       <p className="whitespace-pre-wrap break-words text-sm leading-6 text-muted-foreground">
         {draft.answerPreview}
       </p>
+
+      <footer className="flex flex-wrap items-center gap-2 border-t border-dashed pt-4">
+        <Button asChild className="h-10 sm:h-9" size="sm" variant="outline">
+          <Link
+            defaultShouldRevalidate={false}
+            id={answerHref.focusReturnId}
+            mask={answerHref.mask}
+            preventScrollReset
+            to={answerHref.to}
+          >
+            <PencilLine data-icon="inline-start" />
+            Continue
+          </Link>
+        </Button>
+        <Form action="/drafts" method="post">
+          <input name="intent" type="hidden" value="delete" />
+          <input
+            name="questionPublicId"
+            type="hidden"
+            value={draft.questionPublicId}
+          />
+          <Button
+            className="h-10 sm:h-9"
+            disabled={disabled}
+            size="sm"
+            type="submit"
+            variant="ghost"
+          >
+            <Trash2 data-icon="inline-start" />
+            Discard
+          </Button>
+        </Form>
+      </footer>
     </article>
   );
 }

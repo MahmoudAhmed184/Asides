@@ -102,26 +102,22 @@ function PublicThreadPage({
   page: Extract<PublicThreadPageData, { status: "available" }>;
 }) {
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
+    <div className="mx-auto flex w-full max-w-3xl flex-col gap-4">
       <h1 className="sr-only">
         {page.profile.displayName}&apos;s answer thread
       </h1>
-      {betaNoindex ? (
-        <div className="flex justify-end">
-          <BetaNoindexBadge />
-        </div>
-      ) : null}
-
-      <PublicThreadCard page={page} />
+      <PublicThreadCard betaNoindex={betaNoindex} page={page} />
     </div>
   );
 }
 
 function PublicThreadCard({
+  betaNoindex = false,
   followUpTimingToken,
   inlineFollowUp = false,
   page,
 }: {
+  betaNoindex?: boolean | undefined;
   page: Extract<PublicThreadPageData, { status: "available" }>;
   inlineFollowUp?: boolean | undefined;
   followUpTimingToken?: string | undefined;
@@ -129,9 +125,10 @@ function PublicThreadCard({
   const answerCount = page.items.filter(isAnswerItem).length;
 
   return (
-    <section className="overflow-hidden rounded-3xl border bg-card text-card-foreground shadow-card">
+    <section className="overflow-hidden rounded-2xl border bg-card text-card-foreground shadow-card">
       <PublicThreadHeader
         answerCount={answerCount}
+        betaNoindex={betaNoindex}
         canReport={page.canReport}
         follow={page.follow}
         profile={page.profile}
@@ -203,7 +200,7 @@ function PublicThreadFollowUpPanel({
       <footer className="border-t border-dashed px-6 py-6 sm:px-7">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex flex-col gap-1">
-            <h2 className="text-sm font-bold text-foreground">
+            <h2 className="text-sm font-semibold text-foreground">
               Follow-up question
             </h2>
             <p className="text-sm leading-6 text-muted-foreground">
@@ -260,6 +257,7 @@ function UnavailablePublicThread({
 
 function PublicThreadHeader({
   answerCount,
+  betaNoindex,
   canReport,
   follow,
   profile,
@@ -267,6 +265,7 @@ function PublicThreadHeader({
   reserveCloseSpace,
 }: {
   answerCount: number;
+  betaNoindex: boolean;
   canReport: boolean;
   follow: Extract<PublicThreadPageData, { status: "available" }>["follow"];
   profile: PublicThreadProfileView;
@@ -276,24 +275,27 @@ function PublicThreadHeader({
   return (
     <header
       className={cn(
-        "flex flex-col gap-3 px-6 py-5 sm:flex-row sm:items-start sm:justify-between sm:px-7 sm:py-6",
+        "flex flex-col gap-3 bg-surface/50 px-6 py-5 sm:flex-row sm:items-start sm:justify-between sm:px-7",
         reserveCloseSpace && "pr-20 sm:pr-20",
       )}
     >
       <ProfileIdentityLink
         meta={
           <>
-            <span aria-hidden="true">·</span>
-            <time dateTime={publishedAt}>{formatDate(publishedAt)}</time>
-            <span aria-hidden="true">·</span>
-            <h2 className="font-mono text-xs font-semibold text-primary">
+            <span className="whitespace-nowrap">
+              <span aria-hidden="true">· </span>
+              <time dateTime={publishedAt}>{formatDate(publishedAt)}</time>
+            </span>
+            <h2 className="whitespace-nowrap font-mono text-xs font-medium text-primary">
+              <span aria-hidden="true">· </span>
               {getAnswerCountLabel(answerCount)}
             </h2>
           </>
         }
         profile={profile}
       />
-      <div className="flex shrink-0 flex-wrap items-center gap-2">
+      <div className="flex shrink-0 flex-wrap items-center gap-2.5">
+        {betaNoindex ? <BetaNoindexBadge /> : null}
         <FollowButton follow={follow} />
         <ProfileReportButton
           canReport={canReport}
@@ -431,7 +433,7 @@ function ThreadQuestionEntry({
             tone="question"
           />
           <ThreadAskerAttribution asker={item.asker} />
-          <span className="whitespace-nowrap font-mono text-[0.72rem] text-muted-foreground">
+          <span className="whitespace-nowrap font-mono text-xs text-muted-foreground">
             <span aria-hidden="true">· </span>
             <time dateTime={publishedAt}>{formatDate(publishedAt)}</time>
           </span>
@@ -443,9 +445,9 @@ function ThreadQuestionEntry({
             isRevealed={isHiddenQuestionRevealed}
             text={item.questionText}
             textClassName={cn(
-              "font-serif font-bold italic",
+              "font-serif font-semibold italic",
               index === 0
-                ? "text-2xl leading-tight text-primary"
+                ? "text-2xl leading-snug text-primary"
                 : "text-lg leading-7 text-foreground",
             )}
           />
@@ -453,9 +455,9 @@ function ThreadQuestionEntry({
           <div className="flex flex-wrap items-baseline gap-2">
             <p
               className={cn(
-                "min-w-0 flex-1 whitespace-pre-wrap break-words font-serif font-bold italic",
+                "min-w-0 flex-1 whitespace-pre-wrap break-words font-serif font-semibold italic",
                 index === 0
-                  ? "text-2xl leading-tight text-primary"
+                  ? "text-2xl leading-snug text-primary"
                   : "text-lg leading-7 text-foreground",
               )}
               dir={item.direction}
@@ -504,12 +506,12 @@ function ThreadAnswerEntry({
           >
             {profile.displayName}
           </Link>
-          <span className="whitespace-nowrap font-mono text-[0.72rem] text-muted-foreground">
+          <span className="whitespace-nowrap font-mono text-xs text-muted-foreground">
             <span aria-hidden="true">· </span>
             <time dateTime={publishedAt}>{formatDate(publishedAt)}</time>
           </span>
         </div>
-        <p className="whitespace-pre-wrap break-words text-[0.96rem] leading-8 text-foreground/90 sm:text-base">
+        <p className="whitespace-pre-wrap break-words text-base leading-7 text-foreground/90">
           {body}
         </p>
       </div>
@@ -549,10 +551,10 @@ function ThreadEntryBadge({
   return (
     <span
       className={cn(
-        "inline-flex shrink-0 items-center rounded-full border px-2.5 py-0.5 text-[0.7rem] font-bold uppercase tracking-[0.06em]",
+        "inline-flex shrink-0 items-center rounded-md border px-2 py-0.5 font-mono text-xs font-medium",
         tone === "question"
-          ? "border-primary/30 bg-primary/10 text-primary"
-          : "border-border bg-secondary text-secondary-foreground",
+          ? "border-primary/25 bg-primary/8 text-primary"
+          : "border-border bg-surface text-muted-foreground",
       )}
       data-slot="thread-entry-badge"
     >

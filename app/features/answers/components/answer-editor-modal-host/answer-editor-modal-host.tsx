@@ -1,4 +1,4 @@
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, X } from "lucide-react";
 import { useCallback, useEffect, useRef } from "react";
 import { Link, useLocation, useNavigate } from "react-router";
 
@@ -81,7 +81,7 @@ export function AnswerEditorModalHost({ modal }: AnswerEditorModalHostProps) {
         <DialogContent
           className="max-h-[calc(100svh-2rem)] w-[calc(100%-1rem)] max-w-[44rem] overflow-hidden border-0 bg-transparent p-0 shadow-none sm:w-[calc(100%-3rem)]"
           key={modal.questionPublicId}
-          overlayClassName="bg-background/20 backdrop-blur-[2px]"
+          overlayClassName="bg-background/85"
         >
           <DialogTitle className="sr-only">Answer editor</DialogTitle>
           <DialogDescription className="sr-only">
@@ -106,6 +106,18 @@ export function AnswerEditorModalHost({ modal }: AnswerEditorModalHostProps) {
               action={modal.canonicalPath}
               disabled={modal.isSuspended}
               editor={modal.editor}
+              headerAction={
+                <Button
+                  aria-label="Close answer editor"
+                  onClick={requestClose}
+                  size="sm"
+                  type="button"
+                  variant="ghost"
+                >
+                  <X aria-hidden="true" data-icon="inline-start" />
+                  Close
+                </Button>
+              }
               onDraftSavedBeforeClose={finishClose}
               ref={editorRef}
             />

@@ -35,7 +35,7 @@ export function FollowUpComposer({
   return (
     <section
       aria-labelledby="follow-up-title"
-      className="rounded-3xl border bg-card p-6 text-card-foreground shadow-card"
+      className="rounded-2xl border bg-card p-6 text-card-foreground shadow-card"
       id="follow-up"
     >
       <ActionToast

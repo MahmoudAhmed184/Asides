@@ -1,6 +1,5 @@
 import type { Route } from "./+types/privacy.route";
 import { PublicShell } from "~/components/layout/public-shell/public-shell";
-import { Badge } from "~/components/ui/badge/badge";
 
 export function headers({ parentHeaders }: Route.HeadersArgs) {
   const headers = new Headers(parentHeaders);
@@ -27,21 +26,20 @@ export default function PrivacyRoute() {
   return (
     <PublicShell>
       <div className="mx-auto grid max-w-5xl gap-7 py-4 lg:grid-cols-[260px_minmax(0,1fr)]">
-        <aside className="flex h-fit flex-col gap-4 rounded-3xl border bg-card p-6 text-sm leading-6 text-muted-foreground shadow-card">
-          <p className="font-medium text-foreground">Beta policy</p>
+        <aside className="flex h-fit flex-col gap-3 rounded-2xl border bg-card p-6 text-sm leading-6 text-muted-foreground shadow-card">
+          <p className="font-semibold text-foreground">Beta policy</p>
           <p>
             A concise placeholder for the external beta privacy stance. Final
             counsel-approved legal copy is still required and is not provided by
             the app.
           </p>
+          <p className="border-t pt-3 font-mono text-xs text-muted-foreground">
+            Privacy stance · Limited retention
+          </p>
         </aside>
-        <article className="overflow-hidden rounded-3xl border bg-card text-card-foreground shadow-card">
-          <header className="border-b bg-secondary/70 p-6 sm:p-7">
-            <div className="mb-4 flex flex-wrap items-center gap-2">
-              <Badge variant="outline">Privacy stance</Badge>
-              <Badge variant="secondary">Limited retention</Badge>
-            </div>
-            <h1 className="font-serif text-5xl font-extrabold leading-tight text-foreground">
+        <article className="overflow-hidden rounded-2xl border bg-card text-card-foreground shadow-card">
+          <header className="border-b bg-surface p-6 sm:p-7">
+            <h1 className="font-serif text-4xl font-semibold leading-tight tracking-[-0.02em] text-foreground sm:text-5xl">
               Privacy
             </h1>
           </header>

@@ -12,7 +12,6 @@ import { Link, useFetcher, useLocation } from "react-router";
 import { ActionToast } from "~/components/shared/action-toast/action-toast";
 import { EmptyState } from "~/components/shared/empty-state/empty-state";
 import { ToastResultInput } from "~/components/shared/toast-result/toast-result-input";
-import { Badge } from "~/components/ui/badge/badge";
 import { Button } from "~/components/ui/button/button";
 import { createAnswerModalLink } from "~/features/answers/answer-modal";
 import { getAvatarImageSource } from "~/features/profiles/avatar-url";
@@ -50,28 +49,23 @@ export function NotificationList({ notifications }: NotificationListProps) {
   return (
     <section
       aria-label="Notifications"
-      className="overflow-hidden rounded-3xl border bg-card text-card-foreground shadow-card"
+      className="overflow-hidden rounded-2xl border bg-card text-card-foreground shadow-card"
     >
-      <div className="p-5 sm:p-7">
-        <div className="relative flex flex-col gap-6">
-          {notifications.map((notification, index) => (
-            <NotificationTimelineItem
-              isLast={index === notifications.length - 1}
-              key={notification.id}
-              notification={notification}
-            />
-          ))}
-        </div>
+      <div className="divide-y">
+        {notifications.map((notification) => (
+          <NotificationTimelineItem
+            key={notification.id}
+            notification={notification}
+          />
+        ))}
       </div>
     </section>
   );
 }
 
 function NotificationTimelineItem({
-  isLast,
   notification,
 }: {
-  isLast: boolean;
   notification: NotificationView;
 }) {
   const fetcher = useFetcher<{
@@ -95,113 +89,99 @@ function NotificationTimelineItem({
         });
 
   return (
-    <article className="relative flex gap-4">
-      {!isLast ? (
-        <span
-          aria-hidden="true"
-          className="absolute -bottom-6 left-[1.125rem] top-9 w-px bg-border/80"
-        />
-      ) : null}
+    <article className="flex gap-4 px-5 py-4 sm:px-6 sm:py-5">
       <span
         className={cn(
-          "z-10 flex size-9 shrink-0 items-center justify-center rounded-full border bg-secondary text-primary shadow-[0_0_0_4px_var(--card)]",
-          unread && "border-primary/25 bg-primary/10",
+          "mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-full border",
+          unread
+            ? "border-primary/30 bg-primary/10 text-primary"
+            : "border-border bg-surface text-muted-foreground",
         )}
       >
         <Icon aria-hidden="true" className="size-4" />
       </span>
 
-      <div
-        className={cn(
-          "min-w-0 flex-1 pb-6",
-          !isLast && "border-b border-border",
-        )}
-      >
-        <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_9.5rem] sm:items-start">
-          <div className="min-w-0">
-            <div className="mb-2 flex flex-wrap items-center gap-2">
-              {unread ? <Badge variant="secondary">Unread</Badge> : null}
-              <time
-                className="font-mono text-[0.68rem] text-muted-foreground"
-                dateTime={notification.createdAt}
-              >
-                {formatNotificationDate(notification.createdAt)}
-              </time>
-            </div>
-            <p className="break-words text-sm font-bold leading-6 text-foreground">
-              {getNotificationMessage(notification.type)}
-            </p>
-            {notification.actor === undefined ? null : (
-              <Link
-                className="mt-3 flex w-fit min-w-0 items-center gap-2 text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
-                to={`/${notification.actor.username}`}
-              >
-                <ActorAvatar actor={notification.actor} />
-                <span className="min-w-0 truncate">
-                  {notification.actor.displayName} @{notification.actor.username}
-                </span>
-              </Link>
-            )}
+      <div className="flex min-w-0 flex-1 flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+        <div className="min-w-0">
+          <div className="mb-1 flex flex-wrap items-center gap-2">
+            {unread ? (
+              <span className="inline-flex items-center gap-1.5 font-mono text-xs font-medium text-primary">
+                <span
+                  aria-hidden="true"
+                  className="size-1.5 rounded-full bg-primary"
+                />
+                Unread
+              </span>
+            ) : null}
+            <time
+              className="font-mono text-xs text-muted-foreground"
+              dateTime={notification.createdAt}
+            >
+              {formatNotificationDate(notification.createdAt)}
+            </time>
           </div>
+          <p className="break-words text-sm font-semibold leading-6 text-foreground">
+            {getNotificationMessage(notification.type)}
+          </p>
+          {notification.actor === undefined ? null : (
+            <Link
+              className="mt-2 flex w-fit max-w-full items-center gap-2 text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+              to={`/${notification.actor.username}`}
+            >
+              <ActorAvatar actor={notification.actor} />
+              <span className="min-w-0 break-words">
+                {notification.actor.displayName} @{notification.actor.username}
+              </span>
+            </Link>
+          )}
+        </div>
 
-          {hasAction ? (
-            <div className="flex flex-wrap gap-2 sm:flex-col sm:items-stretch">
-              <ActionToast
-                message={toastCopy.message}
-                tone={toastCopy.tone}
-                trigger={fetcher.data?.notification}
-              />
-              {unread ? (
-                <fetcher.Form className="sm:w-full" method="post">
-                  <ToastResultInput />
-                  <input name="intent" type="hidden" value="mark_read" />
-                  <input
-                    name="notificationId"
-                    type="hidden"
-                    value={notification.id}
-                  />
-                  <input name="redirectTo" type="hidden" value="notifications" />
-                  <Button
-                    className="w-full"
-                    disabled={fetcher.state !== "idle"}
-                    size="sm"
-                    type="submit"
-                    variant="outline"
-                  >
-                    Mark read
-                  </Button>
-                </fetcher.Form>
-              ) : (
+        {hasAction ? (
+          <div className="flex shrink-0 flex-wrap items-center gap-2">
+            <ActionToast
+              message={toastCopy.message}
+              tone={toastCopy.tone}
+              trigger={fetcher.data?.notification}
+            />
+            {unread ? (
+              <fetcher.Form method="post">
+                <ToastResultInput />
+                <input name="intent" type="hidden" value="mark_read" />
+                <input
+                  name="notificationId"
+                  type="hidden"
+                  value={notification.id}
+                />
+                <input name="redirectTo" type="hidden" value="notifications" />
                 <Button
-                  className="w-full sm:w-full"
-                  disabled
+                  disabled={fetcher.state !== "idle"}
                   size="sm"
-                  type="button"
-                  variant="outline"
+                  type="submit"
+                  variant="ghost"
                 >
                   Mark read
                 </Button>
-              )}
-              {targetLink === undefined ? null : (
-                <Button asChild className="w-full" size="sm">
-                  <Link
-                    id={targetLink.focusReturnId}
-                    onClick={() => {
-                      if (unread) {
-                        markNotificationRead({ fetcher, notification });
-                      }
-                    }}
-                    prefetch="intent"
-                    to={targetLink.to}
-                    {...getMaskedTargetLinkProps(targetLink)}
-                  >
-                    {getNotificationActionLabel(notification.type)}
-                  </Link>
-                </Button>
-              )}
-            </div>
-          ) : null}
-        </div>
+              </fetcher.Form>
+            ) : null}
+            {targetLink === undefined ? null : (
+              <Button asChild size="sm" variant="outline">
+                <Link
+                  id={targetLink.focusReturnId}
+                  onClick={() => {
+                    if (unread) {
+                      markNotificationRead({ fetcher, notification });
+                    }
+                  }}
+                  prefetch="intent"
+                  to={targetLink.to}
+                  {...getMaskedTargetLinkProps(targetLink)}
+                >
+                  {getNotificationActionLabel(notification.type)}
+                </Link>
+              </Button>
+            )}
+          </div>
+        ) : null}
       </div>
     </article>
   );

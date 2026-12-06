@@ -15,7 +15,6 @@ import { PageHeader } from "~/components/shared/page-header/page-header";
 import { PendingButton } from "~/components/shared/pending-button/pending-button";
 import { ToastResultInput } from "~/components/shared/toast-result/toast-result-input";
 import { wantsToastResult } from "~/components/shared/toast-result/toast-result";
-import { Badge } from "~/components/ui/badge/badge";
 import { Button } from "~/components/ui/button/button";
 import { requireCompletedProfileSessionFromContext } from "~/features/auth/services/auth.service.server";
 import { NotificationList } from "~/features/notifications/components/notification-list";
@@ -122,8 +121,10 @@ export default function NotificationsRoute({
       <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
         <PageHeader
           actions={
-            <>
-              <Badge variant="secondary">{unreadCount} unread</Badge>
+            <div className="flex items-center gap-3">
+              <span className="font-mono text-xs font-medium tabular-nums text-muted-foreground">
+                {unreadCount} unread
+              </span>
               {unreadCount > 0 ? (
                 <Form method="post">
                   <ToastResultInput />
@@ -132,6 +133,7 @@ export default function NotificationsRoute({
                     pendingName="intent"
                     pendingText="Marking…"
                     pendingValue="mark_all_read"
+                    size="sm"
                     type="submit"
                     variant="outline"
                   >
@@ -140,14 +142,14 @@ export default function NotificationsRoute({
                   </PendingButton>
                 </Form>
               ) : (
-                <Button disabled variant="outline">
+                <Button disabled size="sm" variant="outline">
                   <CheckCheck data-icon="inline-start" />
                   Mark all read
                 </Button>
               )}
-            </>
+            </div>
           }
-          description="Items deep-link to inbox questions, public threads, or member profiles."
+          description="Items deep-link to inbox questions, public threads, or member profiles"
           title="Notifications"
         />
 

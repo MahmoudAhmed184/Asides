@@ -200,6 +200,12 @@ function InboxFolderPage({
 }) {
   return (
     <InboxWorkflowShell
+      actions={
+        <InboxQuestionGenerationDialog
+          availability={generation}
+          disabled={disabled}
+        />
+      }
       active="inbox"
       counts={{ inbox: count }}
       description={description}
@@ -209,11 +215,6 @@ function InboxFolderPage({
         message={getInboxErrorToastMessage(actionResult)}
         tone="error"
         trigger={actionResult}
-      />
-
-      <InboxQuestionGenerationDialog
-        availability={generation}
-        disabled={disabled}
       />
 
       <InboxList disabled={disabled} folder={folder} questions={questions} />

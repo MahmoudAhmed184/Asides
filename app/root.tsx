@@ -526,7 +526,7 @@ export function ErrorBoundary() {
     <main className="mx-auto flex min-h-screen w-full max-w-2xl flex-col justify-center px-5 py-12">
       <div className="flex flex-col gap-3 rounded-lg border bg-card p-6 text-card-foreground">
         <BrandLogo className="h-9" />
-        <h1 className="font-serif text-3xl font-bold text-primary">{title}</h1>
+        <h1 className="font-serif text-3xl font-semibold text-primary">{title}</h1>
         <p className="text-sm leading-6 text-muted-foreground">
           {message}
         </p>

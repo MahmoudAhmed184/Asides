@@ -26,13 +26,6 @@ interface AskComposerProps {
   timingToken: string;
 }
 
-const promptSuggestionTilt = [
-  "-rotate-2",
-  "rotate-1",
-  "-rotate-1",
-  "rotate-2",
-] as const;
-
 export function AskComposer({
   ask,
   flash,
@@ -61,7 +54,7 @@ export function AskComposer({
   return (
     <section
       aria-label="Public ask form"
-      className="overflow-hidden rounded-3xl border bg-card text-card-foreground shadow-card transition-[border-color,box-shadow,transform] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] focus-within:-translate-y-px focus-within:border-primary focus-within:shadow-[var(--shadow-card),0_0_0_3px_var(--accent-glow)] motion-reduce:transition-none motion-reduce:focus-within:translate-y-0"
+      className="overflow-hidden rounded-2xl border bg-card text-card-foreground shadow-card transition-colors duration-150 focus-within:border-primary/55"
       id="ask"
     >
       <ActionToast
@@ -72,15 +65,15 @@ export function AskComposer({
       />
       <Form action={`/${profile.username}/questions`} method="post" replace>
         <FieldGroup className="gap-0">
-          <div className="flex items-center justify-between gap-3 border-b bg-secondary px-5 py-3.5">
+          <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1.5 border-b bg-surface px-4 py-3 sm:px-5 sm:py-3.5">
             <h2
-              className="flex min-w-0 items-center gap-2 font-serif text-sm font-bold italic text-primary"
+              className="flex min-w-0 items-center gap-2 font-serif text-sm font-semibold leading-snug text-foreground sm:text-base"
               id="ask-title"
             >
-              <Mail className="size-4 shrink-0" aria-hidden="true" />
-              <span className="truncate">{getAskHeading(ask)}</span>
+              <Mail className="size-4 shrink-0 text-primary" aria-hidden="true" />
+              <span>{getAskHeading(ask)}</span>
             </h2>
-            <span className="shrink-0 font-mono text-[0.68rem] font-semibold uppercase text-muted-foreground">
+            <span className="shrink-0 font-mono text-xs font-medium text-muted-foreground">
               {ask.isSelfAsk
                 ? "Your inbox"
                 : ask.anonymousAllowed
@@ -100,18 +93,12 @@ export function AskComposer({
             />
           </div>
 
-          <div className="border-b border-dashed px-5 pb-2 pt-5">
-            <p className="mb-1 font-mono text-[0.68rem] font-semibold uppercase tracking-[0.08em] text-primary">
-              Ask a question
-            </p>
-            <p className="font-serif text-lg font-bold leading-tight text-foreground">
-              Pick a prompt or write your own.
-            </p>
-            <p className="mt-2 text-sm leading-6 text-muted-foreground">
+          <div className="border-b border-dashed px-5 py-4">
+            <p className="text-sm leading-6 text-muted-foreground">
               {ask.description}
             </p>
             <PromptSuggestionGrid
-              className="mt-4 pb-3"
+              className="mt-3"
               onSelect={applyPromptSuggestion}
               prompts={promptSuggestions}
             />
@@ -126,15 +113,15 @@ export function AskComposer({
               aria-invalid={
                 error?.fieldErrors?.question === undefined ? undefined : true
               }
-              className="min-h-32 resize-y rounded-none border-0 bg-transparent px-5 py-5 text-[0.96rem] leading-7 placeholder:italic focus-visible:border-transparent focus-visible:ring-0"
+              className="min-h-28 resize-y rounded-none border-0 bg-transparent px-5 py-4 text-base leading-7 focus-visible:border-transparent focus-visible:ring-0"
               defaultValue={error?.values.question}
               id="public-question"
               maxLength={500}
               name="question"
               placeholder={
                 ask.isSelfAsk
-                  ? "Ask yourself anything..."
-                  : `Ask ${profile.displayName} anything...`
+                  ? "Ask yourself anything"
+                  : `Ask ${profile.displayName} anything`
               }
               ref={questionRef}
               required
@@ -147,7 +134,7 @@ export function AskComposer({
             />
           </Field>
 
-          <div className="flex flex-col gap-3 border-t bg-secondary px-5 py-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex flex-col gap-3 border-t bg-surface px-5 py-3 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
               <IdentityControls ask={ask} error={error} />
               <p
@@ -159,7 +146,7 @@ export function AskComposer({
               </p>
             </div>
             <PendingButton
-              className="w-full px-6 sm:w-fit"
+              className="w-full px-5 sm:w-fit"
               pendingText="Sending"
             >
               <Send data-icon="inline-start" />
@@ -202,18 +189,15 @@ function PromptSuggestionGrid({
   return (
     <div
       className={cn(
-        "grid grid-cols-2 gap-3 px-1 pb-4 pt-2 sm:grid-cols-4",
+        "grid grid-cols-2 gap-2.5 sm:grid-cols-4",
         className,
       )}
       data-slot="prompt-suggestion-grid"
     >
-      {prompts.map((prompt, index) => (
+      {prompts.map((prompt) => (
         <Button
           aria-label={`Use prompt: ${prompt}`}
-          className={cn(
-            "h-auto min-h-24 w-full min-w-0 justify-start whitespace-normal rounded-[12px] border-border bg-card px-3.5 py-3.5 text-left text-[0.82rem] font-medium leading-[1.4] text-muted-foreground transition-[border-color,box-shadow,color,transform] duration-[250ms] ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-1 hover:rotate-0 hover:scale-[1.03] hover:border-primary hover:bg-card hover:text-primary hover:shadow-[0_8px_20px_var(--accent-glow)] disabled:opacity-100 motion-reduce:transition-none motion-reduce:hover:translate-y-0 motion-reduce:hover:scale-100",
-            promptSuggestionTilt[index % promptSuggestionTilt.length],
-          )}
+          className="h-auto min-h-20 w-full min-w-0 items-start justify-start whitespace-normal rounded-xl border-border bg-surface/65 px-3 py-2.5 text-left text-xs font-medium leading-relaxed text-muted-foreground transition-colors duration-150 hover:border-primary/45 hover:bg-card hover:text-foreground disabled:opacity-100"
           key={prompt}
           onClick={() => {
             onSelect?.(prompt);
@@ -248,8 +232,6 @@ function IdentityControls({
   return (
     <IdentitySwitch
       defaultIdentity={error?.values.identityMode ?? ask.defaultIdentity}
-      error={error?.fieldErrors?.identityMode}
-      variant="inline"
     />
   );
 }

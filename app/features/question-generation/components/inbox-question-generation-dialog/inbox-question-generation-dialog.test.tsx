@@ -40,7 +40,7 @@ describe("InboxQuestionGenerationDialog", () => {
     fireEvent.click(screen.getByRole("button", { name: "Get Questions" }));
     const dialog = screen.getByRole("dialog", { name: "Get Questions" });
     expect(within(dialog).getByRole("button", { name: "Cancel" })).toBeVisible();
-    expect(dialog).toHaveClass("bottom-0", "rounded-t-3xl");
+    expect(dialog).toHaveClass("bottom-0", "rounded-t-2xl");
 
     fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
     expect(screen.queryByRole("dialog", { name: "Get Questions" })).not.toBeInTheDocument();

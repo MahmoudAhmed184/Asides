@@ -14,6 +14,7 @@ interface InboxWorkflowNavProps {
 }
 
 interface InboxWorkflowShellProps extends InboxWorkflowNavProps {
+  actions?: ReactNode;
   children: ReactNode;
   description: string;
   locked?: boolean | undefined;
@@ -46,6 +47,7 @@ const inboxWorkflowLinks = [
 }[];
 
 export function InboxWorkflowShell({
+  actions,
   active,
   children,
   counts,
@@ -53,25 +55,28 @@ export function InboxWorkflowShell({
   locked = false,
 }: InboxWorkflowShellProps) {
   return (
-    <div className="mx-auto -mt-8 flex w-full max-w-2xl flex-col sm:-mt-10">
-      <header className="sticky top-0 z-30 -mx-4 border-b bg-background/85 px-4 pt-8 backdrop-blur-md supports-backdrop-filter:bg-background/76 sm:-mx-6 sm:px-6 sm:pt-10 lg:-mx-8 lg:px-8">
-        <div className="mx-auto flex max-w-2xl flex-col items-center gap-3">
-          <div className="flex min-w-0 flex-wrap items-center justify-center gap-2">
-            <h1 className="font-serif text-3xl font-bold leading-none text-foreground">
-              Inbox
-            </h1>
-            {locked ? <Badge variant="outline">Locked</Badge> : null}
+    <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
+      <header className="flex flex-col gap-4 border-b pb-0">
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2.5">
+              <h1 className="font-serif text-3xl font-semibold leading-tight tracking-[-0.02em] text-foreground">
+                Inbox
+              </h1>
+              {locked ? <Badge variant="outline">Locked</Badge> : null}
+            </div>
+            <p className="mt-1.5 text-sm leading-6 text-muted-foreground">
+              {description}
+            </p>
           </div>
-          <InboxWorkflowNav active={active} counts={counts} />
+          {actions === undefined ? null : (
+            <div className="flex shrink-0 items-center gap-2">{actions}</div>
+          )}
         </div>
+        <InboxWorkflowNav active={active} counts={counts} />
       </header>
 
-      <div className="flex flex-col gap-6 pt-6">
-        <p className="text-center text-sm leading-6 text-muted-foreground">
-          {description}
-        </p>
-        {children}
-      </div>
+      <div className="flex flex-col gap-4">{children}</div>
     </div>
   );
 }
@@ -80,7 +85,7 @@ export function InboxWorkflowNav({ active, counts }: InboxWorkflowNavProps) {
   return (
     <nav
       aria-label="Inbox workflow"
-      className="no-scrollbar -mb-px flex max-w-full justify-center gap-1 overflow-x-auto"
+      className="no-scrollbar -mb-px flex max-w-full gap-1 overflow-x-auto"
     >
       {inboxWorkflowLinks.map((link) => {
         const isActive = link.id === active;
@@ -91,7 +96,7 @@ export function InboxWorkflowNav({ active, counts }: InboxWorkflowNavProps) {
           <Link
             aria-current={isActive ? "page" : undefined}
             className={cn(
-              "group relative inline-flex shrink-0 items-center gap-2 px-4 py-3 text-xs font-bold transition-colors after:absolute after:inset-x-3 after:bottom-0 after:h-0.5 after:rounded-full after:transition-colors",
+              "group relative inline-flex shrink-0 items-center gap-2 px-3 py-2.5 text-xs font-semibold transition-colors after:absolute after:inset-x-2 after:bottom-0 after:h-0.5 after:rounded-full after:transition-colors sm:px-4",
               isActive
                 ? "text-primary after:bg-primary"
                 : "text-muted-foreground after:bg-transparent hover:text-foreground",
@@ -106,17 +111,14 @@ export function InboxWorkflowNav({ active, counts }: InboxWorkflowNavProps) {
             />
             <span>{link.label}</span>
             {count === undefined ? null : (
-              <Badge
+              <span
                 className={cn(
-                  "border-transparent px-2 py-0.5 text-[0.625rem] transition-colors",
-                  isActive
-                    ? "bg-secondary text-primary"
-                    : "bg-secondary text-secondary-foreground group-hover:text-foreground",
+                  "font-mono text-xs tabular-nums",
+                  isActive ? "text-primary" : "text-muted-foreground",
                 )}
-                variant="secondary"
               >
                 {count}
-              </Badge>
+              </span>
             )}
           </Link>
         );

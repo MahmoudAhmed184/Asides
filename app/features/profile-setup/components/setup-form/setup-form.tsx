@@ -1,4 +1,4 @@
-import { AtSign, Check, LoaderCircle } from "lucide-react";
+import { Check, LoaderCircle } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Form, useFetcher } from "react-router";
 
@@ -66,34 +66,27 @@ export function SetupForm({
   return (
     <Form
       aria-label="Set up profile"
-      className="rounded-3xl border bg-card p-6 text-card-foreground shadow-card sm:p-7"
+      className="rounded-2xl border bg-card p-6 text-card-foreground shadow-card sm:p-7"
       method="post"
     >
       <FieldGroup className="gap-6">
         <Field data-invalid={usernameError !== undefined ? true : undefined}>
           <FieldLabel htmlFor="username">Username</FieldLabel>
-          <div className="relative">
-            <AtSign
-              aria-hidden="true"
-              className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
-            />
-            <Input
-              aria-describedby="username-description username-message"
-              aria-invalid={usernameError !== undefined}
-              autoComplete="username"
-              className="pl-9"
-              disabled={disabled}
-              id="username"
-              inputMode="text"
-              name="username"
-              onChange={(event) => {
-                updateValues({ username: event.currentTarget.value });
-              }}
-              placeholder="your_name"
-              required
-              value={values.username}
-            />
-          </div>
+          <Input
+            aria-describedby="username-description username-message"
+            aria-invalid={usernameError !== undefined}
+            autoComplete="username"
+            disabled={disabled}
+            id="username"
+            inputMode="text"
+            name="username"
+            onChange={(event) => {
+              updateValues({ username: event.currentTarget.value });
+            }}
+            placeholder="your_name"
+            required
+            value={values.username}
+          />
           <FieldDescription id="username-description">
             This becomes your public link and cannot be changed later.
             Lowercase letters, numbers, and underscores.

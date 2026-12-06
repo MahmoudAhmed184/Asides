@@ -13,14 +13,7 @@ import {
   Avatar,
   AvatarFallback,
 } from "~/components/ui/avatar/avatar";
-import { Badge } from "~/components/ui/badge/badge";
 import { Button } from "~/components/ui/button/button";
-import {
-  Card,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "~/components/ui/card/card";
 import { Field, FieldError, FieldLabel } from "~/components/ui/field/field";
 import { Input } from "~/components/ui/input/input";
 import { Separator } from "~/components/ui/separator/separator";
@@ -85,7 +78,8 @@ export async function action({ request }: Route.ActionArgs) {
       {
         waitlist: {
           status: "disabled",
-          message: "Request access is unavailable until the database is configured.",
+          message:
+            "Request access is unavailable until the database is configured.",
         },
       },
       { status: 503 },
@@ -127,17 +121,14 @@ export default function HomeRoute({ loaderData }: Route.ComponentProps) {
 
   return (
     <PublicShell>
-      <div className="mx-auto flex w-full max-w-6xl flex-col gap-16 sm:gap-24">
-        <section className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(340px,0.85fr)] lg:items-center">
+      <div className="mx-auto flex w-full max-w-6xl flex-col gap-20 pb-8 sm:gap-28">
+        <section className="grid gap-10 py-4 lg:min-h-[calc(100svh-12rem)] lg:grid-cols-[minmax(0,1.05fr)_minmax(340px,0.95fr)] lg:items-center lg:gap-12">
           <div className="flex min-w-0 flex-col gap-6">
-            <div className="flex flex-wrap gap-2">
-              <Badge variant="secondary">Invite-only beta</Badge>
-            </div>
             <div className="flex flex-col gap-4">
-              <h1 className="max-w-2xl font-serif text-4xl font-extrabold leading-tight text-foreground sm:text-5xl lg:text-[3.4rem]">
-                One link for people to ask you anything.
+              <h1 className="max-w-xl font-serif text-4xl font-semibold leading-[1.08] tracking-[-0.025em] text-foreground sm:text-5xl">
+                One link for people to ask you anything
               </h1>
-              <p className="max-w-xl text-base leading-7 text-muted-foreground sm:text-lg sm:leading-8">
+              <p className="max-w-lg text-base leading-7 text-muted-foreground sm:text-lg sm:leading-8">
                 Share your profile link anywhere. Questions arrive in a private
                 inbox, and only the answers you publish become public threads.
               </p>
@@ -177,14 +168,14 @@ function WaitlistForm({
   return (
     <Form
       aria-label="Request beta access"
-      className="flex max-w-xl flex-col gap-3"
+      className="flex max-w-lg flex-col gap-3"
       id="request-access"
       method="post"
     >
       {submitted ? (
         <Alert variant="success">
           <CircleCheck aria-hidden="true" />
-          <AlertTitle>You&apos;re on the list.</AlertTitle>
+          <AlertTitle>You&apos;re on the list</AlertTitle>
           <AlertDescription>
             Invites go out in batches — we&apos;ll email you when yours is
             ready.
@@ -247,62 +238,75 @@ function WaitlistForm({
 
 function HeroDemo() {
   return (
-    <div aria-hidden="true" className="relative mx-auto w-full max-w-md">
+    <div
+      aria-hidden="true"
+      className="mx-auto w-full max-w-[30rem] rounded-2xl border bg-surface/80 p-4 sm:p-5"
+    >
       <div className="flex flex-col gap-3">
-        <article className="rounded-3xl border bg-card p-5 text-card-foreground shadow-card">
-          <div className="flex items-center justify-between gap-3">
-            <div className="flex items-center gap-2.5">
-              <Avatar className="size-8">
-                <AvatarFallback className="text-sm">?</AvatarFallback>
+        <article className="rounded-xl border bg-card p-5 text-card-foreground shadow-card">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex min-w-0 items-center gap-2.5">
+              <Avatar className="size-8 border bg-surface">
+                <AvatarFallback className="bg-surface text-xs font-medium text-muted-foreground">
+                  ?
+                </AvatarFallback>
               </Avatar>
-              <span className="text-sm font-semibold">Anonymous</span>
+              <span className="text-sm font-medium text-foreground">
+                Anonymous
+              </span>
             </div>
-            <Badge className="gap-1.5" variant="outline">
-              <EyeOff aria-hidden="true" data-icon="inline-start" />
+            <span className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap font-mono text-xs text-muted-foreground">
+              <EyeOff aria-hidden="true" className="size-3.5" />
               Only you see this
-            </Badge>
+            </span>
           </div>
-          <p className="mt-3 font-serif text-lg font-bold italic leading-7">
+          <p className="mt-3 border-t border-dashed pt-3 font-serif text-lg font-semibold italic leading-7 text-foreground">
             &ldquo;What changed your mind recently?&rdquo;
           </p>
         </article>
 
-        <div className="flex items-center gap-3 px-4">
+        <div className="flex items-center gap-3 px-2">
           <Separator className="flex-1" />
-          <span className="font-mono text-[0.68rem] font-bold uppercase tracking-wide text-primary">
-            You publish
+          <span className="font-mono text-xs font-medium text-primary">
+            Published to profile
           </span>
           <Separator className="flex-1" />
         </div>
 
-        <article className="rounded-3xl border border-primary/25 bg-card p-5 text-card-foreground shadow-card-hover">
+        <article className="rounded-xl border border-primary/25 bg-card p-5 text-card-foreground shadow-card">
           <div className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-2.5">
-              <Avatar className="size-8">
-                <AvatarFallback className="text-sm">M</AvatarFallback>
+              <Avatar className="size-8 border bg-secondary">
+                <AvatarFallback className="text-xs font-semibold text-primary">
+                  M
+                </AvatarFallback>
               </Avatar>
               <div className="leading-tight">
-                <p className="text-sm font-semibold">Maya Chen</p>
+                <p className="text-sm font-semibold text-foreground">
+                  Maya Chen
+                </p>
                 <p className="font-mono text-xs text-muted-foreground">
                   @mayachen
                 </p>
               </div>
             </div>
-            <Badge variant="secondary">Public thread</Badge>
+            <span className="rounded-md border bg-surface px-2 py-0.5 font-mono text-xs font-medium text-muted-foreground">
+              Public thread
+            </span>
           </div>
-          <p className="mt-3 text-sm leading-6 text-muted-foreground">
-            I used to think a bigger audience meant better questions. A
-            smaller room, where people ask because they actually want the
-            answer, changed that.
+          <p className="mt-3 text-sm leading-7 text-foreground/85">
+            I used to think a bigger audience meant better questions. A smaller
+            room, where people ask because they actually want the answer,
+            changed that.
           </p>
-          <div className="mt-4 flex items-center gap-4 border-t border-dashed pt-3 text-xs font-semibold text-muted-foreground">
-            <span className="inline-flex items-center gap-1.5">
+          <div className="mt-4 flex items-center gap-4 border-t border-dashed pt-3 font-mono text-xs font-medium tabular-nums text-muted-foreground">
+            <span className="inline-flex items-center gap-1.5 text-foreground">
               <Heart aria-hidden="true" className="size-3.5 text-primary" />
               128
             </span>
             <span className="inline-flex items-center gap-1.5">
-              <MessageCircle aria-hidden="true" className="size-3.5" />
-              4 follow-ups
+              <MessageCircle aria-hidden="true" className="size-3.5" />4
+              follow-ups
             </span>
           </div>
         </article>
@@ -313,57 +317,55 @@ function HeroDemo() {
 
 const howItWorksSteps = [
   {
+    number: "01",
     title: "Share your link",
     description:
       "Put your profile link wherever people already follow you. Anyone can ask — no account needed.",
-    icon: <Link2 aria-hidden="true" />,
   },
   {
+    number: "02",
     title: "Answer in private",
     description:
       "New questions land in an inbox only you can see. Skip, filter, or block anything you don't want.",
-    icon: <Inbox aria-hidden="true" />,
   },
   {
+    number: "03",
     title: "Publish the best",
     description:
       "Turn an answer into a public thread when it's worth reading. Readers can like it and ask follow-ups.",
-    icon: <MessageCircle aria-hidden="true" />,
   },
 ] as const;
 
 function HowItWorks() {
   return (
-    <section aria-labelledby="how-it-works-heading" className="flex flex-col gap-8">
-      <div className="mx-auto flex max-w-2xl flex-col gap-3 text-center">
+    <section
+      aria-labelledby="how-it-works-heading"
+      className="flex flex-col gap-10 border-t pt-12 sm:pt-16"
+    >
+      <div className="flex max-w-2xl flex-col gap-3">
         <h2
-          className="font-serif text-3xl font-extrabold leading-tight text-foreground sm:text-4xl"
+          className="font-serif text-3xl font-semibold leading-tight tracking-[-0.02em] text-foreground sm:text-4xl"
           id="how-it-works-heading"
         >
-          Questions in private. Answers on your terms.
+          Questions in private, answers on your terms
         </h2>
         <p className="text-base leading-7 text-muted-foreground">
           There is no discovery feed and no pressure to perform. Your profile
           grows from the answers you choose to share.
         </p>
       </div>
-      <ol className="grid gap-4 sm:grid-cols-3">
-        {howItWorksSteps.map((step, index) => (
-          <li className="flex" key={step.title}>
-            <Card className="flex w-full flex-col">
-              <CardHeader>
-                <div className="mb-2 flex items-center gap-3">
-                  <span className="flex size-9 items-center justify-center rounded-full bg-primary/10 text-primary [&_svg]:size-4">
-                    {step.icon}
-                  </span>
-                  <span className="font-mono text-xs font-bold text-muted-foreground">
-                    Step {index + 1}
-                  </span>
-                </div>
-                <CardTitle>{step.title}</CardTitle>
-                <CardDescription>{step.description}</CardDescription>
-              </CardHeader>
-            </Card>
+      <ol className="grid gap-8 sm:grid-cols-3 sm:gap-10">
+        {howItWorksSteps.map((step) => (
+          <li className="flex flex-col gap-2.5 border-t pt-5" key={step.title}>
+            <span className="font-mono text-xs font-medium tabular-nums text-primary">
+              {step.number}
+            </span>
+            <h3 className="text-base font-semibold text-foreground">
+              {step.title}
+            </h3>
+            <p className="text-sm leading-6 text-muted-foreground">
+              {step.description}
+            </p>
           </li>
         ))}
       </ol>
@@ -396,15 +398,21 @@ function TrustPoints() {
   return (
     <section
       aria-labelledby="trust-heading"
-      className="rounded-3xl border bg-surface p-6 sm:p-10"
+      className="grid gap-8 rounded-2xl border bg-card p-6 shadow-card sm:p-10 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] lg:gap-12"
     >
-      <h2
-        className="font-serif text-2xl font-extrabold leading-tight text-foreground sm:text-3xl"
-        id="trust-heading"
-      >
-        Built to feel safe to ask — and safe to answer.
-      </h2>
-      <div className="mt-8 grid gap-8 sm:grid-cols-3">
+      <div className="flex flex-col gap-3">
+        <h2
+          className="font-serif text-2xl font-semibold leading-tight tracking-[-0.02em] text-foreground sm:text-3xl"
+          id="trust-heading"
+        >
+          Built to feel safe to ask, and safe to answer
+        </h2>
+        <p className="max-w-md text-sm leading-6 text-muted-foreground">
+          Privacy defaults protect both sides of a conversation without giving
+          up moderation controls.
+        </p>
+      </div>
+      <div className="divide-y">
         {trustPoints.map((point) => (
           <TrustPoint key={point.title} {...point} />
         ))}
@@ -423,12 +431,14 @@ function TrustPoint({
   icon: ReactNode;
 }) {
   return (
-    <div className="flex flex-col gap-2.5">
-      <span className="flex size-9 items-center justify-center rounded-full bg-primary/10 text-primary [&_svg]:size-4">
+    <div className="flex items-start gap-4 py-4 first:pt-0 last:pb-0">
+      <span className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg border bg-surface text-primary [&_svg]:size-4">
         {icon}
       </span>
-      <h3 className="text-base font-bold text-foreground">{title}</h3>
-      <p className="text-sm leading-6 text-muted-foreground">{description}</p>
+      <div className="flex flex-col gap-1">
+        <h3 className="text-sm font-semibold text-foreground">{title}</h3>
+        <p className="text-sm leading-6 text-muted-foreground">{description}</p>
+      </div>
     </div>
   );
 }
@@ -437,18 +447,18 @@ function ClosingCallToAction() {
   return (
     <section
       aria-labelledby="closing-cta-heading"
-      className="flex flex-col items-center gap-5 py-4 text-center"
+      className="flex flex-col items-center gap-4 border-t pt-12 text-center sm:pt-16"
     >
       <h2
-        className="max-w-xl font-serif text-3xl font-extrabold leading-tight text-foreground sm:text-4xl"
+        className="max-w-xl font-serif text-3xl font-semibold leading-tight tracking-[-0.02em] text-foreground sm:text-4xl"
         id="closing-cta-heading"
       >
-        Open your own question inbox.
+        Open your own question inbox
       </h2>
-      <p className="max-w-lg text-base leading-7 text-muted-foreground">
+      <p className="max-w-md text-base leading-7 text-muted-foreground">
         Request an invite, claim your username, and share one link.
       </p>
-      <div className="flex flex-col gap-3 sm:flex-row">
+      <div className="mt-2 flex flex-col gap-3 sm:flex-row">
         <Button asChild className="px-6" size="lg">
           <a href="#request-access">
             Request an invite
@@ -474,7 +484,7 @@ function LucideSvg({ children, ...props }: SvgIconProps) {
       stroke="currentColor"
       strokeLinecap="round"
       strokeLinejoin="round"
-      strokeWidth="2"
+      strokeWidth="1.65"
       viewBox="0 0 24 24"
       width="24"
       xmlns="http://www.w3.org/2000/svg"
@@ -526,25 +536,6 @@ function Heart(props: SvgIconProps) {
   return (
     <LucideSvg {...props}>
       <path d="M2 9.5a5.5 5.5 0 0 1 9.591-3.676.56.56 0 0 0 .818 0A5.49 5.49 0 0 1 22 9.5c0 2.29-1.5 4-3 5.5l-5.492 5.313a2 2 0 0 1-3 .019L5 15c-1.5-1.5-3-3.2-3-5.5" />
-    </LucideSvg>
-  );
-}
-
-function Inbox(props: SvgIconProps) {
-  return (
-    <LucideSvg {...props}>
-      <polyline points="22 12 16 12 14 15 10 15 8 12 2 12" />
-      <path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11" />
-    </LucideSvg>
-  );
-}
-
-function Link2(props: SvgIconProps) {
-  return (
-    <LucideSvg {...props}>
-      <path d="M9 17H7A5 5 0 0 1 7 7h2" />
-      <path d="M15 7h2a5 5 0 1 1 0 10h-2" />
-      <line x1="8" x2="16" y1="12" y2="12" />
     </LucideSvg>
   );
 }

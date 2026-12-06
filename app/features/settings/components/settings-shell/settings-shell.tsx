@@ -66,29 +66,22 @@ export function SettingsShell({ isSuspended, children }: SettingsShellProps) {
 
   return (
     <div className="mx-auto w-full max-w-[860px]">
-      <header className="mb-8">
-        <div className="flex flex-col gap-2">
-          <div className="flex flex-wrap items-center gap-2">
-            <p className="font-mono text-[0.68rem] font-bold uppercase tracking-[0.08em] text-primary">
-              Your account
-            </p>
-            {isSuspended ? <Badge variant="outline">Locked</Badge> : null}
-          </div>
-          <h1 className="font-serif text-[2rem] font-extrabold leading-none text-foreground sm:text-[2.6rem]">
-            Settings
-          </h1>
-        </div>
+      <header className="mb-6 flex flex-wrap items-center gap-3">
+        <h1 className="font-serif text-3xl font-semibold leading-tight tracking-[-0.02em] text-foreground">
+          Settings
+        </h1>
+        {isSuspended ? <Badge variant="outline">Locked</Badge> : null}
       </header>
 
       <div className="grid gap-6 md:grid-cols-[200px_minmax(0,1fr)] md:items-start">
         <SettingsNavigation />
 
-        <section className="min-w-0 overflow-hidden rounded-3xl border bg-card text-card-foreground shadow-card">
-          <div className="border-b bg-secondary/70 p-5 sm:px-7">
-            <h2 className="font-serif text-2xl font-extrabold leading-tight text-foreground">
+        <section className="min-w-0 overflow-hidden rounded-2xl border bg-card text-card-foreground shadow-card">
+          <div className="border-b bg-surface p-5 sm:px-6">
+            <h2 className="font-serif text-xl font-semibold leading-tight text-foreground">
               {panel.label}
             </h2>
-            <p className="max-w-2xl text-sm leading-6 text-muted-foreground">
+            <p className="mt-1 max-w-2xl text-sm leading-6 text-muted-foreground">
               {panel.description}
             </p>
           </div>
@@ -108,10 +101,7 @@ function SettingsNavigation() {
       aria-label="Settings navigation"
       className="min-w-0 md:sticky md:top-6"
     >
-      <div className="no-scrollbar flex gap-1 overflow-x-auto rounded-full border bg-card/92 p-1.5 shadow-card md:flex-col md:gap-0 md:rounded-[1.25rem] md:p-2">
-        <div className="hidden px-3 pb-1.5 pt-2 font-mono text-[0.62rem] font-bold uppercase text-muted-foreground md:block">
-          Sections
-        </div>
+      <div className="no-scrollbar flex gap-1 overflow-x-auto rounded-full border bg-card p-1.5 shadow-card md:flex-col md:gap-0.5 md:rounded-2xl md:p-2">
         {settingsLinks.map((link) => (
           <SettingsNavigationLink
             icon={link.icon}
@@ -140,7 +130,7 @@ function SettingsNavigationLink({
         cn(
           // Content-sized on mobile so the row scrolls with readable labels
           // instead of squeezing every tab into an ellipsis.
-          "inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-full px-4 text-sm font-bold text-muted-foreground transition-colors md:h-auto md:min-h-9 md:w-full md:justify-start md:rounded-xl md:px-3 md:py-2 md:text-[0.84rem]",
+          "inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-full px-4 text-sm font-semibold text-muted-foreground transition-colors md:h-auto md:min-h-9 md:w-full md:justify-start md:rounded-xl md:px-3 md:py-2 md:text-sm",
           isActive || isPending
             ? "bg-secondary text-primary"
             : "hover:bg-surface hover:text-foreground",

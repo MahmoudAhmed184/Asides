@@ -104,8 +104,9 @@ export function InboxQuestionGenerationDialog({
         onClick={() => {
           setOpen(true);
         }}
-        size="lg"
+        size="sm"
         type="button"
+        variant="outline"
       >
         <MessageCircleQuestionMark data-icon="inline-start" />
         Get Questions
@@ -120,7 +121,7 @@ export function InboxQuestionGenerationDialog({
         open={open}
       >
         <DialogContent
-          className="bottom-0 left-0 top-auto max-h-[100svh] w-full max-w-none translate-x-0 translate-y-0 rounded-b-none rounded-t-3xl p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:bottom-auto sm:left-1/2 sm:top-1/2 sm:max-h-[calc(100svh-2rem)] sm:w-[calc(100%-2rem)] sm:max-w-lg sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-2xl sm:p-5"
+          className="bottom-0 left-0 top-auto max-h-[100svh] w-full max-w-none translate-x-0 translate-y-0 rounded-b-none rounded-t-2xl p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:bottom-auto sm:left-1/2 sm:top-1/2 sm:max-h-[calc(100svh-2rem)] sm:w-[calc(100%-2rem)] sm:max-w-lg sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-2xl sm:p-5"
           onEscapeKeyDown={(event) => {
             if (isPending) event.preventDefault();
           }}

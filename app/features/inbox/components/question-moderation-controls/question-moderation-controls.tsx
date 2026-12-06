@@ -205,7 +205,7 @@ export function QuestionModerationNoScriptFallback({
   return (
     <noscript>
       <details className="mt-3 rounded-xl border bg-secondary p-4">
-        <summary className="cursor-pointer font-bold">Safety actions</summary>
+        <summary className="cursor-pointer font-semibold">Safety actions</summary>
         <div className="mt-4 flex flex-col gap-5">
           {canDelete ? (
             <form action={action} className="flex flex-col gap-2" method="post">
@@ -229,7 +229,7 @@ export function QuestionModerationNoScriptFallback({
               type="hidden"
               value={questionPublicId}
             />
-            <label className="flex flex-col gap-2 text-sm font-bold">
+            <label className="flex flex-col gap-2 text-sm font-semibold">
               Reason
               <NativeSelect
                 defaultValue=""
@@ -247,7 +247,7 @@ export function QuestionModerationNoScriptFallback({
                 ))}
               </NativeSelect>
             </label>
-            <label className="flex flex-col gap-2 text-sm font-bold">
+            <label className="flex flex-col gap-2 text-sm font-semibold">
               Details
               <Textarea
                 disabled={disabled}

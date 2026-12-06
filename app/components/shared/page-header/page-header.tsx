@@ -27,7 +27,7 @@ export function PageHeader({
       )}
     >
       <div className="min-w-0 flex-1 basis-64">
-        <h1 className="font-serif text-3xl font-bold leading-tight text-foreground">
+        <h1 className="font-serif text-3xl font-semibold leading-tight tracking-[-0.02em] text-foreground">
           {title}
         </h1>
         {description === undefined ? null : (

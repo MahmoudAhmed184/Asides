@@ -89,7 +89,7 @@ export function HiddenQuestionVisibilityButton({
 
 function HiddenQuestionBadge({ label }: { label: string }) {
   return (
-    <span className="inline-flex w-fit items-center gap-1.5 rounded-full border bg-secondary px-2.5 py-1 font-mono text-[0.68rem] font-semibold text-muted-foreground">
+    <span className="inline-flex w-fit items-center gap-1.5 rounded-md border bg-surface px-2 py-0.5 font-mono text-xs font-medium text-muted-foreground">
       <EyeOff aria-hidden="true" className="size-3.5" />
       {label}
     </span>

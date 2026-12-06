@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { useState } from "react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { NativeSelect, Select } from "~/components/ui/select/select";
 
@@ -14,9 +14,10 @@ describe("Select", () => {
       </Select>,
     );
 
-    expect(html).toContain('<select aria-label="Style"');
+    expect(html).toMatch(/<select[^>]*aria-label="Style"/u);
     expect(html).toContain('name="style"');
     expect(html).toMatch(/<option[^>]*value="reflective"[^>]*selected/iu);
+    expect(html).toContain("<svg");
     expect(html).not.toContain("data-slot=\"select-trigger\"");
   });
 
@@ -251,5 +252,48 @@ describe("Select", () => {
     expect(screen.getByRole("listbox")).toBeInTheDocument();
     fireEvent.pointerDown(screen.getByRole("button", { name: "Outside" }));
     expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
+  });
+
+  it("forwards aria-invalid and error styles on SSR NativeSelectShell and NativeSelect, and scrolls active options", () => {
+    const ssrHtml = renderToStaticMarkup(
+      <Select aria-invalid="true" aria-label="Reason" name="reason" value="">
+        <option disabled value="">
+          Choose a reason
+        </option>
+        <option value="spam">Spam</option>
+      </Select>,
+    );
+
+    expect(ssrHtml).toMatch(/<select[^>]*aria-invalid="true"/u);
+    expect(ssrHtml).toContain('data-placeholder=""');
+    expect(ssrHtml).toContain("aria-invalid:border-destructive");
+    expect(ssrHtml).toContain("aria-invalid:ring-destructive/20");
+
+    render(
+      <NativeSelect aria-invalid="true" aria-label="Fallback" defaultValue="one" name="fallback">
+        <option value="one">One</option>
+      </NativeSelect>,
+    );
+    const nativeSelect = screen.getByRole("combobox", { name: "Fallback" });
+    expect(nativeSelect).toHaveAttribute("aria-invalid", "true");
+    expect(nativeSelect).toHaveClass(
+      "aria-invalid:border-destructive",
+      "aria-invalid:ring-destructive/20",
+      "focus-visible:ring-ring",
+    );
+
+    render(
+      <Select aria-label="Long list" defaultValue="one" name="longList">
+        <option value="one">One</option>
+        <option value="two">Two</option>
+      </Select>,
+    );
+    const trigger = screen.getByRole("combobox", { name: "Long list" });
+    fireEvent.click(trigger);
+    const secondOption = screen.getByRole("option", { name: "Two" });
+    const scrollIntoView = vi.fn();
+    secondOption.scrollIntoView = scrollIntoView;
+    fireEvent.keyDown(trigger, { key: "ArrowDown" });
+    expect(scrollIntoView).toHaveBeenCalledWith({ block: "nearest" });
   });
 });

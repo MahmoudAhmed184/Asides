@@ -3,7 +3,6 @@ import { Link, useRouteLoaderData } from "react-router";
 
 import { ThemeToggle } from "~/components/shared/theme-toggle/theme-toggle";
 import { BrandLogo } from "~/components/shared/brand-logo/brand-logo";
-import { Badge } from "~/components/ui/badge/badge";
 import { Button } from "~/components/ui/button/button";
 import type { loader as rootLoader, RootLoaderData } from "~/root";
 
@@ -24,14 +23,14 @@ export function PublicShell({
   return (
     <div className="flex min-h-screen flex-col bg-background text-foreground">
       {headerVisibility === "visible" ? (
-        <header className="sticky top-0 z-30 border-b bg-background/95 backdrop-blur-md">
-          <div className="mx-auto flex w-full max-w-7xl items-center justify-between gap-4 px-4 py-3.5 sm:px-6 lg:px-8">
-            <Link className="flex min-w-0 items-center" to="/">
+        <header className="sticky top-0 z-30 border-b bg-background">
+          <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-4 px-4 py-3.5 sm:px-6 lg:px-8">
+            <Link className="flex min-w-0 items-center rounded-md outline-hidden focus-visible:ring-[3px] focus-visible:ring-ring/35" to="/">
               <BrandLogo />
             </Link>
             <nav
               aria-label="Public navigation"
-              className="flex items-center gap-3 sm:gap-5"
+              className="flex items-center gap-4 sm:gap-6"
             >
               <Link
                 className="hidden min-h-6 items-center py-1.5 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground sm:inline-flex"
@@ -49,18 +48,20 @@ export function PublicShell({
               {showSessionEntry ? (
                 <PublicSessionEntry session={session} />
               ) : (
-                <Badge variant="secondary">Private beta</Badge>
+                <span className="font-mono text-xs text-muted-foreground">
+                  Invite-only beta
+                </span>
               )}
             </nav>
           </div>
         </header>
       ) : null}
-      <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-8 sm:px-6 sm:py-12 lg:px-8">
+      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-6 sm:py-10 lg:px-8">
         {children}
       </main>
-      <footer className="border-t bg-surface/70">
-        <div className="mx-auto flex w-full max-w-7xl flex-col gap-3 px-4 py-6 text-sm text-muted-foreground sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8">
-          <p>Invite-only beta.</p>
+      <footer className="border-t bg-surface/60">
+        <div className="mx-auto flex w-full max-w-6xl flex-col gap-3 px-4 py-6 text-sm text-muted-foreground sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8">
+          <p>Invite-only beta</p>
           <div className="flex items-center gap-4 sm:hidden">
             <Link
               className="inline-flex min-h-6 items-center py-1.5 hover:text-foreground"
@@ -94,10 +95,7 @@ function PublicSessionEntry({
   if (session?.status !== "authenticated") {
     return (
       <Button asChild className="px-4" size="sm">
-        <Link to="/login">
-          Log in
-          <ArrowRightIcon />
-        </Link>
+        <Link to="/login">Log in</Link>
       </Button>
     );
   }
@@ -119,7 +117,7 @@ function PublicSessionEntry({
         aria-label={`Open ${session.profile.displayName}'s profile`}
         to={`/${session.profile.username}`}
       >
-        <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-primary font-serif text-xs font-bold text-primary-foreground">
+        <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-primary font-serif text-xs font-semibold text-primary-foreground">
           {getInitial(session.profile.displayName)}
         </span>
         <span className="hidden max-w-28 truncate sm:inline">
@@ -141,7 +139,7 @@ function ArrowRightIcon() {
       stroke="currentColor"
       strokeLinecap="round"
       strokeLinejoin="round"
-      strokeWidth="2"
+      strokeWidth="1.75"
       viewBox="0 0 24 24"
       width="24"
     >
@@ -161,7 +159,7 @@ function UserRoundIcon() {
       stroke="currentColor"
       strokeLinecap="round"
       strokeLinejoin="round"
-      strokeWidth="2"
+      strokeWidth="1.75"
       viewBox="0 0 24 24"
       width="24"
     >
