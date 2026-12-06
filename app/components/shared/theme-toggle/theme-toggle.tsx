@@ -15,7 +15,7 @@ export function ThemeToggle({ className }: ThemeToggleProps) {
   return (
     <Button
       aria-label="Toggle light or dark theme"
-      className={cn("shrink-0", className)}
+      className={cn("size-11 shrink-0 sm:size-10", className)}
       onClick={() => {
         const isDark = document.documentElement.classList.contains("dark");
         applyThemePreference(isDark ? "light" : "dark");
@@ -32,7 +32,7 @@ export function ThemeToggle({ className }: ThemeToggleProps) {
         stroke="currentColor"
         strokeLinecap="round"
         strokeLinejoin="round"
-        strokeWidth="2"
+        strokeWidth="1.75"
         viewBox="0 0 24 24"
         width="24"
       >
@@ -54,7 +54,7 @@ export function ThemeToggle({ className }: ThemeToggleProps) {
         stroke="currentColor"
         strokeLinecap="round"
         strokeLinejoin="round"
-        strokeWidth="2"
+        strokeWidth="1.75"
         viewBox="0 0 24 24"
         width="24"
       >

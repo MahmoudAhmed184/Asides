@@ -1,1 +1,1 @@
-export * from './admin-action-form';
+export * from "./admin-action-form";

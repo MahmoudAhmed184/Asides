@@ -10,7 +10,7 @@ interface OnboardingShellProps {
 export function OnboardingShell({ children }: OnboardingShellProps) {
   return (
     <div className="flex min-h-screen flex-col bg-background text-foreground">
-      <header className="sticky top-0 z-20 border-b bg-background/88 backdrop-blur-md">
+      <header className="sticky top-0 z-20 border-b bg-background">
         <div className="mx-auto flex w-full max-w-5xl items-center px-4 py-3.5 sm:px-6 lg:px-8">
           <Link className="flex min-w-0 items-center" to="/">
             <BrandLogo />

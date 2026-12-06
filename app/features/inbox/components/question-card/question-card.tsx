@@ -89,7 +89,7 @@ function QuestionCardFrame({
   });
 
   return (
-    <article className="flex flex-col gap-5 rounded-3xl border bg-card p-6 text-card-foreground shadow-card transition-[border-color] duration-[250ms] ease-[ease] hover:border-border-strong sm:p-7">
+    <article className="flex flex-col gap-5 rounded-2xl border bg-card p-5 text-card-foreground shadow-card sm:p-6">
       <header className="flex items-start justify-between gap-3">
         <QuestionSenderIdentity question={question} />
         <QuestionModerationControls
@@ -100,7 +100,10 @@ function QuestionCardFrame({
         />
       </header>
 
-      <p className="whitespace-pre-wrap break-words font-serif text-2xl font-bold italic leading-snug text-foreground" dir={question.direction}>
+      <p
+        className="whitespace-pre-wrap break-words font-serif text-xl font-semibold italic leading-snug text-foreground"
+        dir={question.direction}
+      >
         {question.text}
       </p>
 
@@ -109,12 +112,12 @@ function QuestionCardFrame({
       <div
         className={
           restoreAction
-            ? "grid gap-3 border-t border-dashed pt-5 sm:grid-cols-2"
-            : "border-t border-dashed pt-5"
+            ? "grid gap-3 border-t border-dashed pt-4 sm:grid-cols-2"
+            : "flex justify-end border-t border-dashed pt-4"
         }
       >
         {!restoreAction && !disabled && !isPending ? (
-          <Button asChild className="w-full" size="lg">
+          <Button asChild className="min-h-11 w-full sm:min-h-10 sm:w-fit">
             <Link
               defaultShouldRevalidate={false}
               id={answerHref.focusReturnId}
@@ -127,7 +130,7 @@ function QuestionCardFrame({
             </Link>
           </Button>
         ) : !restoreAction ? (
-          <Button className="w-full" disabled size="lg">
+          <Button className="min-h-11 w-full sm:min-h-10 sm:w-fit" disabled>
             <PencilLine data-icon="inline-start" />
             Answer question
           </Button>

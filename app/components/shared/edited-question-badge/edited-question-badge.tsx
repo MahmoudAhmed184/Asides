@@ -18,7 +18,7 @@ export function EditedQuestionBadge({
         "inline-flex shrink-0 items-center text-muted-foreground",
         isIconOnly
           ? "size-10 justify-center"
-          : "w-fit gap-1 rounded-full border bg-secondary px-2.5 py-1 font-mono text-[0.68rem] font-semibold",
+          : "w-fit gap-1 rounded-md border bg-surface px-2 py-0.5 font-mono text-xs font-medium",
       )}
       data-slot="edited-question-badge"
       role={isIconOnly ? "img" : undefined}

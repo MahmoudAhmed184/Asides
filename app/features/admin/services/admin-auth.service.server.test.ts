@@ -6,7 +6,7 @@ import {
 } from "~/features/admin/services/admin-auth.service.server";
 import type {
   AuthenticatedSessionSummary
-} from "~/features/auth/services/auth.service.server";;
+} from "~/features/auth/services/auth.service.server";
 
 describe("requireAdminSession", () => {
   it("re-queries the database-backed user role before allowing admins", async () => {

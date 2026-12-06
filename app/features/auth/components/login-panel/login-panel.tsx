@@ -52,10 +52,10 @@ export function LoginPanel({ auth, result }: LoginPanelProps) {
   const hasInviteError = result?.status === "invalid_invite";
 
   return (
-    <Card className="hover:translate-y-0 hover:border-border hover:shadow-card">
+    <Card>
       <CardHeader className="gap-2 p-6 sm:p-7">
         <h2
-          className="font-serif text-2xl font-extrabold leading-tight"
+          className="font-serif text-2xl font-semibold leading-tight tracking-[-0.015em]"
           data-slot="card-title"
         >
           Sign in to Asides
@@ -83,7 +83,7 @@ export function LoginPanel({ auth, result }: LoginPanelProps) {
 
             <div className="flex items-center gap-3">
               <Separator className="flex-1" />
-              <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+              <span className="text-xs font-medium text-muted-foreground">
                 or
               </span>
               <Separator className="flex-1" />
@@ -108,7 +108,7 @@ export function LoginPanel({ auth, result }: LoginPanelProps) {
                 pendingText="Sending link…"
                 type="submit"
                 value="magic-link"
-                variant="secondary"
+                variant="outline"
               >
                 Email me a magic link
               </PendingButton>
@@ -118,7 +118,7 @@ export function LoginPanel({ auth, result }: LoginPanelProps) {
             </Field>
 
             <details
-              className="group rounded-2xl border bg-surface px-4 py-3"
+              className="group rounded-xl border bg-surface px-4 py-3"
               open={hasInviteError || undefined}
             >
               <summary className="flex cursor-pointer list-none items-center justify-between gap-3 rounded-md text-sm font-semibold text-foreground outline-hidden focus-visible:ring-[3px] focus-visible:ring-ring/30 [&::-webkit-details-marker]:hidden">
@@ -241,7 +241,7 @@ function LucideSvg({ children, ...props }: SvgIconProps) {
       stroke="currentColor"
       strokeLinecap="round"
       strokeLinejoin="round"
-      strokeWidth="2"
+      strokeWidth="1.65"
       viewBox="0 0 24 24"
       width="24"
       xmlns="http://www.w3.org/2000/svg"

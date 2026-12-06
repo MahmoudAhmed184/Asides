@@ -7,6 +7,7 @@ import {
   useImperativeHandle,
   useRef,
   useState,
+  type ReactNode,
   type Ref,
 } from "react";
 import { Form, useFetcher } from "react-router";
@@ -44,6 +45,7 @@ interface AnswerEditorProps {
   actionResult?: AnswerActionResult | undefined;
   disabled: boolean;
   editor: AnswerEditorViewData;
+  headerAction?: ReactNode;
   headingLevel?: 1 | 2;
   onDraftSavedBeforeClose?: (() => void) | undefined;
   ref?: Ref<AnswerEditorHandle> | undefined;
@@ -65,6 +67,7 @@ export function AnswerEditor({
   actionResult,
   disabled,
   editor,
+  headerAction,
   headingLevel,
   onDraftSavedBeforeClose,
   ref,
@@ -309,7 +312,7 @@ export function AnswerEditor({
   return (
     <section
       aria-labelledby="answer-editor-title"
-      className="flex max-h-full w-full max-w-[44rem] flex-col overflow-hidden rounded-3xl border bg-card text-card-foreground shadow-card"
+      className="flex max-h-full w-full max-w-[44rem] flex-col overflow-hidden rounded-2xl border bg-card text-card-foreground shadow-card-hover"
     >
       <ActionToast
         message={getAnswerActionToastMessage(effectiveActionResult, formError)}
@@ -318,9 +321,15 @@ export function AnswerEditor({
         }
         trigger={effectiveActionResult}
       />
-      <Heading className="sr-only" id="answer-editor-title">
-        Answer question
-      </Heading>
+      <header className="flex shrink-0 items-center justify-between gap-3 border-b bg-surface px-5 py-3.5">
+        <Heading
+          className="font-serif text-lg font-semibold leading-tight text-foreground"
+          id="answer-editor-title"
+        >
+          Answer question
+        </Heading>
+        {headerAction}
+      </header>
       <FormComponent
         {...(action === undefined ? {} : { action })}
         aria-label="Answer editor"
@@ -328,7 +337,7 @@ export function AnswerEditor({
         id={formId}
         method="post"
       >
-        <FieldGroup className="gap-5 p-5 sm:p-6">
+        <FieldGroup className="gap-4 p-5">
           <fieldset className="contents" disabled={disabled}>
             <QuestionContext
               editQuestionButtonRef={editQuestionButtonRef}
@@ -426,7 +435,7 @@ export function AnswerEditor({
           </fieldset>
         </FieldGroup>
       </FormComponent>
-      <footer className="shrink-0 border-t border-border/60 bg-secondary p-4 sm:p-5">
+      <footer className="shrink-0 border-t bg-surface px-5 py-3.5">
         <div className="flex justify-end">
           <PendingButton
             disabled={disabled || isSubmitting}
@@ -436,7 +445,6 @@ export function AnswerEditor({
               isSubmitting && fetcher.formData?.get("intent") === "publish"
             }
             pendingText="Publishing"
-            size="sm"
             type="submit"
             value="publish"
           >
@@ -507,9 +515,9 @@ function QuestionContext({
   );
 
   return (
-    <div className="rounded-2xl border bg-secondary/70 p-4">
-      <div className="mb-3 flex items-center justify-between gap-2">
-        <p className="font-mono text-[0.68rem] font-semibold uppercase tracking-[0.08em] text-primary">
+    <div className="rounded-xl border bg-surface/80 p-4">
+      <div className="mb-2.5 flex items-center justify-between gap-2">
+        <p className="text-xs font-medium text-muted-foreground">
           Question from
         </p>
         {isEditingQuestion ? (
@@ -571,7 +579,7 @@ function QuestionContext({
             aria-describedby="editedQuestionText-description editedQuestionText-message"
             aria-invalid={editedQuestionError !== undefined}
             autoFocus
-            className="font-serif text-lg font-bold italic leading-7"
+            className="font-serif text-lg font-semibold italic leading-7"
             dir={question.direction}
             id="editedQuestionText"
             maxLength={500}
@@ -606,7 +614,7 @@ function QuestionContext({
             value={editedQuestionText}
           />
           <p
-            className="mt-4 whitespace-pre-wrap break-words border-t border-dashed pt-4 font-serif text-lg font-bold italic leading-7 text-foreground"
+            className="mt-3.5 whitespace-pre-wrap break-words border-t border-dashed pt-3.5 font-serif text-lg font-semibold italic leading-7 text-foreground"
             dir={question.direction}
           >
             {question.text}
@@ -619,7 +627,7 @@ function QuestionContext({
 
 function IdentityBadge({ label }: { label: "Anonymous" | "Attributed" }) {
   return (
-    <span className="shrink-0 rounded-full border bg-card px-2.5 py-1 font-mono text-[0.65rem] font-bold text-muted-foreground">
+    <span className="shrink-0 rounded-md border bg-card px-2 py-0.5 font-mono text-xs font-medium text-muted-foreground">
       {label}
     </span>
   );

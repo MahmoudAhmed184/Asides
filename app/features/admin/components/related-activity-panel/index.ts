@@ -1,1 +1,1 @@
-export * from './related-activity-panel';
+export * from "./related-activity-panel";

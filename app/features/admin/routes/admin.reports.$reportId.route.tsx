@@ -1,27 +1,23 @@
 import { ArrowLeft } from "lucide-react";
 import { Link, useActionData } from "react-router";
 
-import { AdminShell } from "~/features/admin/components/admin-shell/admin-shell";
-import { Badge } from "~/components/ui/badge/badge";
+import type { Route } from "./+types/admin.reports.$reportId.route";
+import { UnavailableState } from "~/components/shared/unavailable-state/unavailable-state";
 import { Button } from "~/components/ui/button/button";
 import { AdminActionForm } from "~/features/admin/components/admin-action-form";
-import { AdminHero } from "~/features/admin/components/admin-hero";
 import {
-  reportReasonLabels,
-  reportStatusLabels,
+  ReportReasonBadge,
+  ReportStatusBadge,
   targetTypeLabels,
 } from "~/features/admin/components/admin-labels";
+import { AdminShell } from "~/features/admin/components/admin-shell/admin-shell";
 import { RelatedActivityPanel } from "~/features/admin/components/related-activity-panel";
 import { ReportDetail } from "~/features/admin/components/report-detail";
-import type {
-  AdminReportDetailViewData
-} from "~/features/admin/queries/admin.queries.server";;
 import {
   handleAdminReportActionRoute,
   loadAdminReportDetailRoute,
 } from "~/features/admin/services/admin-route-handlers.service.server";
-
-import type { Route } from "./+types/admin.reports.$reportId.route";
+import { formatMediumDateTime } from "~/lib/date-format";
 
 export async function loader({ context, params, request }: Route.LoaderArgs) {
   return loadAdminReportDetailRoute({
@@ -51,119 +47,85 @@ export default function AdminReportDetailRoute({
   if (loaderData.status === "not_found") {
     return (
       <AdminShell shell={loaderData.shell}>
-        <div className="flex flex-col gap-4 rounded-3xl border bg-card p-6 shadow-card">
-          <Badge className="w-fit" variant="secondary">
-            Admin
-          </Badge>
-          <h1 className="font-serif text-4xl font-bold text-primary">
-            Report not found
-          </h1>
-          <Button asChild className="w-fit gap-2" variant="outline">
-            <Link to="/admin">
-              <ArrowLeft data-icon="inline-start" />
-              Back to reports
-            </Link>
-          </Button>
-        </div>
+        <UnavailableState
+          action={
+            <Button asChild className="min-h-11 sm:min-h-10" variant="outline">
+              <Link to="/admin">
+                <ArrowLeft data-icon="inline-start" />
+                Back to queue
+              </Link>
+            </Button>
+          }
+          description="This report could not be found or is no longer available."
+          title="Report not found"
+        />
       </AdminShell>
     );
   }
 
+  const { report } = loaderData.detail;
+
   return (
     <AdminShell shell={loaderData.shell}>
       <div className="flex flex-col gap-6">
-        <AdminHero
-          title="Report review"
-          stats={[
-            {
-              value: reportStatusLabels[loaderData.detail.report.status],
-              label: "report",
-            },
-            {
-              value: targetTypeLabels[loaderData.detail.report.targetType],
-              label: "target",
-            },
-            {
-              value: loaderData.detail.availableActions.length,
-              label: "actions",
-            },
-          ]}
-        />
+        <header className="flex flex-col gap-3 border-b pb-5">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <Button
+              asChild
+              className="-ml-3.5 w-fit min-h-11 sm:min-h-9"
+              size="sm"
+              variant="ghost"
+            >
+              <Link to="/admin">
+                <ArrowLeft data-icon="inline-start" />
+                Back to queue
+              </Link>
+            </Button>
+            <span className="break-all font-mono text-xs text-muted-foreground">
+              {report.id}
+            </span>
+          </div>
 
-        <div className="grid gap-6 lg:grid-cols-[18rem_minmax(0,1fr)]">
-          <AdminReportQueuePreview detail={loaderData.detail} />
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+            <h1 className="shrink-0 font-serif text-3xl font-semibold leading-tight tracking-[-0.02em] text-foreground sm:whitespace-nowrap">
+              Report review
+            </h1>
 
-          <div className="flex flex-col gap-6">
-            <div className="flex flex-wrap items-center gap-2">
-              <Button asChild className="gap-2" size="sm" variant="outline">
-                <Link to="/admin">
-                  <ArrowLeft data-icon="inline-start" />
-                  Reports
-                </Link>
-              </Button>
-              <h2 className="mr-auto font-serif text-2xl font-extrabold leading-tight text-foreground">
-                Report detail
-              </h2>
-              <Badge variant="secondary">Report</Badge>
-              <Badge variant="outline">{loaderData.detail.report.id}</Badge>
-            </div>
-
-            <ReportDetail detail={loaderData.detail} />
-
-            <div className="lg:pt-16">
-              <AdminActionForm
-                actionResult={actionData?.adminAction}
-                availableActions={loaderData.detail.availableActions}
-              />
+            <div className="flex flex-wrap items-center gap-2 sm:justify-end">
+              <ReportReasonBadge reason={report.reason} />
+              <ReportStatusBadge status={report.status} />
+              <span className="rounded-md border bg-surface px-2 py-0.5 font-mono text-xs text-muted-foreground">
+                {targetTypeLabels[report.targetType]}
+              </span>
+              <time
+                className="font-mono text-xs text-muted-foreground"
+                dateTime={report.createdAt}
+              >
+                {formatMediumDateTime(report.createdAt)}
+              </time>
             </div>
           </div>
-        </div>
+        </header>
 
-        <RelatedActivityPanel related={loaderData.detail.related} />
+        <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start xl:grid-cols-[minmax(0,1fr)_24rem]">
+          <div className="flex min-w-0 flex-col gap-6">
+            <ReportDetail detail={loaderData.detail} />
+            <RelatedActivityPanel
+              currentReportId={report.id}
+              related={loaderData.detail.related}
+            />
+          </div>
+
+          <aside className="lg:sticky lg:top-6">
+            <AdminActionForm
+              actionResult={actionData?.adminAction}
+              availableActions={loaderData.detail.availableActions}
+              key={report.id}
+              reportStatus={report.status}
+            />
+          </aside>
+        </div>
       </div>
     </AdminShell>
-  );
-}
-
-function AdminReportQueuePreview({
-  detail,
-}: {
-  detail: AdminReportDetailViewData;
-}) {
-  return (
-    <section className="h-fit overflow-hidden rounded-3xl border bg-card text-card-foreground shadow-card">
-      <div className="border-b bg-secondary px-5 py-3 sm:py-4">
-        <h2 className="font-serif text-lg font-extrabold leading-tight text-foreground">
-          Queue
-        </h2>
-        <p className="mt-1 hidden text-sm leading-6 text-muted-foreground sm:block">
-          Current report selected for detail and action review.
-        </p>
-      </div>
-      <div className="bg-secondary/55 px-5 py-3 sm:py-4">
-        <div className="mb-2 flex flex-wrap gap-2 sm:mb-3">
-          <Badge variant="destructive">
-            {reportReasonLabels[detail.report.reason]}
-          </Badge>
-          <Badge variant="outline">
-            {reportStatusLabels[detail.report.status]}
-          </Badge>
-        </div>
-        <p className="font-mono text-sm font-bold text-foreground">
-          {detail.report.id}
-        </p>
-        <p className="mt-1 hidden text-sm leading-6 text-muted-foreground sm:block">
-          {targetTypeLabels[detail.report.targetType]} report
-        </p>
-      </div>
-      <div className="hidden px-5 py-4 sm:block">
-        <Button asChild className="w-full gap-2" size="sm" variant="outline">
-          <Link to="/admin">
-            <ArrowLeft data-icon="inline-start" />
-            Back to reports
-          </Link>
-        </Button>
-      </div>
-    </section>
   );
 }

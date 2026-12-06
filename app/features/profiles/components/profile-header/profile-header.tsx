@@ -3,7 +3,6 @@ import { lazy, Suspense, useState } from "react";
 import { Link } from "react-router";
 
 import { toasterMountStore } from "~/components/shared/action-toast/action-toast";
-import { Badge } from "~/components/ui/badge/badge";
 import { Button } from "~/components/ui/button/button";
 import { getAvatarImageSource } from "~/features/profiles/avatar-url";
 import { ProfileBackLink } from "~/features/profiles/components/profile-back-link";
@@ -20,6 +19,7 @@ const LazyPublicReportDialog = lazy(() =>
 
 interface ProfileHeaderProps {
   profile: PublicProfileView;
+  betaNoindex?: boolean | undefined;
   canReport?: boolean | undefined;
   follow?: FollowControlState | undefined;
   isOwnerView?: boolean | undefined;
@@ -28,48 +28,50 @@ interface ProfileHeaderProps {
 
 export function ProfileHeader({
   backFallbackHref,
+  betaNoindex = false,
   follow,
   canReport = false,
   isOwnerView = false,
   profile,
 }: ProfileHeaderProps) {
-  return (
-    <section className="overflow-hidden rounded-3xl border bg-card text-card-foreground shadow-card transition-[border-color] duration-[250ms] ease-[ease] hover:border-border-strong">
-      <div className="relative">
-        <div
-          aria-hidden="true"
-          className="h-40 overflow-hidden bg-[image:var(--gradient-brand)] sm:h-52"
-        >
-          <div className="absolute inset-0 opacity-15 [background-image:linear-gradient(to_right,var(--primary)_1px,transparent_1px),linear-gradient(to_bottom,var(--primary)_1px,transparent_1px)] bg-size-[20px_20px]" />
-        </div>
-        {isOwnerView || backFallbackHref === undefined ? null : (
-          <div className="absolute left-3 top-3 sm:left-4 sm:top-4">
-            <ProfileBackLink fallbackHref={backFallbackHref} />
-          </div>
-        )}
-      </div>
+  const showBackLink = !isOwnerView && backFallbackHref !== undefined;
 
-      <div className="flex flex-col gap-6 px-6 pb-6 pt-0 sm:px-8 sm:pb-8 sm:pt-0">
+  return (
+    <section className="overflow-hidden rounded-2xl border bg-card text-card-foreground shadow-card">
+      {showBackLink || betaNoindex ? (
+        <div className="flex min-h-10 items-center justify-between gap-3 border-b bg-surface px-4 py-2 sm:px-6">
+          <div className="flex min-w-0 items-center">
+            {showBackLink ? (
+              <ProfileBackLink fallbackHref={backFallbackHref} />
+            ) : (
+              <span className="h-2" aria-hidden="true" />
+            )}
+          </div>
+          {betaNoindex ? <BetaNoindexBadge /> : null}
+        </div>
+      ) : null}
+
+      <div className="flex flex-col gap-6 p-5 sm:p-7">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-          <div className="flex min-w-0 flex-col gap-3 sm:flex-row sm:items-end">
-            <div className="relative z-10 -mt-14 shrink-0 sm:-mt-20">
+          <div className="flex min-w-0 flex-col gap-4 sm:flex-row sm:items-center">
+            <div className="shrink-0">
               <ProfileAvatar profile={profile} />
             </div>
-            <div className="flex min-w-0 flex-col gap-1 sm:pb-1 sm:pt-3">
-              <h1 className="break-words font-serif text-[1.85rem] font-bold leading-tight text-foreground sm:text-[2.2rem]">
+            <div className="flex min-w-0 flex-col gap-1">
+              <h1 className="break-words font-serif text-3xl font-semibold leading-tight tracking-[-0.02em] text-foreground sm:text-4xl">
                 {profile.displayName}
               </h1>
-              <p className="break-all font-mono text-[0.78rem] text-muted-foreground">
+              <p className="break-all font-mono text-xs text-muted-foreground">
                 @{profile.username}
               </p>
               {profile.bio === null ? null : (
-                <p className="mt-1 max-w-2xl whitespace-pre-wrap break-words text-[0.96rem] leading-7 text-muted-foreground">
+                <p className="mt-1.5 max-w-2xl whitespace-pre-wrap break-words text-base leading-7 text-muted-foreground">
                   {profile.bio}
                 </p>
               )}
             </div>
           </div>
-          <div className="flex shrink-0 flex-wrap items-start gap-3 sm:pt-3">
+          <div className="flex shrink-0 flex-wrap items-start gap-2.5 sm:pt-1">
             {isOwnerView ? (
               <OwnerProfileActions profile={profile} />
             ) : follow === undefined ? null : (
@@ -182,18 +184,12 @@ async function copyProfileLink(username: string) {
   }
 }
 
-function ProfileAvatar({ profile }: ProfileHeaderProps) {
-  const sharedRing =
-    "ring-[3px] ring-primary/20 ring-offset-2 ring-offset-card";
-
+function ProfileAvatar({ profile }: { profile: PublicProfileView }) {
   if (profile.avatarUrl !== null) {
     return (
       <img
         alt=""
-        className={cn(
-          "size-[84px] shrink-0 rounded-full border-[3px] border-card bg-muted object-cover sm:size-[108px]",
-          sharedRing,
-        )}
+        className="size-18 shrink-0 rounded-full border bg-muted object-cover sm:size-22"
         src={getAvatarImageSource(profile.avatarUrl)}
       />
     );
@@ -202,47 +198,44 @@ function ProfileAvatar({ profile }: ProfileHeaderProps) {
   return (
     <span
       aria-hidden="true"
-      className={cn(
-        "flex size-[84px] shrink-0 items-center justify-center rounded-full border-[3px] border-card bg-secondary font-serif text-[1.7rem] font-bold text-primary sm:size-[108px] sm:text-[2.1rem]",
-        sharedRing,
-      )}
+      className="flex size-18 shrink-0 items-center justify-center rounded-full border bg-secondary font-serif text-2xl font-semibold text-primary sm:size-22 sm:text-3xl"
     >
       {profile.displayName.slice(0, 1).toUpperCase()}
     </span>
   );
 }
 
-function ProfileCounts({ profile }: ProfileHeaderProps) {
+function ProfileCounts({ profile }: { profile: PublicProfileView }) {
   const items: { label: string; value: number }[] = [
-    { label: "answers", value: profile.counts.answers },
+    { label: "Answers", value: profile.counts.answers },
   ];
 
   if (profile.counts.followers !== undefined) {
-    items.push({ label: "followers", value: profile.counts.followers });
+    items.push({ label: "Followers", value: profile.counts.followers });
   }
 
   if (profile.counts.following !== undefined) {
-    items.push({ label: "following", value: profile.counts.following });
+    items.push({ label: "Following", value: profile.counts.following });
   }
 
   if (profile.counts.reactions !== undefined) {
-    items.push({ label: "reactions", value: profile.counts.reactions });
+    items.push({ label: "Reactions", value: profile.counts.reactions });
   }
 
   return (
-    <dl className="flex items-stretch gap-0 rounded-xl border bg-secondary/50">
+    <dl className="flex items-stretch rounded-xl border bg-surface/70">
       {items.map((item, index) => (
         <div
           key={item.label}
           className={cn(
-            "flex flex-1 flex-col items-center gap-0.5 px-4 py-3 sm:px-6 sm:py-4",
+            "flex min-w-0 flex-1 flex-col items-center gap-1 px-1.5 py-2.5 sm:px-6 sm:py-3.5",
             index > 0 && "border-l",
           )}
         >
-          <dd className="font-mono text-lg font-bold tabular-nums leading-none text-foreground sm:text-xl">
+          <dd className="font-mono text-lg font-semibold tabular-nums leading-none text-foreground sm:text-xl">
             {item.value}
           </dd>
-          <dt className="font-serif text-[0.7rem] italic text-muted-foreground sm:text-xs">
+          <dt className="text-xs font-medium text-muted-foreground">
             {item.label}
           </dt>
         </div>
@@ -252,5 +245,9 @@ function ProfileCounts({ profile }: ProfileHeaderProps) {
 }
 
 export function BetaNoindexBadge() {
-  return <Badge variant="outline">Noindex beta</Badge>;
+  return (
+    <span className="font-mono text-xs text-muted-foreground">
+      Noindex beta
+    </span>
+  );
 }

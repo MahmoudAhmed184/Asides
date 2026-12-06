@@ -25,6 +25,7 @@ import {
   encodeAdminReportCursor,
   type AdminReportCursor,
 } from "~/features/admin/validations/admin-pagination.server";
+import { isPublicThreadItemVisible } from "~/features/threads/thread-visibility";
 
 export type AdminReportTargetType =
   (typeof moderationReportTargetTypeValues)[number];
@@ -59,6 +60,7 @@ export type StoredAdminActionTarget =
       id: string;
       askerUserId: string | null;
       askerProfileId: string | null;
+      askerUserDeletedAt: Date | null;
     }
   | {
       type: "thread_item";
@@ -68,16 +70,22 @@ export type StoredAdminActionTarget =
       initialQuestionId: string;
       status: "draft" | "published" | "unpublished" | "deleted";
       threadStatus: "draft" | "published" | "unpublished" | "deleted";
+      initialItemStatus: "draft" | "published" | "unpublished" | "deleted";
+      initialItemDeletedAt: Date | null;
       deletedAt: Date | null;
       ownerProfile: {
         id: string;
         userId: string;
+        isActive: boolean;
+        userDeletedAt: Date | null;
       };
     }
   | {
       type: "profile";
       id: string;
       userId: string;
+      isActive: boolean;
+      userDeletedAt: Date | null;
     };
 
 export interface StoredAdminActionReport {
@@ -99,6 +107,7 @@ export interface StoredQuestionAdminTarget {
   identityMode: "guest_anonymous" | "account_anonymous" | "account_attributed";
   askerUserId: string | null;
   askerProfileId: string | null;
+  askerUserDeletedAt: Date | null;
   askerProfile: StoredPublicProfileSummary | null;
   recipientProfile: StoredPublicProfileSummary;
   deletedAt: Date | null;
@@ -121,10 +130,15 @@ export interface StoredThreadItemAdminTarget {
   questionTextMode: "original" | "edited" | "hidden";
   status: "draft" | "published" | "unpublished" | "deleted";
   threadStatus: "draft" | "published" | "unpublished" | "deleted";
+  initialItemStatus: "draft" | "published" | "unpublished" | "deleted";
+  initialItemDeletedAt: Date | null;
   deletedAt: Date | null;
   deletedBy: "owner" | "admin" | null;
   publishedAt: Date | null;
-  ownerProfile: StoredPublicProfileSummary;
+  ownerProfile: StoredPublicProfileSummary & {
+    isActive: boolean;
+    userDeletedAt: Date | null;
+  };
   createdAt: Date;
 }
 
@@ -193,7 +207,6 @@ export interface AdminReportQueueItemView {
   detailsPreview: string | null;
   metadata: string[];
   createdAt: string;
-  updatedAt?: string;
 }
 
 export interface AdminReportQueueViewData {
@@ -222,7 +235,7 @@ export type AdminReportTargetDetailView =
       answerText: string;
       questionText: string | null;
       ownerProfile: PublicProfileView;
-      publicHref: string;
+      publicHref: string | null;
       deletedAt: string | null;
       deletedBy: "owner" | "admin" | null;
       publishedAt: string | null;
@@ -235,7 +248,7 @@ export type AdminReportTargetDetailView =
       username: string;
       displayName: string;
       bio: string | null;
-      publicHref: string;
+      publicHref: string | null;
       createdAt: string;
     }
   | {
@@ -539,20 +552,28 @@ function toTargetQueueSummary(report: StoredAdminReport): {
   if (target.type === "thread_item") {
     return {
       label: `Public answer by @${target.ownerProfile.username}`,
-      status: target.deletedAt === null ? target.status : "deleted",
+      status: getThreadItemDisplayStatus(target),
       preview: createPreview(target.answerText, 150),
       metadata: [
-        `thread ${target.threadStatus}`,
-        target.deletedBy === null ? "visible state known" : `deleted by ${target.deletedBy}`,
+        `Thread: ${formatThreadStatusLabel(target.threadStatus)}`,
+        ...(target.deletedBy === null
+          ? []
+          : [
+              target.deletedBy === "admin"
+                ? "Removed by moderator"
+                : "Deleted by author",
+            ]),
       ],
     };
   }
 
   return {
     label: `Profile @${target.username}`,
-    status: target.isActive ? "active" : "inactive",
+    status: getProfileDisplayStatus(target),
     preview: createPreview(target.bio ?? target.displayName, 150),
-    metadata: [target.userDeletedAt === null ? "account present" : "account deleted"],
+    metadata: [
+      target.userDeletedAt === null ? "Account active" : "Account deleted",
+    ],
   };
 }
 
@@ -582,14 +603,18 @@ function toTargetDetailView(report: StoredAdminReport): AdminReportTargetDetailV
   }
 
   if (target.type === "thread_item") {
+    const isPubliclyViewable = isThreadItemPubliclyVisible(target);
+
     return {
       type: "thread_item",
       label: "Public answer",
-      status: target.deletedAt === null ? target.status : "deleted",
+      status: getThreadItemDisplayStatus(target),
       answerText: target.answerText,
       questionText: getPublicQuestionText(target),
       ownerProfile: toPublicProfileView(target.ownerProfile),
-      publicHref: `/${target.ownerProfile.username}/a/${target.threadPublicId}#item-${target.publicId}`,
+      publicHref: isPubliclyViewable
+        ? `/${target.ownerProfile.username}/a/${target.threadPublicId}#item-${target.publicId}`
+        : null,
       deletedAt: target.deletedAt?.toISOString() ?? null,
       deletedBy: target.deletedBy,
       publishedAt: target.publishedAt?.toISOString() ?? null,
@@ -600,11 +625,14 @@ function toTargetDetailView(report: StoredAdminReport): AdminReportTargetDetailV
   return {
     type: "profile",
     label: "Profile",
-    status: target.isActive ? "active" : "inactive",
+    status: getProfileDisplayStatus(target),
     username: target.username,
     displayName: target.displayName,
     bio: target.bio,
-    publicHref: `/${target.username}`,
+    publicHref:
+      target.isActive && target.userDeletedAt === null
+        ? `/${target.username}`
+        : null,
     createdAt: target.createdAt.toISOString(),
   };
 }
@@ -630,7 +658,7 @@ function isAdminActionAvailable({
     actionType === "suspend_30_days" ||
     actionType === "permanent_suspension"
   ) {
-    return getAdminActionTargetReferences(report).targetUserId !== null;
+    return hasActiveAccountForSanctions(report);
   }
 
   if (actionType === "hide_profile") {
@@ -640,34 +668,77 @@ function isAdminActionAvailable({
   return isRemovePublicContentAvailable(report);
 }
 
-function isHideProfileActionAvailable(report: StoredAdminActionReport) {
+function hasActiveAccountForSanctions(report: StoredAdminActionReport) {
   const target = report.target;
 
   if (target === undefined) {
     return false;
   }
 
-  return target.type === "profile" || target.type === "thread_item";
+  if (target.type === "question") {
+    return target.askerUserId !== null && target.askerUserDeletedAt === null;
+  }
+
+  if (target.type === "thread_item") {
+    return target.ownerProfile.userDeletedAt === null;
+  }
+
+  return target.userDeletedAt === null;
+}
+
+function isHideProfileActionAvailable(report: StoredAdminActionReport) {
+  const target = report.target;
+
+  if (target === undefined || target.type === "question") {
+    return false;
+  }
+
+  if (target.type === "thread_item") {
+    return (
+      target.ownerProfile.isActive &&
+      target.ownerProfile.userDeletedAt === null
+    );
+  }
+
+  return target.isActive && target.userDeletedAt === null;
 }
 
 function isRemovePublicContentAvailable(report: StoredAdminActionReport) {
   const target = report.target;
 
+  return target?.type === "thread_item" && isThreadItemPubliclyVisible(target);
+}
+
+function isThreadItemPubliclyVisible(target: {
+  status: "draft" | "published" | "unpublished" | "deleted";
+  threadStatus: "draft" | "published" | "unpublished" | "deleted";
+  initialItemStatus: "draft" | "published" | "unpublished" | "deleted";
+  initialItemDeletedAt: Date | null;
+  deletedAt: Date | null;
+  ownerProfile: {
+    isActive: boolean;
+    userDeletedAt: Date | null;
+  };
+}) {
   return (
-    target?.type === "thread_item" &&
-    target.status === "published" &&
-    target.threadStatus === "published" &&
-    target.deletedAt === null
+    target.ownerProfile.isActive &&
+    target.ownerProfile.userDeletedAt === null &&
+    isPublicThreadItemVisible({
+      threadStatus: target.threadStatus,
+      initialItemStatus: target.initialItemStatus,
+      initialItemDeletedAt: target.initialItemDeletedAt,
+      itemStatus: target.status,
+      itemDeletedAt: target.deletedAt,
+    })
   );
 }
 
 function getQuestionMetadata(target: StoredQuestionAdminTarget) {
   return [
-    target.askerUserId === null ? "guest sender" : "account-backed sender",
     // Do not expose per-row safety-signal presence. Generated questions have
     // null request fingerprints by design; rendering that absence would let
     // administrators infer the private AI provenance from a report DTO.
-    "safety signals handled by moderation",
+    target.askerUserId === null ? "Guest sender" : "Signed-in sender",
   ];
 }
 
@@ -677,10 +748,45 @@ function getQuestionSenderLabel(target: StoredQuestionAdminTarget) {
   }
 
   if (target.askerUserId !== null) {
-    return "Account-backed anonymous sender";
+    return "Signed-in anonymous sender";
   }
 
   return "Guest anonymous sender";
+}
+
+function getThreadItemDisplayStatus(target: StoredThreadItemAdminTarget) {
+  if (target.deletedAt !== null) {
+    return target.deletedBy === "admin" ? "removed_by_moderator" : "deleted";
+  }
+
+  if (target.status === "published" && !isThreadItemPubliclyVisible(target)) {
+    return "hidden";
+  }
+
+  return target.status;
+}
+
+function getProfileDisplayStatus(target: StoredProfileAdminTarget) {
+  if (target.userDeletedAt !== null) {
+    return "deleted";
+  }
+
+  return target.isActive ? "active" : "inactive";
+}
+
+function formatThreadStatusLabel(
+  status: StoredThreadItemAdminTarget["threadStatus"],
+) {
+  switch (status) {
+    case "published":
+      return "Published";
+    case "draft":
+      return "Draft";
+    case "unpublished":
+      return "Unpublished";
+    case "deleted":
+      return "Deleted";
+  }
 }
 
 function getPublicQuestionText(target: StoredThreadItemAdminTarget) {
@@ -760,13 +866,16 @@ async function findActionTarget(
   targetId: string,
 ): Promise<StoredAdminActionTarget | undefined> {
   if (targetType === "question") {
+    const askerUsers = alias(authUsers, "admin_action_asker_users");
     const [question] = await database
       .select({
         id: questions.id,
         askerUserId: questions.askerUserId,
         askerProfileId: questions.askerProfileId,
+        askerUserDeletedAt: askerUsers.deletedAt,
       })
       .from(questions)
+      .leftJoin(askerUsers, eq(askerUsers.id, questions.askerUserId))
       .where(eq(questions.id, targetId))
       .limit(1);
 
@@ -774,6 +883,7 @@ async function findActionTarget(
   }
 
   if (targetType === "thread_item") {
+    const initialThreadItems = alias(threadItems, "admin_action_initial_items");
     const [item] = await database
       .select({
         id: threadItems.id,
@@ -782,13 +892,25 @@ async function findActionTarget(
         initialQuestionId: threads.initialQuestionId,
         status: threadItems.status,
         threadStatus: threads.status,
+        initialItemStatus: initialThreadItems.status,
+        initialItemDeletedAt: initialThreadItems.deletedAt,
         deletedAt: threadItems.deletedAt,
         ownerProfileId: profiles.id,
         ownerUserId: profiles.userId,
+        ownerIsActive: profiles.isActive,
+        ownerUserDeletedAt: authUsers.deletedAt,
       })
       .from(threadItems)
       .innerJoin(threads, eq(threads.id, threadItems.threadId))
       .innerJoin(profiles, eq(profiles.id, threads.ownerProfileId))
+      .innerJoin(authUsers, eq(authUsers.id, profiles.userId))
+      .leftJoin(
+        initialThreadItems,
+        and(
+          eq(initialThreadItems.threadId, threads.id),
+          eq(initialThreadItems.questionId, threads.initialQuestionId),
+        ),
+      )
       .where(eq(threadItems.id, targetId))
       .limit(1);
 
@@ -802,10 +924,14 @@ async function findActionTarget(
           initialQuestionId: item.initialQuestionId,
           status: item.status,
           threadStatus: item.threadStatus,
+          initialItemStatus: item.initialItemStatus ?? "deleted",
+          initialItemDeletedAt: item.initialItemDeletedAt ?? null,
           deletedAt: item.deletedAt,
           ownerProfile: {
             id: item.ownerProfileId,
             userId: item.ownerUserId,
+            isActive: item.ownerIsActive,
+            userDeletedAt: item.ownerUserDeletedAt,
           },
         };
   }
@@ -814,8 +940,11 @@ async function findActionTarget(
     .select({
       id: profiles.id,
       userId: profiles.userId,
+      isActive: profiles.isActive,
+      userDeletedAt: authUsers.deletedAt,
     })
     .from(profiles)
+    .innerJoin(authUsers, eq(authUsers.id, profiles.userId))
     .where(eq(profiles.id, targetId))
     .limit(1);
 
@@ -915,6 +1044,7 @@ async function findQuestionTargetsByIds(
   }
 
   const askerProfiles = alias(profiles, "admin_question_asker_profiles");
+  const askerUsers = alias(authUsers, "admin_question_asker_users");
   const recipientProfiles = alias(profiles, "admin_question_recipient_profiles");
 
   const rows = await database
@@ -928,6 +1058,7 @@ async function findQuestionTargetsByIds(
       identityMode: questions.identityMode,
       askerUserId: questions.askerUserId,
       askerProfileId: questions.askerProfileId,
+      askerUserDeletedAt: askerUsers.deletedAt,
       askerProfileUserId: askerProfiles.userId,
       askerProfileUsername: askerProfiles.username,
       recipientProfileId: recipientProfiles.id,
@@ -942,6 +1073,7 @@ async function findQuestionTargetsByIds(
     .from(questions)
     .innerJoin(recipientProfiles, eq(recipientProfiles.id, questions.recipientProfileId))
     .leftJoin(askerProfiles, eq(askerProfiles.id, questions.askerProfileId))
+    .leftJoin(askerUsers, eq(askerUsers.id, questions.askerUserId))
     .where(inArray(questions.id, questionIds));
 
   for (const question of rows) {
@@ -954,6 +1086,7 @@ async function findQuestionTargetsByIds(
       identityMode: question.identityMode,
       askerUserId: question.askerUserId,
       askerProfileId: question.askerProfileId,
+      askerUserDeletedAt: question.askerUserDeletedAt,
       askerProfile:
         question.askerProfileId === null ||
         question.askerProfileUserId === null ||
@@ -991,6 +1124,7 @@ async function findThreadItemTargetsByIds(
     return result;
   }
 
+  const initialThreadItems = alias(threadItems, "admin_initial_thread_items");
   const rows = await database
     .select({
       id: threadItems.id,
@@ -1006,17 +1140,29 @@ async function findThreadItemTargetsByIds(
       questionTextMode: threadItems.questionTextMode,
       status: threadItems.status,
       threadStatus: threads.status,
+      initialItemStatus: initialThreadItems.status,
+      initialItemDeletedAt: initialThreadItems.deletedAt,
       deletedAt: threadItems.deletedAt,
       deletedBy: threadItems.deletedBy,
       publishedAt: threadItems.publishedAt,
       ownerProfileId: profiles.id,
       ownerUserId: profiles.userId,
       ownerUsername: profiles.username,
+      ownerIsActive: profiles.isActive,
+      ownerUserDeletedAt: authUsers.deletedAt,
       createdAt: threadItems.createdAt,
     })
     .from(threadItems)
     .innerJoin(threads, eq(threads.id, threadItems.threadId))
     .innerJoin(profiles, eq(profiles.id, threads.ownerProfileId))
+    .innerJoin(authUsers, eq(authUsers.id, profiles.userId))
+    .leftJoin(
+      initialThreadItems,
+      and(
+        eq(initialThreadItems.threadId, threads.id),
+        eq(initialThreadItems.questionId, threads.initialQuestionId),
+      ),
+    )
     .where(inArray(threadItems.id, threadItemIds));
 
   for (const item of rows) {
@@ -1033,6 +1179,8 @@ async function findThreadItemTargetsByIds(
       questionTextMode: item.questionTextMode,
       status: item.status,
       threadStatus: item.threadStatus,
+      initialItemStatus: item.initialItemStatus ?? "deleted",
+      initialItemDeletedAt: item.initialItemDeletedAt ?? null,
       deletedAt: item.deletedAt,
       deletedBy: item.deletedBy,
       publishedAt: item.publishedAt,
@@ -1040,6 +1188,8 @@ async function findThreadItemTargetsByIds(
         id: item.ownerProfileId,
         userId: item.ownerUserId,
         username: item.ownerUsername,
+        isActive: item.ownerIsActive,
+        userDeletedAt: item.ownerUserDeletedAt,
       },
       createdAt: item.createdAt,
     });

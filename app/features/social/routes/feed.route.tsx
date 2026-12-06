@@ -16,7 +16,6 @@ import {
 } from "~/components/shared/hidden-question-placeholder";
 import { ProfileIdentityLink } from "~/components/shared/profile-identity/profile-identity";
 import { PageHeader } from "~/components/shared/page-header/page-header";
-import { Badge } from "~/components/ui/badge/badge";
 import { Button } from "~/components/ui/button/button";
 import { isAnswerModalOnlySearchParamChange } from "~/features/answers/answer-modal";
 import { requireCompletedProfileSessionFromContext } from "~/features/auth/services/auth.service.server";
@@ -133,8 +132,12 @@ export default function FeedRoute({ loaderData }: Route.ComponentProps) {
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
       <PageHeader
-        actions={<Badge variant="secondary">Chronological</Badge>}
-        description="Newest published answers from followed profiles only."
+        actions={
+          <span className="font-mono text-xs text-muted-foreground">
+            Chronological
+          </span>
+        }
+        description="Newest published answers from followed profiles"
         title="Feed"
       />
 
@@ -198,7 +201,7 @@ function FeedItemArticle({
   });
 
   return (
-    <article className="flex flex-col gap-5 rounded-3xl border bg-card p-6 text-card-foreground shadow-card transition-[border-color] duration-[250ms] ease-[ease] hover:border-border-strong">
+    <article className="flex flex-col gap-5 rounded-2xl border bg-card p-5 text-card-foreground shadow-card sm:p-6">
       <header className="flex items-start justify-between gap-3">
         <ProfileIdentityLink
           meta={
@@ -230,11 +233,11 @@ function FeedItemArticle({
               direction={item.direction}
               isRevealed={isHiddenQuestionRevealed}
               text={item.questionText}
-              textClassName="font-serif text-xl font-bold italic leading-8 text-foreground"
+              textClassName="font-serif text-xl font-semibold italic leading-8 text-foreground"
             />
           ) : (
             <div className="flex flex-wrap items-baseline gap-2">
-              <p className="min-w-0 flex-1 whitespace-pre-wrap break-words font-serif text-xl font-bold italic leading-8 text-foreground">
+              <p className="min-w-0 flex-1 whitespace-pre-wrap break-words font-serif text-xl font-semibold italic leading-8 text-foreground">
                 {item.questionText}
               </p>
               {item.questionTextMode === "edited" ? (
@@ -260,7 +263,7 @@ function FeedItemArticle({
         </div>
       )}
 
-      <p className="whitespace-pre-wrap break-words text-[0.96rem] leading-8 text-foreground/85 sm:text-base">
+      <p className="whitespace-pre-wrap break-words text-base leading-7 text-foreground/85">
         {item.answerText}
       </p>
 

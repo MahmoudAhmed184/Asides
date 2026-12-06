@@ -36,7 +36,13 @@ export function FloatingPillNav({
   const capsuleValue = pendingValue ?? activeValue;
 
   useIsomorphicLayoutEffect(() => {
+    let cancelled = false;
+
     function repositionCapsule() {
+      if (cancelled) {
+        return;
+      }
+
       const nav = navRef.current;
       const activeItem = itemRefs.current.get(capsuleValue);
 
@@ -49,8 +55,8 @@ export function FloatingPillNav({
 
       setCapsuleStyle({
         height: itemRect.height,
-        left: itemRect.left - navRect.left,
-        top: itemRect.top - navRect.top,
+        left: itemRect.left - navRect.left - nav.clientLeft,
+        top: itemRect.top - navRect.top - nav.clientTop,
         width: itemRect.width,
       });
     }
@@ -58,8 +64,30 @@ export function FloatingPillNav({
     repositionCapsule();
     window.addEventListener("resize", repositionCapsule);
 
+    const resizeObserver =
+      typeof ResizeObserver === "function"
+        ? new ResizeObserver(repositionCapsule)
+        : undefined;
+
+    if (resizeObserver && navRef.current) {
+      resizeObserver.observe(navRef.current);
+      const activeItem = itemRefs.current.get(capsuleValue);
+      if (activeItem) {
+        resizeObserver.observe(activeItem);
+      }
+    }
+
+    const doc: Partial<Document> = document;
+    const fontSet: Partial<FontFaceSet> | undefined = doc.fonts;
+
+    if (fontSet?.ready !== undefined) {
+      void fontSet.ready.then(repositionCapsule);
+    }
+
     return () => {
+      cancelled = true;
       window.removeEventListener("resize", repositionCapsule);
+      resizeObserver?.disconnect();
     };
   }, [capsuleValue, items]);
 
@@ -67,7 +95,7 @@ export function FloatingPillNav({
     <nav
       aria-label={ariaLabel}
       className={cn(
-        "fixed inset-x-4 bottom-[calc(1.25rem+env(safe-area-inset-bottom))] z-40 mx-auto flex max-w-[35rem] items-center justify-between gap-1 rounded-full border border-primary/15 bg-card/90 p-1.5 shadow-navbar backdrop-blur-md sm:bottom-7 sm:max-w-[46rem]",
+        "fixed inset-x-2 bottom-[calc(1.25rem+env(safe-area-inset-bottom))] z-40 mx-auto flex max-w-[35rem] items-center justify-between gap-1 rounded-full border border-border-strong/70 bg-card p-1.5 shadow-navbar min-[360px]:inset-x-4 sm:bottom-6 sm:max-w-[46rem]",
         className,
       )}
       data-active-value={activeValue}
@@ -77,7 +105,7 @@ export function FloatingPillNav({
       <span
         aria-hidden="true"
         className={cn(
-          "absolute rounded-full bg-primary shadow-[0_4px_12px_var(--accent-glow)] transition-[height,left,top,width] duration-300 ease-[cubic-bezier(0.25,1,0.5,1)] motion-reduce:transition-none",
+          "absolute rounded-full bg-primary transition-[height,left,top,width] duration-250 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
           capsuleStyle === undefined && "hidden",
         )}
         data-slot="floating-pill-nav-capsule"
@@ -95,7 +123,7 @@ export function FloatingPillNav({
             aria-current={isActive ? "page" : undefined}
             aria-label={item.label}
             className={cn(
-              "relative z-10 inline-flex h-11 min-w-11 flex-1 items-center justify-center gap-2 rounded-full px-1 text-xs font-bold leading-none text-muted-foreground outline-hidden transition-[background-color,color,transform] duration-200 ease-out hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/35 active:translate-y-px motion-reduce:transition-none motion-reduce:active:translate-y-0 sm:h-10 sm:px-3 sm:text-[0.84rem]",
+              "relative z-10 inline-flex h-11 min-w-11 flex-1 items-center justify-center gap-1.5 rounded-full px-1 text-xs font-semibold leading-none text-muted-foreground outline-hidden transition-[background-color,color] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card sm:h-10 sm:flex-auto sm:px-2.5 md:gap-2 md:px-3 md:text-sm",
               isCapsuleTarget &&
                 "text-primary-foreground hover:text-primary-foreground",
               isCapsuleTarget && capsuleStyle === undefined && "bg-primary",
@@ -121,18 +149,25 @@ export function FloatingPillNav({
                 className="absolute bottom-1.5 left-1/2 size-1 -translate-x-1/2 rounded-full bg-primary-foreground"
               />
             ) : null}
-            {item.hasIndicator ? (
-              <span
+            <span className="relative inline-flex shrink-0">
+              <Icon
                 aria-hidden="true"
-                className="absolute -top-2 left-1/2 size-3 -translate-x-1/2 rounded-full bg-accent shadow-[0_0_0_4px_var(--card)] sm:-top-3"
+                className="size-4.5 shrink-0"
+                data-slot="floating-pill-nav-icon"
+                strokeWidth={isCapsuleTarget ? 2 : 1.65}
               />
-            ) : null}
-            <Icon
-              aria-hidden="true"
-              className="size-5 shrink-0"
-              data-slot="floating-pill-nav-icon"
-              strokeWidth={isCapsuleTarget ? 2.4 : 2}
-            />
+              {item.hasIndicator ? (
+                <span
+                  aria-hidden="true"
+                  className={cn(
+                    "absolute -right-0.5 -top-0.5 size-2 rounded-full ring-2",
+                    isCapsuleTarget
+                      ? "bg-primary-foreground ring-primary"
+                      : "bg-accent ring-card",
+                  )}
+                />
+              ) : null}
+            </span>
             <span
               className="sr-only sm:not-sr-only sm:whitespace-nowrap"
               data-slot="floating-pill-nav-label"

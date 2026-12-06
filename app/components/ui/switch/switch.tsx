@@ -36,7 +36,7 @@ function Switch({
         aria-checked={isChecked}
         aria-required={required === true ? true : undefined}
         className={cn(
-          "peer inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full border border-transparent bg-input shadow-inner outline-hidden transition-[background-color,box-shadow] duration-200 ease-out focus-visible:ring-[3px] focus-visible:ring-ring/35 disabled:cursor-not-allowed disabled:opacity-60 data-[state=checked]:bg-primary motion-reduce:transition-none",
+          "peer inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full border border-transparent bg-input shadow-inner outline-hidden transition-[background-color,box-shadow] duration-200 ease-out focus-visible:ring-[3px] focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:cursor-not-allowed disabled:opacity-60 data-[state=checked]:bg-primary motion-reduce:transition-none",
           className,
         )}
         data-slot="switch"

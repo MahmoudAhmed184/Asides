@@ -347,7 +347,7 @@ function DialogContent({
       <div
         aria-hidden="true"
         className={cn(
-          "fixed inset-0 z-[70] bg-background/88 backdrop-blur-sm data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:animate-in data-[state=open]:fade-in-0 motion-reduce:animate-none",
+          "fixed inset-0 z-[70] bg-background/90 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:animate-in data-[state=open]:fade-in-0 motion-reduce:animate-none",
           overlayClassName,
         )}
         data-slot="dialog-overlay"

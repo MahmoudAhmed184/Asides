@@ -5,7 +5,7 @@ import {
   useRouteLoaderData,
 } from "react-router";
 
-import { AppShell } from "~/components/layout/app-shell/app-shell";
+import { AppShell } from "~/components/layout/app-shell/app-shell-frame";
 import { PublicShell } from "~/components/layout/public-shell/public-shell";
 import {
   getCurrentSessionSummaryFromContext,
@@ -15,7 +15,6 @@ import { appShellRouteHandle } from "~/features/app-shell/app-shell-route";
 import { AskComposer } from "~/features/profiles/components/ask-composer";
 import { PermissionState } from "~/features/profiles/components/permission-state";
 import {
-  BetaNoindexBadge,
   ProfileHeader,
 } from "~/features/profiles/components/profile-header";
 import { ProfileSideRail } from "~/features/profiles/components/profile-side-rail";
@@ -315,14 +314,10 @@ export default function PublicProfileRoute({
   );
   const askSurface = renderAskSurface({ isOwnerView, page });
   const content = (
-    <div className="mx-auto flex w-full max-w-5xl flex-col gap-4">
-      {loaderData.app.betaNoindex ? (
-        <div className="flex justify-end">
-          <BetaNoindexBadge />
-        </div>
-      ) : null}
+    <div className="mx-auto flex w-full max-w-5xl flex-col gap-5">
       <ProfileHeader
         backFallbackHref={hasAppShell ? "/feed" : "/"}
+        betaNoindex={loaderData.app.betaNoindex}
         canReport={page.canReport}
         follow={page.follow}
         isOwnerView={isOwnerView}

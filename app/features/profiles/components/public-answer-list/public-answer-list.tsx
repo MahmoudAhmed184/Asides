@@ -3,6 +3,7 @@ import { useState } from "react";
 import { Link, useLocation } from "react-router";
 
 import { EditedQuestionBadge } from "~/components/shared/edited-question-badge/edited-question-badge";
+import { Button } from "~/components/ui/button/button";
 import { EmptyState } from "~/components/shared/empty-state/empty-state";
 import {
   HiddenQuestionPlaceholder,
@@ -64,11 +65,11 @@ export function PublicAnswerList({
       id="published-answers"
     >
       <h2
-        className="flex items-center gap-2 font-serif text-xl font-bold text-foreground"
+        className="flex items-baseline gap-2.5 font-serif text-xl font-semibold tracking-[-0.015em] text-foreground"
         id="published-answers-title"
       >
-        Answers Feed
-        <span className="rounded bg-secondary px-2 py-1 font-mono text-[0.68rem] font-semibold text-primary">
+        <span>Answers Feed</span>
+        <span className="font-mono text-xs font-normal text-muted-foreground">
           Latest
         </span>
       </h2>
@@ -122,7 +123,7 @@ function PublicAnswerArticle({
   });
 
   return (
-    <article className="flex flex-col gap-5 rounded-3xl border bg-card p-6 text-card-foreground shadow-card transition-[border-color] duration-[250ms] ease-[ease] hover:border-border-strong">
+    <article className="flex flex-col gap-5 rounded-2xl border bg-card p-5 text-card-foreground shadow-card sm:p-6">
       <header className="flex items-start justify-between gap-3">
         <ProfileIdentityLink
           meta={
@@ -181,11 +182,11 @@ function PublicAnswerArticle({
               direction={answer.direction}
               isRevealed={isHiddenQuestionRevealed}
               text={answer.questionText}
-              textClassName="font-serif text-xl font-bold italic leading-8 text-foreground"
+              textClassName="font-serif text-xl font-semibold italic leading-8 text-foreground"
             />
           ) : (
             <p
-              className="whitespace-pre-wrap break-words font-serif text-xl font-bold italic leading-8 text-foreground"
+              className="whitespace-pre-wrap break-words font-serif text-xl font-semibold italic leading-8 text-foreground"
               dir={answer.direction}
             >
               {answer.questionText}
@@ -209,24 +210,25 @@ function PublicAnswerArticle({
         </div>
       )}
 
-      <p className="whitespace-pre-wrap break-words text-[0.96rem] leading-8 text-foreground/85 sm:text-base">
+      <p className="whitespace-pre-wrap break-words text-base leading-7 text-foreground/85">
         {answer.answerText}
       </p>
 
       <footer className="flex flex-wrap items-center gap-3 border-t border-dashed pt-4">
         <LikeButton like={answer.like} />
-        <Link
-          className="inline-flex h-9 items-center gap-2 rounded-full border bg-secondary px-3.5 text-sm font-semibold text-secondary-foreground transition-[border-color,background-color,box-shadow,transform] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-px hover:border-primary/40 hover:bg-primary/10 hover:shadow-[0_4px_14px_var(--accent-glow)] focus-visible:outline-hidden focus-visible:ring-[3px] focus-visible:ring-ring/30 motion-reduce:transition-none motion-reduce:hover:translate-y-0"
-          defaultShouldRevalidate={false}
-          id={threadHref.focusReturnId}
-          mask={threadHref.mask}
-          prefetch="intent"
-          preventScrollReset
-          to={threadHref.to}
-        >
-          <MessageCircle data-icon="inline-start" />
-          Thread
-        </Link>
+        <Button asChild size="sm" variant="secondary">
+          <Link
+            defaultShouldRevalidate={false}
+            id={threadHref.focusReturnId}
+            mask={threadHref.mask}
+            prefetch="intent"
+            preventScrollReset
+            to={threadHref.to}
+          >
+            <MessageCircle data-icon="inline-start" />
+            Thread
+          </Link>
+        </Button>
       </footer>
     </article>
   );

@@ -43,10 +43,10 @@ function PinnedThreadsPanel({
   const location = useLocation();
 
   return (
-    <section className="rounded-3xl border bg-card p-5 text-card-foreground shadow-card sm:p-6">
+    <section className="rounded-2xl border bg-card p-5 text-card-foreground shadow-card">
       <div className="flex items-center gap-2">
         <Pin aria-hidden="true" className="size-4 text-primary" />
-        <h2 className="font-serif text-xl font-bold text-foreground">
+        <h2 className="font-serif text-lg font-semibold text-foreground">
           Pinned Threads
         </h2>
       </div>
@@ -55,7 +55,7 @@ function PinnedThreadsPanel({
           No pinned threads yet.
         </p>
       ) : (
-        <div className="mt-4 flex flex-col gap-3">
+        <div className="mt-3 flex flex-col gap-1">
           {answers.map((answer) => (
             <PinnedThreadLink
               answer={answer}
@@ -82,7 +82,7 @@ function PinnedThreadLink({
 }) {
   return (
     <Link
-      className="group rounded-xl border border-transparent p-1.5 transition-[border-color,background-color] duration-[250ms] ease-[cubic-bezier(0.22,1,0.36,1)] hover:border-border hover:bg-secondary/70"
+      className="group rounded-xl border border-transparent px-2.5 py-2 transition-colors duration-150 hover:border-border hover:bg-surface"
       defaultShouldRevalidate={false}
       id={link.focusReturnId}
       mask={link.mask}
@@ -90,10 +90,10 @@ function PinnedThreadLink({
       preventScrollReset
       to={link.to}
     >
-      <h3 className="line-clamp-2 text-sm font-bold leading-5 text-primary group-hover:underline">
+      <h3 className="line-clamp-2 text-sm font-semibold leading-5 text-foreground group-hover:text-primary group-hover:underline">
         {getPinnedThreadTitle(answer)}
       </h3>
-      <p className="mt-1 font-mono text-[0.68rem] text-muted-foreground">
+      <p className="mt-1 font-mono text-xs text-muted-foreground">
         {formatPinnedThreadMeta(answer)}
       </p>
     </Link>

@@ -127,7 +127,7 @@ export default function LoginRoute({ loaderData }: Route.ComponentProps) {
 
   return (
     <PublicShell showSessionEntry={false}>
-      <div className="mx-auto flex w-full max-w-5xl flex-col gap-8">
+      <div className="mx-auto flex w-full max-w-5xl flex-col gap-6">
         <Button asChild className="w-fit" size="sm" variant="ghost">
           <Link to="/">
             <ArrowLeft data-icon="inline-start" />
@@ -136,15 +136,15 @@ export default function LoginRoute({ loaderData }: Route.ComponentProps) {
         </Button>
 
         <div className="grid gap-10 lg:grid-cols-[minmax(0,0.9fr)_minmax(380px,1fr)] lg:items-start lg:gap-14">
-          <section className="flex min-w-0 flex-col gap-6 lg:pt-10">
-            <h1 className="max-w-md font-serif text-3xl font-extrabold leading-tight text-foreground sm:text-4xl">
-              Your questions are waiting.
+          <section className="flex min-w-0 flex-col gap-6 lg:pt-6">
+            <h1 className="max-w-md font-serif text-3xl font-semibold leading-[1.12] tracking-[-0.02em] text-foreground sm:text-4xl">
+              Your questions are waiting
             </h1>
             <p className="max-w-md text-base leading-7 text-muted-foreground">
               Sign in to review your inbox, keep drafts moving, and publish the
               threads worth reading.
             </p>
-            <ul className="hidden flex-col gap-4 sm:flex">
+            <ul className="hidden flex-col gap-4 border-t pt-6 sm:flex">
               <SignInReason icon={<Inbox aria-hidden="true" />}>
                 New questions land in a private inbox only you can see.
               </SignInReason>
@@ -173,10 +173,10 @@ function SignInReason({
 }) {
   return (
     <li className="flex items-start gap-3 text-sm leading-6 text-muted-foreground">
-      <span className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary [&_svg]:size-4">
+      <span className="mt-1 flex size-5 shrink-0 items-center justify-center text-primary [&_svg]:size-4">
         {icon}
       </span>
-      <span className="pt-1">{children}</span>
+      <span>{children}</span>
     </li>
   );
 }

@@ -116,45 +116,36 @@ export default function AnswerRoute({ loaderData }: Route.ComponentProps) {
     finishClose();
   }
 
-  const editor = (
-    <div className="flex min-h-0 w-full max-w-[44rem] flex-col gap-2">
-      <div className="flex justify-end">
-        <Button
-          asChild
-          className="bg-card/95 backdrop-blur-sm"
-          size="sm"
-          variant="outline"
-        >
-          <Link
-            aria-label="Close answer editor"
-            onClick={(event) => {
-              event.preventDefault();
-              requestClose();
-            }}
-            to={closeHref}
-          >
-            <X aria-hidden="true" data-icon="inline-start" />
-            Close
-          </Link>
-        </Button>
-      </div>
-      <div className="flex min-h-0 flex-1">
-        <AnswerEditor
-          actionResult={actionData?.answer}
-          disabled={isSuspended}
-          editor={editorData}
-          key={editorData.question.publicId}
-          onDraftSavedBeforeClose={finishClose}
-          ref={editorRef}
-        />
-      </div>
-    </div>
+  const closeAction = (
+    <Button asChild size="sm" variant="ghost">
+      <Link
+        aria-label="Close answer editor"
+        onClick={(event) => {
+          event.preventDefault();
+          requestClose();
+        }}
+        to={closeHref}
+      >
+        <X aria-hidden="true" data-icon="inline-start" />
+        Close
+      </Link>
+    </Button>
   );
 
   return (
-    <div className="fixed inset-0 z-[70] flex items-center justify-center overflow-hidden bg-background/92 px-4 pb-[calc(7rem+env(safe-area-inset-bottom))] pt-6 sm:px-6 sm:pb-28 sm:pt-10">
+    <div className="fixed inset-0 z-[70] flex items-center justify-center overflow-hidden bg-background/95 px-4 py-4 sm:px-6 sm:py-8">
       <AnswerRouteDialog onRequestClose={requestClose}>
-        {editor}
+        <div className="flex min-h-0 w-full max-w-[44rem] flex-1">
+          <AnswerEditor
+            actionResult={actionData?.answer}
+            disabled={isSuspended}
+            editor={editorData}
+            headerAction={closeAction}
+            key={editorData.question.publicId}
+            onDraftSavedBeforeClose={finishClose}
+            ref={editorRef}
+          />
+        </div>
       </AnswerRouteDialog>
     </div>
   );
@@ -218,7 +209,7 @@ function AnswerRouteDialog({
   return (
     <dialog
       aria-labelledby="answer-editor-title"
-      className="fixed inset-0 m-auto max-h-[calc(100svh-9rem-env(safe-area-inset-bottom))] w-full max-w-[44rem] overflow-hidden border-0 bg-transparent p-0 backdrop:bg-background/88 open:flex sm:max-h-[calc(100svh-9rem)]"
+      className="fixed inset-0 m-auto max-h-[calc(100svh-2rem-env(safe-area-inset-bottom))] w-full max-w-[44rem] overflow-hidden border-0 bg-transparent p-0 backdrop:bg-background/92 open:flex sm:max-h-[calc(100svh-4rem)]"
       onCancel={(event) => {
         event.preventDefault();
         onRequestClose();

@@ -1,1 +1,2 @@
-export * from './admin-labels';
+export * from "./admin-badges";
+export * from "./admin-labels";

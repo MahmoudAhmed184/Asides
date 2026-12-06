@@ -85,7 +85,7 @@ export function ThreadFollowUpComposer({
         </div>
 
         <h2
-          className="text-sm font-bold text-foreground"
+          className="text-sm font-semibold text-foreground"
           id={`${questionId}-title`}
         >
           Ask a follow-up

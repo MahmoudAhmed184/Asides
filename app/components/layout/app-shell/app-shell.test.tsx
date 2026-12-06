@@ -47,7 +47,7 @@ vi.mock("react-router", async () => {
   };
 });
 
-import { AppShell } from "~/components/layout/app-shell/app-shell";
+import { AppShell } from "~/components/layout/app-shell/app-shell-frame";
 import {
   AppNavigation,
   AppShellDataProvider,

@@ -28,7 +28,7 @@ export function UnavailableState({
           {meta}
         </p>
       )}
-      <h1 className="font-serif text-3xl font-bold leading-tight text-foreground">
+      <h1 className="font-serif text-3xl font-semibold leading-tight tracking-[-0.02em] text-foreground">
         {title}
       </h1>
       <p className="max-w-prose text-sm leading-6 text-muted-foreground">

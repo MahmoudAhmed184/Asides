@@ -3,7 +3,7 @@ import { ArrowLeft, LockKeyhole } from "lucide-react";
 import { data, Link, redirect, useRouteLoaderData } from "react-router";
 
 import type { AppShellData } from "~/types/app-shell-data";
-import { AppShell } from "~/components/layout/app-shell/app-shell";
+import { AppShell } from "~/components/layout/app-shell/app-shell-frame";
 import { PublicShell } from "~/components/layout/public-shell/public-shell";
 import { UnavailableState } from "~/components/shared/unavailable-state/unavailable-state";
 import { Button } from "~/components/ui/button/button";
@@ -187,7 +187,7 @@ export default function FollowUpRoute({ loaderData }: Route.ComponentProps) {
   return (
     <FollowUpShell shell={shell}>
       <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
-        <header className="flex flex-col gap-4 rounded-3xl border bg-card p-6 shadow-card">
+        <header className="flex flex-col gap-4 rounded-2xl border bg-card p-6 shadow-card">
           <Button asChild className="w-fit" size="sm" variant="outline">
             <Link to={`/${page.profile.username}/a/${page.thread.publicId}`}>
               <ArrowLeft data-icon="inline-start" />
@@ -197,7 +197,7 @@ export default function FollowUpRoute({ loaderData }: Route.ComponentProps) {
           <div className="flex min-w-0 gap-4">
             <ProfileAvatar profile={page.profile} />
             <div className="flex min-w-0 flex-col gap-2">
-              <h1 className="break-words font-serif text-4xl font-bold leading-tight text-foreground">
+              <h1 className="break-words font-serif text-3xl font-semibold leading-tight tracking-[-0.02em] text-foreground sm:text-4xl">
                 Ask a follow-up
               </h1>
               <p className="break-words text-sm leading-6 text-muted-foreground">
@@ -268,7 +268,7 @@ function FollowUpUnavailableState({
   }
 
   return (
-    <section className="flex flex-col items-start gap-4 rounded-3xl border border-dashed bg-card/70 p-6">
+    <section className="flex flex-col items-start gap-4 rounded-2xl border border-dashed bg-card p-6">
       <div className="flex flex-col gap-2">
         <h2 className="flex items-center gap-2 text-lg font-semibold">
           <LockKeyhole aria-hidden="true" className="size-4" />
@@ -308,7 +308,7 @@ function ProfileAvatar({
   return (
     <span
       aria-hidden="true"
-      className="flex size-14 shrink-0 items-center justify-center rounded-full bg-secondary font-serif text-xl font-bold text-primary"
+      className="flex size-14 shrink-0 items-center justify-center rounded-full bg-secondary font-serif text-xl font-semibold text-primary"
     >
       {profile.displayName.slice(0, 1).toUpperCase()}
     </span>

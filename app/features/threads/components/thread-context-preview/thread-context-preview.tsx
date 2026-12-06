@@ -10,7 +10,7 @@ export function ThreadContextPreview({ context }: ThreadContextPreviewProps) {
   return (
     <section
       aria-labelledby="thread-context-title"
-      className="flex flex-col gap-5 rounded-3xl border bg-card p-6 text-card-foreground shadow-card"
+      className="flex flex-col gap-5 rounded-2xl border bg-card p-6 text-card-foreground shadow-card"
     >
       <div className="flex flex-col gap-1">
         <h2 className="text-lg font-semibold" id="thread-context-title">
@@ -49,7 +49,7 @@ export function ThreadContextPreview({ context }: ThreadContextPreviewProps) {
 function ThreadContextEvent({ body, kind }: { body: string; kind: string }) {
   return (
     <div className="mb-4 last:mb-0">
-      <div className="mb-2 font-mono text-[0.68rem] font-bold text-primary">
+      <div className="mb-1.5 font-mono text-xs font-medium text-primary">
         {kind}
       </div>
       <p className="line-clamp-4 whitespace-pre-wrap break-words text-sm leading-7 text-foreground/90">

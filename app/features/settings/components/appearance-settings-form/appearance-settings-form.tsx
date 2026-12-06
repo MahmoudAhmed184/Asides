@@ -59,10 +59,10 @@ export function AppearanceSettingsForm() {
             return (
               <label
                 className={cn(
-                  "inline-flex h-10 cursor-pointer items-center gap-2 rounded-full border px-4 text-sm font-bold transition-[background-color,border-color,color,box-shadow] has-[:focus-visible]:ring-[3px] has-[:focus-visible]:ring-ring/30",
+                  "inline-flex h-10 cursor-pointer items-center gap-2 rounded-full border px-4 text-sm font-semibold transition-colors has-[:focus-visible]:ring-[3px] has-[:focus-visible]:ring-ring/30",
                   isSelected
-                    ? "border-primary bg-primary text-primary-foreground shadow-[0_4px_12px_var(--accent-glow)]"
-                    : "bg-card text-foreground hover:border-primary/40",
+                    ? "border-primary bg-primary text-primary-foreground"
+                    : "bg-card text-foreground hover:border-border-strong",
                   !mounted && "cursor-default opacity-60",
                 )}
                 key={option.value}
