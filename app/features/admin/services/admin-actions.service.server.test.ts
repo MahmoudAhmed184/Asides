@@ -5,7 +5,7 @@ import {
   isSuspensionChangeAllowed,
   type AdminActionMutationParams,
   type AdminReportActionStore
-} from "~/features/admin/services/admin-actions.service.server";;
+} from "~/features/admin/services/admin-actions.service.server";
 import type { AdminSession } from "~/features/admin/services/admin-auth.service.server";
 import {
   getAdminActionTargetReferences,
@@ -13,7 +13,7 @@ import {
   type StoredQuestionAdminTarget,
   type StoredAdminReport,
   type StoredProfileAdminTarget,
-} from "~/features/admin/queries/admin.queries.server";;
+} from "~/features/admin/queries/admin.queries.server";
 
 const now = new Date("2026-05-31T12:00:00.000Z");
 
@@ -234,6 +234,51 @@ describe("handleAdminReportAction", () => {
       deactivationReason: "admin",
     });
   });
+
+  it("rejects hide_profile on already inactive profiles and sanctions on deleted accounts", async () => {
+    const baseProfile = createProfileReport();
+    const inactiveAdmin = createAdminActionStore({
+      report: {
+        ...baseProfile,
+        target:
+          baseProfile.target?.type === "profile"
+            ? { ...baseProfile.target, isActive: false }
+            : baseProfile.target,
+      },
+    });
+
+    await expect(
+      submitAdminAction({
+        actionType: "hide_profile",
+        store: inactiveAdmin.store,
+      }),
+    ).resolves.toMatchObject({
+      status: "denied",
+      reason: "unavailable",
+    });
+    expect(inactiveAdmin.applied).toEqual([]);
+
+    const deletedAdmin = createAdminActionStore({
+      report: {
+        ...baseProfile,
+        target:
+          baseProfile.target?.type === "profile"
+            ? { ...baseProfile.target, isActive: false, userDeletedAt: now }
+            : baseProfile.target,
+      },
+    });
+
+    await expect(
+      submitAdminAction({
+        actionType: "warn",
+        store: deletedAdmin.store,
+      }),
+    ).resolves.toMatchObject({
+      status: "denied",
+      reason: "unavailable",
+    });
+    expect(deletedAdmin.applied).toEqual([]);
+  });
 });
 
 async function submitAdminAction({
@@ -423,6 +468,7 @@ function createQuestionTarget(): StoredQuestionAdminTarget {
     identityMode: "account_anonymous",
     askerUserId: "asker_user_1",
     askerProfileId: "asker_profile_1",
+    askerUserDeletedAt: null,
     askerProfile: null,
     recipientProfile: {
       id: "recipient_profile_1",
@@ -462,6 +508,8 @@ function createThreadItemReport(): StoredAdminReport {
       questionTextMode: "original",
       status: "published",
       threadStatus: "published",
+      initialItemStatus: "published",
+      initialItemDeletedAt: null,
       deletedAt: null,
       deletedBy: null,
       publishedAt: now,
@@ -469,6 +517,8 @@ function createThreadItemReport(): StoredAdminReport {
         id: "owner_profile_1",
         userId: "owner_user_1",
         username: "person",
+        isActive: true,
+        userDeletedAt: null,
       },
       createdAt: now,
     },

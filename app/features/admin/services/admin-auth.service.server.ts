@@ -38,24 +38,7 @@ export async function requireAdminSession(
   const store = options.store ?? createDrizzleAdminAuthStore();
   const session = await getAuthenticatedSession(request);
 
-  if (session instanceof Response) {
-    return session;
-  }
-
-  if (isSessionSuspended(session)) {
-    throwForbidden();
-  }
-
-  const role = await store.findUserRole(session.user.id);
-
-  if (role !== "admin") {
-    throwForbidden();
-  }
-
-  return {
-    ...session,
-    role,
-  };
+  return verifyAdminSession(session, store);
 }
 
 export async function requireAdminSessionFromContext(
@@ -68,6 +51,13 @@ export async function requireAdminSessionFromContext(
   const store = options.store ?? createDrizzleAdminAuthStore();
   const session = getAuthenticatedSession(context);
 
+  return verifyAdminSession(session, store);
+}
+
+async function verifyAdminSession(
+  session: AuthenticatedSessionSummary | Response,
+  store: AdminAuthStore,
+): Promise<AdminSession | Response> {
   if (session instanceof Response) {
     return session;
   }

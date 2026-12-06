@@ -20,7 +20,7 @@ import { parseAdminQueueStatus } from "~/features/admin/validations/admin.valida
 import { decodeAdminReportCursor } from "~/features/admin/validations/admin-pagination.server";
 import type {
   CurrentSessionContextReader
-} from "~/features/auth/services/auth.service.server";;
+} from "~/features/auth/services/auth.service.server";
 import { loadAppShellData } from "~/features/app-shell/services/app-shell.service.server";
 
 export interface AdminReportActionRouteData {
@@ -55,13 +55,18 @@ export async function loadAdminIndexRoute({
     url.searchParams.get("cursor") ?? undefined,
   );
 
-  return {
-    shell: await loadAdminShellData(session),
-    queue: await loadAdminReportQueue({
+  const [shell, queue] = await Promise.all([
+    loadAdminShellData(session),
+    loadAdminReportQueue({
       cursor,
       status,
       ...(store === undefined ? {} : { store }),
     }),
+  ]);
+
+  return {
+    shell,
+    queue,
   };
 }
 
@@ -84,11 +89,13 @@ export async function loadAdminReportDetailRoute({
     return session;
   }
 
-  const shell = await loadAdminShellData(session);
-  const result = await loadAdminReportDetail({
-    reportId,
-    ...(store === undefined ? {} : { store }),
-  });
+  const [shell, result] = await Promise.all([
+    loadAdminShellData(session),
+    loadAdminReportDetail({
+      reportId,
+      ...(store === undefined ? {} : { store }),
+    }),
+  ]);
 
   if (result.status === "not_found") {
     return data({ status: "not_found" as const, shell }, { status: 404 });
@@ -157,12 +164,6 @@ async function loadAdminShellData(session: AdminSession): Promise<AppShellData> 
   }
 
   return {
-    session: {
-      profile: {
-        username: "",
-        displayName: session.user.name,
-      },
-    },
     profileHref: "/setup",
     unreadNotificationCount: 0,
   };

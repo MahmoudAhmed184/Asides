@@ -243,7 +243,12 @@ async function applyTargetMutation({
         deactivationReason: "admin",
         updatedAt: params.now,
       })
-      .where(eq(profiles.id, references.targetProfileId));
+      .where(
+        and(
+          eq(profiles.id, references.targetProfileId),
+          eq(profiles.isActive, true),
+        ),
+      );
     return;
   }
 
@@ -286,7 +291,11 @@ async function updateTargetUserSuspension({
       updatedAt: params.now,
     })
     .where(
-      and(eq(authUsers.id, references.targetUserId), suspensionPredicate),
+      and(
+        eq(authUsers.id, references.targetUserId),
+        isNull(authUsers.deletedAt),
+        suspensionPredicate,
+      ),
     );
 }
 
