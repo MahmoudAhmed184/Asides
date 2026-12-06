@@ -18,7 +18,7 @@ export function BrandLogo({ className }: BrandLogoProps) {
     <span
       aria-label="Asides"
       className={cn(
-        "inline-block aspect-[360/96] h-8 shrink-0 bg-contain bg-left bg-no-repeat bg-[image:var(--brand-logo-light)] dark:bg-[image:var(--brand-logo-dark)]",
+        "inline-block aspect-[270/72] h-8 shrink-0 bg-contain bg-left bg-no-repeat bg-[image:var(--brand-logo-light)] dark:bg-[image:var(--brand-logo-dark)]",
         className,
       )}
       role="img"

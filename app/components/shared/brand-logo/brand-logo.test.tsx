@@ -13,7 +13,7 @@ describe("BrandLogo", () => {
     expect(logo).toBeInTheDocument();
     expect(container.querySelectorAll("img")).toHaveLength(0);
     expect(logo).toHaveClass(
-      "aspect-[360/96]",
+      "aspect-[270/72]",
       "h-8",
       "bg-contain",
       "bg-left",
@@ -34,7 +34,7 @@ describe("BrandLogo", () => {
     const logo = screen.getByRole("img", { name: "Asides" });
 
     expect(logo).toHaveClass(
-      "aspect-[360/96]",
+      "aspect-[270/72]",
       "h-9",
       "bg-[image:var(--brand-logo-light)]",
       "dark:bg-[image:var(--brand-logo-dark)]",
