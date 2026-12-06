@@ -3,11 +3,11 @@ import type { ExternalToast, toast as sonnerToast } from "sonner";
 
 export type ActionToastTone = "error" | "info" | "success" | "warning";
 
-const TOASTER_MOUNT_EVENT = "askora:toaster-mount";
-const TOASTER_MOUNT_KEY = Symbol.for("askora.toasterMountRequested");
-const TOASTER_HOST_MOUNTED_KEY = Symbol.for("askora.toasterHostMounted");
-const TOASTER_READY_EVENT = "askora:toaster-ready";
-const TOASTER_READY_KEY = Symbol.for("askora.toasterReady");
+const TOASTER_MOUNT_EVENT = "asides:toaster-mount";
+const TOASTER_MOUNT_KEY = Symbol.for("asides.toasterMountRequested");
+const TOASTER_HOST_MOUNTED_KEY = Symbol.for("asides.toasterHostMounted");
+const TOASTER_READY_EVENT = "asides:toaster-ready";
+const TOASTER_READY_KEY = Symbol.for("asides.toasterReady");
 
 function getToasterMountGlobal() {
   return globalThis as Record<symbol, boolean | undefined>;

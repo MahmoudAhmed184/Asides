@@ -60,20 +60,20 @@ describe("answer modal routing helpers", () => {
   it("detects answer-modal-only search parameter changes", () => {
     expect(
       isAnswerModalOnlySearchParamChange(
-        new URL("https://askora.test/inbox"),
-        new URL("https://askora.test/inbox?answerQuestionId=qst_1"),
+        new URL("https://asides.test/inbox"),
+        new URL("https://asides.test/inbox?answerQuestionId=qst_1"),
       ),
     ).toBe(true);
     expect(
       isAnswerModalOnlySearchParamChange(
-        new URL("https://askora.test/inbox?answerQuestionId=qst_1"),
-        new URL("https://askora.test/inbox"),
+        new URL("https://asides.test/inbox?answerQuestionId=qst_1"),
+        new URL("https://asides.test/inbox"),
       ),
     ).toBe(true);
     expect(
       isAnswerModalOnlySearchParamChange(
-        new URL("https://askora.test/inbox"),
-        new URL("https://askora.test/filtered?answerQuestionId=qst_1"),
+        new URL("https://asides.test/inbox"),
+        new URL("https://asides.test/filtered?answerQuestionId=qst_1"),
       ),
     ).toBe(false);
   });

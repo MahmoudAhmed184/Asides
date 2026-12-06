@@ -58,7 +58,7 @@ export function LoginPanel({ auth, result }: LoginPanelProps) {
           className="font-serif text-2xl font-extrabold leading-tight"
           data-slot="card-title"
         >
-          Sign in to Askora
+          Sign in to Asides
         </h2>
         <CardDescription>
           Existing accounts sign in directly. New accounts need an unused

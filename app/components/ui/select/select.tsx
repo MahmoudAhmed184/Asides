@@ -45,7 +45,7 @@ interface PopupPosition {
   top: number;
 }
 
-const SELECT_OPEN_EVENT = "askora:select-open";
+const SELECT_OPEN_EVENT = "asides:select-open";
 const SIDE_OFFSET = 6;
 const VIEWPORT_PADDING = 8;
 

@@ -19,7 +19,7 @@ describe("public thread route metadata", () => {
     const serializedMeta = JSON.stringify(meta);
 
     expect(meta).toContainEqual({
-      title: "Answer thread by Person (@person) | Askora",
+      title: "Answer thread by Person (@person) | Asides",
     });
     expect(meta).toContainEqual({
       name: "description",
@@ -50,7 +50,7 @@ describe("public thread route metadata", () => {
       },
     });
 
-    expect(meta).toContainEqual({ title: "Thread unavailable | Askora" });
+    expect(meta).toContainEqual({ title: "Thread unavailable | Asides" });
     expect(meta).toContainEqual({
       name: "description",
       content: "This answer thread is unavailable.",
@@ -186,7 +186,7 @@ function createAppConfig(
   overrides: Partial<PublicAppConfig> = {},
 ): PublicAppConfig {
   return {
-    appName: "Askora",
+    appName: "Asides",
     appUrl: "https://app.example.com",
     betaNoindex: false,
     environment: "test",

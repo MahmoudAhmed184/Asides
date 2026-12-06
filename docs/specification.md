@@ -1,4 +1,4 @@
-# Askora Specification
+# Asides Specification
 
 Status: Draft v0.2
 Date: 2026-05-30
@@ -45,8 +45,8 @@ Product tone:
 
 Product name:
 
-- Use `Askora` in product copy, page titles, emails, and share metadata.
-- Use `askora` for package and other lowercase identifiers.
+- Use `Asides` in product copy, page titles, emails, and share metadata.
+- Use `asides` for package and other lowercase identifiers.
 
 ## Launch And Beta Access
 
@@ -374,14 +374,14 @@ Self-questions:
 Owner question generation:
 
 - A completed, non-suspended profile owner may connect their own Gemini API key in Settings and generate exactly 3, 5, or 10 self-questions from the inbox.
-- Askora calls Gemini directly through the official SDK. There is no provider registry, multi-provider wrapper, queue, streaming path, repair call, output cache, or shared Askora AI quota.
+- Asides calls Gemini directly through the official SDK. There is no provider registry, multi-provider wrapper, queue, streaming path, repair call, output cache, or shared Asides AI quota.
 - The owner chooses English, Modern Standard Arabic, or Egyptian Arabic and one of the approved generation styles. An optional topic and private saved interests may personalize the batch.
 - Before first use, the owner must acknowledge the data disclosure. The provider context is limited to public profile fields, private interests, the current generation controls, and a bounded set of the owner's published question/answer pairs. Inbox, draft, deleted, reported, blocked, safety, and moderation data are excluded.
 - One validated provider response is accepted or rejected as a complete batch. Strict schema, length, language, safety, muted-phrase, exact-normalized-duplicate, and existing-question checks run before one atomic database transaction inserts the batch and all questions.
 - Successful items enter the normal inbox immediately as self-questions. They follow the same draft, publish, edit, hide, unpublish, and delete lifecycle as other questions.
 - Generated items are ordinary anonymous questions once created. Question records, workflow views, public payloads, metadata, and analytics do not retain or expose generation provenance or batch links.
 - The stored API key is encrypted per owner with versioned AES-256-GCM key material. Disconnect immediately clears encrypted credential fields; account deletion removes generation settings and batch records through the account cleanup workflow. Generated items follow the same account-deletion rules as other anonymous questions.
-- Askora stores validated final questions and minimal batch metadata. It does not store raw Gemini output, prompts, serialized personalization context, or raw provider errors.
+- Asides stores validated final questions and minimal batch metadata. It does not store raw Gemini output, prompts, serialized personalization context, or raw provider errors.
 
 Followers-only behavior:
 

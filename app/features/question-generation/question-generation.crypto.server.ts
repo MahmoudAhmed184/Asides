@@ -172,7 +172,7 @@ function isEncryptionKey(key: Buffer) {
 
 function createCredentialAdditionalData(ownerUserId: string) {
   return Buffer.from(
-    `askora:question-generation-credential:${CREDENTIAL_AAD_VERSION}:${ownerUserId}`,
+    `asides:question-generation-credential:${CREDENTIAL_AAD_VERSION}:${ownerUserId}`,
   );
 }
 

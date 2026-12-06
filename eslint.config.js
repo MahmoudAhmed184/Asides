@@ -25,7 +25,7 @@ const reactRouterRouteExports = [
 
 export default defineConfig(
   {
-    name: "askora/ignores",
+    name: "asides/ignores",
     ignores: [
       ".agents/**",
       ".claude/**",
@@ -46,14 +46,14 @@ export default defineConfig(
     ],
   },
   {
-    name: "askora/linter-options",
+    name: "asides/linter-options",
     linterOptions: {
       reportUnusedDisableDirectives: "error",
       reportUnusedInlineConfigs: "error",
     },
   },
   {
-    name: "askora/typescript-react",
+    name: "asides/typescript-react",
     files: ["**/*.{ts,tsx}"],
     extends: [
       js.configs.recommended,

@@ -1,23 +1,23 @@
-name: askora
+name: asides
 
 services:
   postgres:
     image: postgres:17
-    container_name: askora-postgres
+    container_name: asides-postgres
     restart: unless-stopped
     environment:
-      POSTGRES_DB: askora
-      POSTGRES_USER: askora
-      POSTGRES_PASSWORD: askora_local
+      POSTGRES_DB: asides
+      POSTGRES_USER: asides
+      POSTGRES_PASSWORD: asides_local
     ports:
       - "5433:5432"
     volumes:
-      - askora_postgres_data:/var/lib/postgresql/data
+      - asides_postgres_data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U askora -d askora"]
+      test: ["CMD-SHELL", "pg_isready -U asides -d asides"]
       interval: 5s
       timeout: 5s
       retries: 10
 
 volumes:
-  askora_postgres_data:
+  asides_postgres_data:

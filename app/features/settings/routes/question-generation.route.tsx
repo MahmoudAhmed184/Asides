@@ -79,7 +79,7 @@ export async function action(
 }
 
 export function meta() {
-  return [{ title: "Questions | Askora" }];
+  return [{ title: "Questions | Asides" }];
 }
 
 export default function QuestionGenerationSettingsRoute({

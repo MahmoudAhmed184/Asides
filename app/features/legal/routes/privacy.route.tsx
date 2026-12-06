@@ -16,7 +16,7 @@ export function headers({ parentHeaders }: Route.HeadersArgs) {
 }
 
 export function meta() {
-  return [{ title: "Privacy | Askora" }];
+  return [{ title: "Privacy | Asides" }];
 }
 
 export function shouldRevalidate() {
@@ -72,11 +72,11 @@ export default function PrivacyRoute() {
               </h2>
               <p className="text-muted-foreground">
                 Question generation is optional and uses the profile owner's
-                Gemini API key. When the owner generates a batch, Askora sends
+                Gemini API key. When the owner generates a batch, Asides sends
                 Google the selected topic, language and style; the owner's
                 public display name and bio; private saved interests; and a
                 bounded selection of the owner's pinned and recent published
-                question-and-answer pairs. Askora does not send private inbox
+                question-and-answer pairs. Asides does not send private inbox
                 questions, drafts, deleted content, reports, blocks, safety
                 fingerprints, or moderation records.
               </p>
@@ -92,11 +92,11 @@ export default function PrivacyRoute() {
                 Generation storage and disclosure
               </h2>
               <p className="text-muted-foreground">
-                Askora stores the connected key encrypted with authenticated,
+                Asides stores the connected key encrypted with authenticated,
                 versioned encryption; the owner's model preference, interests,
                 and disclosure acknowledgement; validated final questions; and
                 minimal batch metadata such as language, style, count, model,
-                and token totals. Askora does not store the prompt, serialized
+                and token totals. Asides does not store the prompt, serialized
                 personalization context, raw Gemini response, or raw provider
                 error body.
               </p>

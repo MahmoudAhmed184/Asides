@@ -118,7 +118,7 @@ export function QuestionGenerationSettingsForm({
 
       <section aria-labelledby="gemini-connection-heading" className="grid gap-4">
         <SectionHeading
-          description="Your key stays encrypted on Askora and is never shown again."
+          description="Your key stays encrypted on Asides and is never shown again."
           icon={<KeyRound aria-hidden="true" className="mt-1 size-4 shrink-0" />}
           id="gemini-connection-heading"
           title="Gemini connection"
@@ -152,7 +152,7 @@ export function QuestionGenerationSettingsForm({
                 ref={apiKeyInputRef}
               />
               <FieldDescription id="geminiApiKey-description">
-                Askora validates a replacement before saving it. The saved key is
+                Asides validates a replacement before saving it. The saved key is
                 never displayed, even partially.
               </FieldDescription>
               <FieldError
@@ -196,7 +196,7 @@ export function QuestionGenerationSettingsForm({
         className="grid gap-4 border-t pt-8"
       >
         <SectionHeading
-          description="Choose how Askora creates private questions for your inbox."
+          description="Choose how Asides creates private questions for your inbox."
           icon={<SlidersHorizontal aria-hidden="true" className="mt-1 size-4 shrink-0" />}
           id="generation-preferences-heading"
           title="Questions"
@@ -306,7 +306,7 @@ export function QuestionGenerationSettingsForm({
 
       <section aria-labelledby="data-use-heading" className="grid gap-4 border-t pt-8">
         <SectionHeading
-          description="Review this once before Askora can suggest questions."
+          description="Review this once before Asides can suggest questions."
           icon={<FileCheckCorner aria-hidden="true" className="mt-1 size-4 shrink-0" />}
           id="data-use-heading"
           title="Data use"
@@ -328,7 +328,7 @@ export function QuestionGenerationSettingsForm({
                 value="true"
               />
               <span id="data-use-description">
-                I understand Askora sends my selected public profile fields,
+                I understand Asides sends my selected public profile fields,
                 saved interests, bounded published questions and answers, an
                 optional topic, and generation controls to Google&apos;s Gemini API
                 using my key. Private inbox questions, drafts, deleted content,

@@ -3,8 +3,8 @@ import { Toaster as Sonner, type ToasterProps } from "sonner";
 
 import { cn } from "~/lib/utils";
 
-const TOASTER_READY_EVENT = "askora:toaster-ready";
-const TOASTER_READY_KEY = Symbol.for("askora.toasterReady");
+const TOASTER_READY_EVENT = "asides:toaster-ready";
+const TOASTER_READY_KEY = Symbol.for("asides.toasterReady");
 
 const toastIconProps = {
   "aria-hidden": true,

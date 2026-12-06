@@ -96,5 +96,5 @@ function getSealedCookieKey(purpose: string) {
 }
 
 function getSealedCookieAdditionalData(purpose: string) {
-  return Buffer.from(`askora:${purpose}:${SEALED_COOKIE_VERSION}`);
+  return Buffer.from(`asides:${purpose}:${SEALED_COOKIE_VERSION}`);
 }

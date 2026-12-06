@@ -17,7 +17,7 @@ describe("public profile route metadata", () => {
       },
     });
 
-    expect(tags).toContainEqual({ title: "Profile unavailable | Askora" });
+    expect(tags).toContainEqual({ title: "Profile unavailable | Asides" });
     expect(tags).toContainEqual({
       name: "robots",
       content: "noindex,nofollow",
@@ -48,7 +48,7 @@ describe("public profile route metadata", () => {
       page,
     });
 
-    const title = "Person (@person) | Askora";
+    const title = "Person (@person) | Asides";
     const description = "Questions, software, and thoughtful answers.";
 
     expect(tags).toEqual(
@@ -176,7 +176,7 @@ function createAppConfig(
   overrides: Partial<PublicAppConfig> = {},
 ): PublicAppConfig {
   return {
-    appName: "Askora",
+    appName: "Asides",
     appUrl: "https://app.example.com",
     betaNoindex: false,
     environment: "test",

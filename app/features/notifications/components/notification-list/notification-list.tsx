@@ -286,7 +286,7 @@ function parsePublicThreadHref(href: string) {
     return undefined;
   }
 
-  const url = new URL(href, "https://askora.local");
+  const url = new URL(href, "https://asides.local");
   const match = /^\/([^/]+)\/a\/([^/]+)$/.exec(url.pathname);
 
   if (match === null) {
@@ -305,7 +305,7 @@ function parseAnswerHref(href: string) {
     return undefined;
   }
 
-  const url = new URL(href, "https://askora.local");
+  const url = new URL(href, "https://asides.local");
   const match = /^\/answer\/([^/]+)$/.exec(url.pathname);
 
   if (match?.[1] === undefined) {

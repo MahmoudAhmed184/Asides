@@ -119,7 +119,7 @@ export async function action({ request }: Route.ActionArgs) {
 }
 
 export function meta() {
-  return [{ title: "Askora" }];
+  return [{ title: "Asides" }];
 }
 
 export default function HomeRoute({ loaderData }: Route.ComponentProps) {

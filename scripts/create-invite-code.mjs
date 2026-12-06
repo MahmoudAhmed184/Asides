@@ -42,7 +42,7 @@ export function getInviteCodeHash(
     .digest("hex");
 }
 
-// Generate a random code: ASKORA-XXXX-XXXX where X is uppercase alphanumeric
+// Generate a random code: ASIDES-XXXX-XXXX where X is uppercase alphanumeric
 export function generateInviteCode() {
   let part1 = "";
   let part2 = "";
@@ -52,7 +52,7 @@ export function generateInviteCode() {
     part2 += INVITE_CODE_ALPHABET[randomInt(0, INVITE_CODE_ALPHABET.length)];
   }
 
-  return `ASKORA-${part1}-${part2}`;
+  return `ASIDES-${part1}-${part2}`;
 }
 
 export async function createInviteCode({

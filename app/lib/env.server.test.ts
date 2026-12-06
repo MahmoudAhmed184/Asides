@@ -6,7 +6,7 @@ describe("parseServerEnv", () => {
   it("provides local development defaults without secrets", () => {
     const environment = parseServerEnv({});
 
-    expect(environment.APP_NAME).toBe("Askora");
+    expect(environment.APP_NAME).toBe("Asides");
     expect(environment.APP_URL).toBe("http://localhost:5173");
     expect(environment.PUBLIC_BETA_NOINDEX).toBe(true);
     expect(environment.BETTER_AUTH_URL).toBe("http://localhost:5173");
@@ -104,7 +104,7 @@ describe("parseServerEnv", () => {
       GOOGLE_CLIENT_ID: "client",
       GOOGLE_CLIENT_SECRET: "secret",
       RESEND_API_KEY: "resend",
-      AUTH_EMAIL_FROM: "Askora <auth@example.com>",
+      AUTH_EMAIL_FROM: "Asides <auth@example.com>",
       CRON_SECRET: "x".repeat(32),
     });
 

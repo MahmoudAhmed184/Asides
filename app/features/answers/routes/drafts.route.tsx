@@ -64,7 +64,7 @@ export async function action({ context, request }: Route.ActionArgs) {
 }
 
 export function meta() {
-  return [{ title: "Drafts | Askora" }];
+  return [{ title: "Drafts | Asides" }];
 }
 
 export function shouldRevalidate({

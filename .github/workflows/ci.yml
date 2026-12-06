@@ -78,19 +78,19 @@ jobs:
       postgres:
         image: postgres:17
         env:
-          POSTGRES_USER: askora
-          POSTGRES_PASSWORD: askora
-          POSTGRES_DB: askora_ci
+          POSTGRES_USER: asides
+          POSTGRES_PASSWORD: asides
+          POSTGRES_DB: asides_ci
         ports:
           - 5432:5432
         options: >-
-          --health-cmd="pg_isready -U askora -d askora_ci"
+          --health-cmd="pg_isready -U asides -d asides_ci"
           --health-interval=5s
           --health-timeout=5s
           --health-retries=20
     env:
-      DATABASE_URL: postgresql://askora:askora@127.0.0.1:5432/askora_ci
-      DIRECT_DATABASE_URL: postgresql://askora:askora@127.0.0.1:5432/askora_ci
+      DATABASE_URL: postgresql://asides:asides@127.0.0.1:5432/asides_ci
+      DIRECT_DATABASE_URL: postgresql://asides:asides@127.0.0.1:5432/asides_ci
       APP_URL: http://127.0.0.1:5183
       BETTER_AUTH_URL: http://127.0.0.1:5183
       TRUSTED_ORIGINS: http://127.0.0.1:5183

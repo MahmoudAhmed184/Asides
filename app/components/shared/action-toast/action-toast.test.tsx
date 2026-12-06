@@ -27,7 +27,7 @@ describe("ActionToast", () => {
     const listener = vi.fn();
     const windowListener = vi.fn();
     const unsubscribe = toasterMountStore.subscribe(listener);
-    window.addEventListener("askora:toaster-mount", windowListener);
+    window.addEventListener("asides:toaster-mount", windowListener);
 
     render(
       <StrictMode>
@@ -54,11 +54,11 @@ describe("ActionToast", () => {
     expect(windowListener).toHaveBeenCalledTimes(1);
     expect(
       (globalThis as Record<symbol, boolean | undefined>)[
-        Symbol.for("askora.toasterMountRequested")
+        Symbol.for("asides.toasterMountRequested")
       ],
     ).toBe(true);
 
-    window.removeEventListener("askora:toaster-mount", windowListener);
+    window.removeEventListener("asides:toaster-mount", windowListener);
     unsubscribe();
   });
 
