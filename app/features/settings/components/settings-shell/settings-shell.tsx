@@ -44,7 +44,7 @@ const settingsLinks = [
     to: "/settings/question-generation",
     label: "Questions",
     icon: MessageCircleQuestionMark,
-    description: "Connect Gemini and choose what Askora should ask you about.",
+    description: "Connect Gemini and choose what Asides should ask you about.",
   },
   {
     to: "/settings/appearance",

@@ -70,7 +70,7 @@ export async function loader({ context, request }: Route.LoaderArgs) {
 }
 
 export function meta() {
-  return [{ title: "Feed | Askora" }];
+  return [{ title: "Feed | Asides" }];
 }
 
 export function shouldRevalidate({

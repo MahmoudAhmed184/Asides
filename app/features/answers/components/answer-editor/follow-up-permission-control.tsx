@@ -53,7 +53,7 @@ const followUpPermissionOptions = [
     value: "logged_in",
     label: "Logged-in users",
     shortLabel: "Logged in",
-    description: "Only people signed in to Askora.",
+    description: "Only people signed in to Asides.",
     icon: LogIn,
   },
   {

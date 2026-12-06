@@ -96,7 +96,7 @@ const baseServerEnvSchema = z.object({
     .enum(["development", "test", "production"])
     .default("development"),
   VERCEL_ENV: vercelEnv,
-  APP_NAME: z.string().min(1).default("Askora"),
+  APP_NAME: z.string().min(1).default("Asides"),
   APP_URL: z.url().default("http://localhost:5173"),
   PUBLIC_BETA_NOINDEX: booleanFromEnvironment,
   DATABASE_URL: optionalUrl,

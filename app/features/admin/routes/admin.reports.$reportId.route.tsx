@@ -40,7 +40,7 @@ export async function action({ context, params, request }: Route.ActionArgs) {
 }
 
 export function meta() {
-  return [{ title: "Admin report detail | Askora" }];
+  return [{ title: "Admin report detail | Asides" }];
 }
 
 export default function AdminReportDetailRoute({

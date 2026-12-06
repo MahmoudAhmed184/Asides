@@ -104,7 +104,7 @@ export async function action({ request }: Route.ActionArgs) {
 }
 
 export function meta() {
-  return [{ title: "Log in | Askora" }];
+  return [{ title: "Log in | Asides" }];
 }
 
 export function shouldRevalidate({

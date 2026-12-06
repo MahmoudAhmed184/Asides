@@ -62,7 +62,7 @@ export async function action({ context, request }: Route.ActionArgs) {
 }
 
 export function meta() {
-  return [{ title: "Privacy settings | Askora" }];
+  return [{ title: "Privacy settings | Asides" }];
 }
 
 export default function PrivacySettingsRoute({

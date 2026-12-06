@@ -69,7 +69,7 @@ export async function action({ context, request }: Route.ActionArgs) {
 }
 
 export function meta() {
-  return [{ title: "Filtered questions | Askora" }];
+  return [{ title: "Filtered questions | Asides" }];
 }
 
 export function shouldRevalidate({

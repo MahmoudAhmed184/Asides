@@ -41,9 +41,9 @@ describe("getServerAuthSecret", () => {
 });
 
 describe("createInviteCode", () => {
-  it("generates uppercase alphanumeric ASKORA invite codes", () => {
+  it("generates uppercase alphanumeric ASIDES invite codes", () => {
     for (let index = 0; index < 20; index++) {
-      expect(generateInviteCode()).toMatch(/^ASKORA-[A-Z0-9]{4}-[A-Z0-9]{4}$/);
+      expect(generateInviteCode()).toMatch(/^ASIDES-[A-Z0-9]{4}-[A-Z0-9]{4}$/);
     }
   });
 
@@ -60,7 +60,7 @@ describe("createInviteCode", () => {
     const created = await createInviteCode({ pool, secret });
 
     expect(created.id).toMatch(/^cli_[0-9a-f]{12}$/);
-    expect(created.code).toMatch(/^ASKORA-[A-Z0-9]{4}-[A-Z0-9]{4}$/);
+    expect(created.code).toMatch(/^ASIDES-[A-Z0-9]{4}-[A-Z0-9]{4}$/);
     expect(queries).toHaveLength(1);
     expect(queries[0].sql).toContain("insert into invite_codes");
     expect(queries[0].values).toEqual([

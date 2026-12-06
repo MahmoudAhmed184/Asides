@@ -554,7 +554,7 @@ async function sendMagicLink({
     body: JSON.stringify({
       from: authEmailFrom,
       to: email,
-      subject: "Your Askora sign-in link",
+      subject: "Your Asides sign-in link",
       text: createMagicLinkText(url),
       html: createMagicLinkHtml(url),
     }),
@@ -567,7 +567,7 @@ async function sendMagicLink({
 
 function createMagicLinkText(url: string) {
   return [
-    "Use this link to sign in to Askora:",
+    "Use this link to sign in to Asides:",
     "",
     url,
     "",
@@ -577,8 +577,8 @@ function createMagicLinkText(url: string) {
 
 function createMagicLinkHtml(url: string) {
   return [
-    "<p>Use this link to sign in to Askora:</p>",
-    `<p><a href="${escapeHtmlAttribute(url)}">Sign in to Askora</a></p>`,
+    "<p>Use this link to sign in to Asides:</p>",
+    `<p><a href="${escapeHtmlAttribute(url)}">Sign in to Asides</a></p>`,
     "<p>If you did not request this email, you can ignore it.</p>",
   ].join("");
 }

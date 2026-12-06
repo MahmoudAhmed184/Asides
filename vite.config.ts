@@ -169,7 +169,7 @@ function unwrapColorMixSupports(css: string): string {
 
 function stripColorMixSupportsPlugin(): PluginOption {
   return {
-    name: "askora:strip-color-mix-supports",
+    name: "asides:strip-color-mix-supports",
     apply: "build",
     transform(code, id) {
       if (!/\.css(?:\?.*)?$/.test(id) || !code.includes("@supports")) {
@@ -186,7 +186,7 @@ function stripColorMixSupportsPlugin(): PluginOption {
 
 function clientProductionConditionsPlugin(): PluginOption {
   return {
-    name: "askora:client-production-conditions",
+    name: "asides:client-production-conditions",
     apply: "build",
     configResolved(resolvedConfig) {
       const clientResolve = resolvedConfig.environments.client?.resolve;

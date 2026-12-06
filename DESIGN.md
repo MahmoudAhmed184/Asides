@@ -1,5 +1,5 @@
 ---
-name: Askora
+name: Asides
 description: Private-by-default questions presented with an editorial purple-on-paper voice.
 colors:
   background: "oklch(0.955 0.018 295)"
@@ -72,17 +72,17 @@ components:
     padding: "0.375rem"
 ---
 
-# Design System: Askora
+# Design System: Asides
 
 ## Overview
 
 **Creative North Star: "The Private Editorial Desk"**
 
-Askora should feel like a considered publication that happens to be
+Asides should feel like a considered publication that happens to be
 interactive. Paper-like surfaces, editorial questions, generous answer
 leading, and restrained purple controls make privacy feel calm rather than
 secretive. Familiar social-post structure is welcome when it improves
-comprehension, but Askora keeps its own color, type, and voice.
+comprehension, but Asides keeps its own color, type, and voice.
 
 The interface is deliberate and medium-density. Identity is legible when it is
 public and completely neutral when it is anonymous. It rejects childish
@@ -154,7 +154,7 @@ usually bold italic. Answer bodies stay in the sans face with generous leading.
 
 ## Elevation
 
-Askora uses a restrained hybrid of borders, tonal layering, and ambient
+Asides uses a restrained hybrid of borders, tonal layering, and ambient
 shadows. Cards are legible without shadow; shadows communicate a floating
 surface such as navigation, a dialog, or a hoverable content card.
 
@@ -247,7 +247,7 @@ no-JavaScript visits keep the full-page route.
 ### Don't:
 
 - **Don't** use childish anonymous-message aesthetics.
-- **Don't** make Askora a direct copy of Facebook; borrow hierarchy, not brand.
+- **Don't** make Asides a direct copy of Facebook; borrow hierarchy, not brand.
 - **Don't** introduce generic SaaS chrome, algorithmic engagement pressure, or
   discovery-first patterns.
 - **Don't** hard-code colors in feature components.

@@ -77,7 +77,7 @@ export async function action({ context, params, request }: Route.ActionArgs) {
 }
 
 export function meta() {
-  return [{ title: "Answer | Askora" }];
+  return [{ title: "Answer | Asides" }];
 }
 
 export default function AnswerRoute({ loaderData }: Route.ComponentProps) {

@@ -82,14 +82,14 @@ describe("inbox generation action", () => {
 
 describe("inbox and filtered route revalidation", () => {
   it("skips modal-only search changes and unrelated actions while revalidating inbox mutations", () => {
-    const inboxUrl = new URL("https://askora.test/inbox");
-    const filteredUrl = new URL("https://askora.test/filtered");
+    const inboxUrl = new URL("https://asides.test/inbox");
+    const filteredUrl = new URL("https://asides.test/filtered");
 
     expect(
       shouldRevalidateInbox({
         currentUrl: inboxUrl,
         defaultShouldRevalidate: true,
-        nextUrl: new URL("https://askora.test/inbox?answerQuestionId=qst_1"),
+        nextUrl: new URL("https://asides.test/inbox?answerQuestionId=qst_1"),
       } as Parameters<typeof shouldRevalidateInbox>[0]),
     ).toBe(false);
 

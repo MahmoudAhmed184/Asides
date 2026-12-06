@@ -319,7 +319,7 @@ describe("social feed", () => {
   });
 
   it("skips unrelated mutations and same-route GETs while revalidating feed mutations", () => {
-    const feedUrl = new URL("https://askora.test/feed");
+    const feedUrl = new URL("https://asides.test/feed");
 
     expect(
       shouldRevalidateFeed({
@@ -352,7 +352,7 @@ describe("social feed", () => {
       shouldRevalidateFeed({
         currentUrl: feedUrl,
         defaultShouldRevalidate: true,
-        nextUrl: new URL("https://askora.test/feed#top"),
+        nextUrl: new URL("https://asides.test/feed#top"),
       } as Parameters<typeof shouldRevalidateFeed>[0]),
     ).toBe(false);
   });

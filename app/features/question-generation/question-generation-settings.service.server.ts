@@ -512,7 +512,7 @@ function safeError(
 ): QuestionGenerationSettingsSubmissionResult {
   const messages = {
     configuration_unavailable:
-      "Askora cannot encrypt Gemini credentials right now. Contact the site operator.",
+      "Asides cannot encrypt Gemini credentials right now. Contact the site operator.",
     credential_invalid: "Gemini could not validate this key. Check it and try again.",
     provider_permission:
       "Gemini rejected this project. Check the API is enabled and billing is configured.",

@@ -29,7 +29,7 @@ describe("session cookie cache", () => {
     expect(
       hasSessionTokenCookie(
         new Request("https://app.example.test/feed", {
-          headers: { Cookie: "askora_public_ask_flash=sealed; better-auth.session_token=" },
+          headers: { Cookie: "asides_public_ask_flash=sealed; better-auth.session_token=" },
         }),
       ),
     ).toBe(false);

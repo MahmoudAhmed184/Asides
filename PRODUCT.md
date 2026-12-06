@@ -1,11 +1,11 @@
-# Askora — Product
+# Asides — Product
 
 Status: current production direction. Read this before changing product rules;
 `docs/specification.md` remains the detailed contract.
 
-## What Askora is
+## What Asides is
 
-Askora is a place to ask someone a real question and get a considered answer in
+Asides is a place to ask someone a real question and get a considered answer in
 public. A profile owner receives questions privately, decides what deserves an
 answer, and publishes the pair as a thread that anyone can read and follow up on.
 
@@ -22,7 +22,7 @@ from public viewers, and safety metadata is never exposed in product surfaces.
 Owners control who may ask, whether anonymity is allowed, and which aggregate
 counts are visible.
 
-**Editorial.** Askora reads like a considered publication, not a chat app.
+**Editorial.** Asides reads like a considered publication, not a chat app.
 Questions are set in a serif italic voice; answers get generous measure and
 line height. The purple identity, the mono metadata, and the paper-like card
 surfaces are the product's signature and are not up for negotiation when we
@@ -32,7 +32,7 @@ borrow structural patterns from mainstream social products.
 
 People who are asked things — creators, researchers, teachers, founders — and
 the people who want to ask them. Growth comes from owners sharing their profile
-link externally, not from in-product discovery. Askora is intentionally not
+link externally, not from in-product discovery. Asides is intentionally not
 discovery-led.
 
 ## Core surfaces
@@ -71,5 +71,5 @@ discovery-led.
 
 ## Accessibility and motion
 
-Askora targets **WCAG 2.2 AA**. See `DESIGN.md` for the implementation rules
+Asides targets **WCAG 2.2 AA**. See `DESIGN.md` for the implementation rules
 that follow from this, including reduced-motion behavior.

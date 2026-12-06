@@ -131,7 +131,7 @@ export function InboxQuestionGenerationDialog({
           <DialogHeader>
             <DialogTitle>Get Questions</DialogTitle>
             <DialogDescription>
-              Choose what you want to talk about. Askora will add private questions to your inbox.
+              Choose what you want to talk about. Asides will add private questions to your inbox.
             </DialogDescription>
           </DialogHeader>
 

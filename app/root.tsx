@@ -78,9 +78,9 @@ const LazyToaster = lazy(() =>
   })),
 );
 
-const TOASTER_MOUNT_EVENT = "askora:toaster-mount";
-const TOASTER_MOUNT_KEY = Symbol.for("askora.toasterMountRequested");
-const TOASTER_HOST_MOUNTED_KEY = Symbol.for("askora.toasterHostMounted");
+const TOASTER_MOUNT_EVENT = "asides:toaster-mount";
+const TOASTER_MOUNT_KEY = Symbol.for("asides.toasterMountRequested");
+const TOASTER_HOST_MOUNTED_KEY = Symbol.for("asides.toasterHostMounted");
 const ANSWER_MODAL_QUESTION_ID_PARAM = "answerQuestionId";
 const THREAD_MODAL_USERNAME_PARAM = "threadUsername";
 const THREAD_MODAL_PUBLIC_ID_PARAM = "threadPublicId";
@@ -361,7 +361,7 @@ export function headers({ loaderHeaders }: Route.HeadersArgs) {
 }
 
 export function meta({ loaderData }: Route.MetaArgs) {
-  const appName = loaderData?.app.appName ?? "Askora";
+  const appName = loaderData?.app.appName ?? "Asides";
   const tags = [
     { title: appName },
     {

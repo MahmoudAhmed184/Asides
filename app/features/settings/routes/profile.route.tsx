@@ -62,7 +62,7 @@ export async function action({ context, request }: Route.ActionArgs) {
 }
 
 export function meta() {
-  return [{ title: "Profile settings | Askora" }];
+  return [{ title: "Profile settings | Asides" }];
 }
 
 export default function ProfileSettingsRoute({

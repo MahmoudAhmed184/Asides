@@ -171,7 +171,7 @@ describe("question generation settings", () => {
     expect(result).toMatchObject({
       status: "configuration_unavailable",
       formError:
-        "Askora cannot encrypt Gemini credentials right now. Contact the site operator.",
+        "Asides cannot encrypt Gemini credentials right now. Contact the site operator.",
     });
     expect(JSON.stringify(result)).not.toContain("test-key-not-to-store");
     expect(stores.savedCredentials).toEqual([]);

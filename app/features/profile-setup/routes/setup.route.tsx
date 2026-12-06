@@ -65,7 +65,7 @@ export async function action({ context, request }: Route.ActionArgs) {
 }
 
 export function meta() {
-  return [{ title: "Set up profile | Askora" }];
+  return [{ title: "Set up profile | Asides" }];
 }
 
 export function shouldRevalidate({

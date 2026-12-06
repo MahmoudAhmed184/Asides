@@ -78,7 +78,7 @@ export async function action({ context, request }: Route.ActionArgs) {
 }
 
 export function meta() {
-  return [{ title: "Notifications | Askora" }];
+  return [{ title: "Notifications | Asides" }];
 }
 
 export function shouldRevalidate({
