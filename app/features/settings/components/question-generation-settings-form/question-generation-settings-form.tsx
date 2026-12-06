@@ -109,14 +109,14 @@ export function QuestionGenerationSettingsForm({
   }
 
   return (
-    <div className="flex flex-col gap-8 p-5 text-card-foreground sm:p-6">
+    <div className="flex flex-col gap-6 p-4 text-card-foreground sm:gap-8 sm:p-6">
       <ActionToast
         message={getSettingsToastMessage(result)}
         tone={isSuccess(result) ? "success" : "error"}
         trigger={result}
       />
 
-      <section aria-labelledby="gemini-connection-heading" className="grid gap-4">
+      <section aria-labelledby="gemini-connection-heading" className="grid grid-cols-1 gap-4">
         <SectionHeading
           description="Your key stays encrypted on Asides and is never shown again."
           icon={<KeyRound aria-hidden="true" className="mt-1 size-4 shrink-0" />}
@@ -130,7 +130,7 @@ export function QuestionGenerationSettingsForm({
           </Badge>
         </div>
 
-        <Form aria-label="Connect Gemini" className="grid gap-4" method="post">
+        <Form aria-label="Connect Gemini" className="grid grid-cols-1 gap-4" method="post">
           <input name="intent" type="hidden" value="connect" />
           <input name="modelPreference" type="hidden" value={modelPreference} />
           <fieldset className="contents" disabled={disabled}>
@@ -162,7 +162,7 @@ export function QuestionGenerationSettingsForm({
             </Field>
           </fieldset>
           <PendingButton
-            className="self-start"
+            className="w-full sm:w-auto sm:self-start"
             disabled={disabled}
             pendingName="intent"
             pendingText={settings.connected ? "Replacing key" : "Connecting Gemini"}
@@ -178,6 +178,7 @@ export function QuestionGenerationSettingsForm({
           <Form method="post">
             <input name="intent" type="hidden" value="disconnect" />
             <PendingButton
+              className="w-full sm:w-auto"
               pendingName="intent"
               pendingText="Disconnecting"
               pendingValue="disconnect"
@@ -193,7 +194,7 @@ export function QuestionGenerationSettingsForm({
 
       <section
         aria-labelledby="generation-preferences-heading"
-        className="grid gap-4 border-t pt-8"
+        className="grid grid-cols-1 gap-4 border-t pt-6 sm:pt-8"
       >
         <SectionHeading
           description="Choose how Asides creates private questions for your inbox."
@@ -290,7 +291,7 @@ export function QuestionGenerationSettingsForm({
               </Field>
             </fieldset>
             <PendingButton
-              className="self-start"
+              className="w-full sm:w-auto sm:self-start"
               disabled={disabled}
               pendingName="intent"
               pendingText="Saving preferences"
@@ -304,7 +305,7 @@ export function QuestionGenerationSettingsForm({
         </Form>
       </section>
 
-      <section aria-labelledby="data-use-heading" className="grid gap-4 border-t pt-8">
+      <section aria-labelledby="data-use-heading" className="grid grid-cols-1 gap-4 border-t pt-6 sm:pt-8">
         <SectionHeading
           description="Review this once before Asides can suggest questions."
           icon={<FileCheckCorner aria-hidden="true" className="mt-1 size-4 shrink-0" />}
@@ -316,7 +317,7 @@ export function QuestionGenerationSettingsForm({
             You acknowledged the current disclosure.
           </p>
         ) : (
-          <Form aria-label="Acknowledge data use" className="grid gap-4" method="post">
+          <Form aria-label="Acknowledge data use" className="grid grid-cols-1 gap-4" method="post">
             <input name="intent" type="hidden" value="acknowledge_disclosure" />
             <label className="flex items-start gap-3 rounded-xl border bg-secondary p-3 text-sm leading-6">
               <input
@@ -340,7 +341,7 @@ export function QuestionGenerationSettingsForm({
               message={fieldErrors.acknowledgeDisclosure}
             />
             <PendingButton
-              className="self-start"
+              className="w-full sm:w-auto sm:self-start"
               disabled={disabled}
               pendingName="intent"
               pendingText="Saving acknowledgement"

@@ -25,8 +25,8 @@ export function shouldRevalidate() {
 export default function TermsRoute() {
   return (
     <PublicShell>
-      <div className="mx-auto grid max-w-5xl gap-7 py-4 lg:grid-cols-[260px_minmax(0,1fr)]">
-        <aside className="flex h-fit flex-col gap-3 rounded-2xl border bg-card p-6 text-sm leading-6 text-muted-foreground shadow-card">
+      <div className="mx-auto grid max-w-5xl grid-cols-1 gap-5 py-1 sm:gap-7 sm:py-4 lg:grid-cols-[260px_minmax(0,1fr)]">
+        <aside className="flex h-fit flex-col gap-3 rounded-2xl border bg-card p-4 text-sm leading-6 text-muted-foreground shadow-card sm:p-6">
           <p className="font-semibold text-foreground">Beta policy</p>
           <p>
             A practical placeholder for invite-controlled beta use. Final
@@ -38,13 +38,13 @@ export default function TermsRoute() {
           </p>
         </aside>
         <article className="overflow-hidden rounded-2xl border bg-card text-card-foreground shadow-card">
-          <header className="border-b bg-surface p-6 sm:p-7">
-            <h1 className="font-serif text-4xl font-semibold leading-tight tracking-[-0.02em] text-foreground sm:text-5xl">
+          <header className="border-b bg-surface p-4 sm:p-7">
+            <h1 className="font-serif text-3xl font-semibold leading-tight tracking-[-0.02em] text-foreground sm:text-5xl">
               Terms
             </h1>
           </header>
           <div className="divide-y text-sm leading-7">
-            <section className="flex flex-col gap-3 p-6 sm:p-7">
+            <section className="flex flex-col gap-3 p-4 sm:p-7">
               <h2 className="text-base font-semibold text-foreground">
                 Beta access
               </h2>
@@ -56,7 +56,7 @@ export default function TermsRoute() {
                 users under 13 are prohibited.
               </p>
             </section>
-            <section className="flex flex-col gap-3 p-6 sm:p-7">
+            <section className="flex flex-col gap-3 p-4 sm:p-7">
               <h2 className="text-base font-semibold text-foreground">
                 Content boundaries
               </h2>
@@ -66,7 +66,7 @@ export default function TermsRoute() {
                 content is not allowed in the MVP.
               </p>
             </section>
-            <section className="flex flex-col gap-3 p-6 sm:p-7">
+            <section className="flex flex-col gap-3 p-4 sm:p-7">
               <h2 className="text-base font-semibold text-foreground">
                 Gemini connection
               </h2>
@@ -86,7 +86,7 @@ export default function TermsRoute() {
                 credential from the active database record.
               </p>
             </section>
-            <section className="flex flex-col gap-3 p-6 sm:p-7">
+            <section className="flex flex-col gap-3 p-4 sm:p-7">
               <h2 className="text-base font-semibold text-foreground">
                 Generated content
               </h2>
@@ -100,7 +100,7 @@ export default function TermsRoute() {
                 boundaries that apply to all Asides content.
               </p>
             </section>
-            <section className="flex flex-col gap-3 p-6 sm:p-7">
+            <section className="flex flex-col gap-3 p-4 sm:p-7">
               <h2 className="text-base font-semibold text-foreground">
                 Account lifecycle
               </h2>
@@ -112,7 +112,7 @@ export default function TermsRoute() {
                 service.
               </p>
             </section>
-            <section className="flex flex-col gap-3 p-6 sm:p-7">
+            <section className="flex flex-col gap-3 p-4 sm:p-7">
               <h2 className="text-base font-semibold text-foreground">
                 Reports and enforcement
               </h2>

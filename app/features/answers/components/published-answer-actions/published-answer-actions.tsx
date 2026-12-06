@@ -415,8 +415,11 @@ function ConfirmPublishedAnswerActionDialog({
             <AlertDialogAction
               className={
                 intent === "delete"
-                  ? buttonVariants({ variant: "destructive" })
-                  : undefined
+                  ? buttonVariants({
+                      className: "w-full sm:w-auto",
+                      variant: "destructive",
+                    })
+                  : "w-full sm:w-auto"
               }
               disabled={disabled || isPending}
               onClick={(event) => {

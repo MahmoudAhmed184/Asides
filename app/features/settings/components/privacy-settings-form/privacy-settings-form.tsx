@@ -57,7 +57,7 @@ export function PrivacySettingsForm({
   return (
     <Form
       aria-label="Privacy settings"
-      className="p-5 text-card-foreground sm:p-6"
+      className="p-4 text-card-foreground sm:p-6"
       method="post"
     >
       <ActionToast
@@ -186,7 +186,7 @@ export function PrivacySettingsForm({
         </fieldset>
 
         <PendingButton
-          className="self-start"
+          className="w-full sm:w-auto sm:self-start"
           disabled={disabled}
           pendingText="Saving privacy"
           type="submit"

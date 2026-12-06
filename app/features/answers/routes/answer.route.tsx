@@ -133,7 +133,7 @@ export default function AnswerRoute({ loaderData }: Route.ComponentProps) {
   );
 
   return (
-    <div className="fixed inset-0 z-[70] flex items-center justify-center overflow-hidden bg-background/95 px-4 py-4 sm:px-6 sm:py-8">
+    <div className="fixed inset-0 z-[70] flex items-center justify-center overflow-hidden bg-background/95 px-2.5 py-2.5 sm:px-6 sm:py-8">
       <AnswerRouteDialog onRequestClose={requestClose}>
         <div className="flex min-h-0 w-full max-w-[44rem] flex-1">
           <AnswerEditor
@@ -209,7 +209,7 @@ function AnswerRouteDialog({
   return (
     <dialog
       aria-labelledby="answer-editor-title"
-      className="fixed inset-0 m-auto max-h-[calc(100svh-2rem-env(safe-area-inset-bottom))] w-full max-w-[44rem] overflow-hidden border-0 bg-transparent p-0 backdrop:bg-background/92 open:flex sm:max-h-[calc(100svh-4rem)]"
+      className="fixed inset-0 m-auto max-h-[calc(100svh-1.25rem-env(safe-area-inset-bottom))] w-[calc(100%-1.25rem)] max-w-[44rem] overflow-hidden border-0 bg-transparent p-0 backdrop:bg-background/92 open:flex sm:max-h-[calc(100svh-4rem)] sm:w-full"
       onCancel={(event) => {
         event.preventDefault();
         onRequestClose();

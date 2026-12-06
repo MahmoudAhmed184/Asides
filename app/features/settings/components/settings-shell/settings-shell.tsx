@@ -66,18 +66,18 @@ export function SettingsShell({ isSuspended, children }: SettingsShellProps) {
 
   return (
     <div className="mx-auto w-full max-w-[860px]">
-      <header className="mb-6 flex flex-wrap items-center gap-3">
+      <header className="mb-4 flex flex-wrap items-center gap-3 sm:mb-6">
         <h1 className="font-serif text-3xl font-semibold leading-tight tracking-[-0.02em] text-foreground">
           Settings
         </h1>
         {isSuspended ? <Badge variant="outline">Locked</Badge> : null}
       </header>
 
-      <div className="grid gap-6 md:grid-cols-[200px_minmax(0,1fr)] md:items-start">
+      <div className="grid grid-cols-1 gap-4 sm:gap-6 md:grid-cols-[200px_minmax(0,1fr)] md:items-start">
         <SettingsNavigation />
 
         <section className="min-w-0 overflow-hidden rounded-2xl border bg-card text-card-foreground shadow-card">
-          <div className="border-b bg-surface p-5 sm:px-6">
+          <div className="border-b bg-surface p-4 sm:px-6 sm:py-5">
             <h2 className="font-serif text-xl font-semibold leading-tight text-foreground">
               {panel.label}
             </h2>
@@ -93,15 +93,15 @@ export function SettingsShell({ isSuspended, children }: SettingsShellProps) {
 }
 
 function SettingsNavigation() {
-  // min-w-0 lets this grid item shrink below the pill row's min-content width.
-  // Without it the row of non-shrinking tabs sets the column width and the
-  // whole page scrolls sideways on narrow screens.
+  // Show all six tabs in a compact 3-column segmented grid on narrow viewports
+  // so labels never slice mid-word at a horizontal scroll edge, then stack as
+  // a sticky rail from md upward.
   return (
     <nav
       aria-label="Settings navigation"
       className="min-w-0 md:sticky md:top-6"
     >
-      <div className="no-scrollbar flex gap-1 overflow-x-auto rounded-full border bg-card p-1.5 shadow-card md:flex-col md:gap-0.5 md:rounded-2xl md:p-2">
+      <div className="grid grid-cols-3 gap-1 rounded-2xl border bg-card p-1.5 shadow-card md:flex md:flex-col md:gap-0.5 md:p-2">
         {settingsLinks.map((link) => (
           <SettingsNavigationLink
             icon={link.icon}
@@ -128,9 +128,7 @@ function SettingsNavigationLink({
     <NavLink
       className={({ isActive, isPending }) =>
         cn(
-          // Content-sized on mobile so the row scrolls with readable labels
-          // instead of squeezing every tab into an ellipsis.
-          "inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-full px-4 text-sm font-semibold text-muted-foreground transition-colors md:h-auto md:min-h-9 md:w-full md:justify-start md:rounded-xl md:px-3 md:py-2 md:text-sm",
+          "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl px-2 py-2 text-xs font-semibold text-muted-foreground transition-colors md:min-h-9 md:w-full md:justify-start md:gap-2 md:px-3 md:text-sm",
           isActive || isPending
             ? "bg-secondary text-primary"
             : "hover:bg-surface hover:text-foreground",

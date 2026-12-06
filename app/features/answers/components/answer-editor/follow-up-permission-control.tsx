@@ -91,7 +91,7 @@ export function FollowUpPermissionControl({
 
   return (
     <Field data-invalid={error === undefined ? undefined : true}>
-      <div className="flex min-w-0 flex-wrap items-center justify-between gap-3 border-t border-dashed pt-4">
+      <div className="flex min-w-0 flex-wrap items-center justify-between gap-2.5 border-t border-dashed pt-3.5 sm:gap-3 sm:pt-4">
         <div className="min-w-0">
           <FieldLabel
             htmlFor={triggerId}
@@ -100,7 +100,7 @@ export function FollowUpPermissionControl({
             Follow-ups
           </FieldLabel>
           <p
-            className="mt-1 text-xs leading-5 text-muted-foreground"
+            className="mt-0.5 text-xs leading-5 text-muted-foreground sm:mt-1"
             id="followUpPermissionOverride-description"
           >
             Who can reply after publishing
@@ -115,7 +115,6 @@ export function FollowUpPermissionControl({
               aria-label={`Follow-ups: ${accessibleValue}`}
               className="max-w-full justify-start px-3.5"
               id={triggerId}
-              size="lg"
               type="button"
               variant="outline"
             >

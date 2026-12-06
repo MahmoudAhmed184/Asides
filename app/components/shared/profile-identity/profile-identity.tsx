@@ -105,11 +105,15 @@ export function ProfileIdentityLink({
         >
           {profile.displayName}
         </Link>
-        <div className="flex min-w-0 flex-wrap items-center gap-x-2 font-mono text-xs text-muted-foreground">
+        <div className="flex min-w-0 flex-col gap-0.5 font-mono text-xs text-muted-foreground sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-1.5">
           <span className="min-w-0 max-w-full truncate">
             @{profile.username}
           </span>
-          {meta}
+          {meta === undefined ? null : (
+            <span className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 [&>span:first-child[aria-hidden='true']]:hidden sm:[&>span:first-child[aria-hidden='true']]:inline">
+              {meta}
+            </span>
+          )}
         </div>
       </div>
       {trailing}

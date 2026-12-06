@@ -25,8 +25,8 @@ export function shouldRevalidate() {
 export default function PrivacyRoute() {
   return (
     <PublicShell>
-      <div className="mx-auto grid max-w-5xl gap-7 py-4 lg:grid-cols-[260px_minmax(0,1fr)]">
-        <aside className="flex h-fit flex-col gap-3 rounded-2xl border bg-card p-6 text-sm leading-6 text-muted-foreground shadow-card">
+      <div className="mx-auto grid max-w-5xl grid-cols-1 gap-5 py-1 sm:gap-7 sm:py-4 lg:grid-cols-[260px_minmax(0,1fr)]">
+        <aside className="flex h-fit flex-col gap-3 rounded-2xl border bg-card p-4 text-sm leading-6 text-muted-foreground shadow-card sm:p-6">
           <p className="font-semibold text-foreground">Beta policy</p>
           <p>
             A concise placeholder for the external beta privacy stance. Final
@@ -38,13 +38,13 @@ export default function PrivacyRoute() {
           </p>
         </aside>
         <article className="overflow-hidden rounded-2xl border bg-card text-card-foreground shadow-card">
-          <header className="border-b bg-surface p-6 sm:p-7">
-            <h1 className="font-serif text-4xl font-semibold leading-tight tracking-[-0.02em] text-foreground sm:text-5xl">
+          <header className="border-b bg-surface p-4 sm:p-7">
+            <h1 className="font-serif text-3xl font-semibold leading-tight tracking-[-0.02em] text-foreground sm:text-5xl">
               Privacy
             </h1>
           </header>
           <div className="divide-y text-sm leading-7">
-            <section className="flex flex-col gap-3 p-6 sm:p-7">
+            <section className="flex flex-col gap-3 p-4 sm:p-7">
               <h2 className="text-base font-semibold text-foreground">
                 Anonymous to people
               </h2>
@@ -54,7 +54,7 @@ export default function PrivacyRoute() {
                 limited safety metadata to prevent abuse and support reports.
               </p>
             </section>
-            <section className="flex flex-col gap-3 p-6 sm:p-7">
+            <section className="flex flex-col gap-3 p-4 sm:p-7">
               <h2 className="text-base font-semibold text-foreground">
                 Retention during beta
               </h2>
@@ -64,7 +64,7 @@ export default function PrivacyRoute() {
                 report-linked safety metadata for about 180 days during beta.
               </p>
             </section>
-            <section className="flex flex-col gap-3 p-6 sm:p-7">
+            <section className="flex flex-col gap-3 p-4 sm:p-7">
               <h2 className="text-base font-semibold text-foreground">
                 Gemini question generation
               </h2>
@@ -85,7 +85,7 @@ export default function PrivacyRoute() {
                 account, project, quota, and key they connect.
               </p>
             </section>
-            <section className="flex flex-col gap-3 p-6 sm:p-7">
+            <section className="flex flex-col gap-3 p-4 sm:p-7">
               <h2 className="text-base font-semibold text-foreground">
                 Generation storage and disclosure
               </h2>
@@ -105,7 +105,7 @@ export default function PrivacyRoute() {
                 metadata.
               </p>
             </section>
-            <section className="flex flex-col gap-3 p-6 sm:p-7">
+            <section className="flex flex-col gap-3 p-4 sm:p-7">
               <h2 className="text-base font-semibold text-foreground">
                 Generation deletion
               </h2>
@@ -121,7 +121,7 @@ export default function PrivacyRoute() {
                 the platform's existing backup and retention policy.
               </p>
             </section>
-            <section className="flex flex-col gap-3 p-6 sm:p-7">
+            <section className="flex flex-col gap-3 p-4 sm:p-7">
               <h2 className="text-base font-semibold text-foreground">
                 Account deletion
               </h2>
@@ -133,7 +133,7 @@ export default function PrivacyRoute() {
                 abuse prevention.
               </p>
             </section>
-            <section className="flex flex-col gap-3 p-6 sm:p-7">
+            <section className="flex flex-col gap-3 p-4 sm:p-7">
               <h2 className="text-base font-semibold text-foreground">
                 Reports and minors
               </h2>

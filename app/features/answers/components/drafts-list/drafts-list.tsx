@@ -67,7 +67,7 @@ function DraftCard({
   });
 
   return (
-    <article className="flex flex-col gap-4 rounded-2xl border bg-card p-5 text-card-foreground shadow-card sm:p-6">
+    <article className="flex flex-col gap-3.5 rounded-2xl border bg-card p-4 text-card-foreground shadow-card sm:gap-4 sm:p-6">
       <header className="flex min-w-0 flex-col gap-2">
         <DraftQuestionSender draft={draft} />
         <p
@@ -83,7 +83,7 @@ function DraftCard({
       </p>
 
       <footer className="flex flex-wrap items-center gap-2 border-t border-dashed pt-4">
-        <Button asChild className="h-10 sm:h-9" size="sm" variant="outline">
+        <Button asChild className="min-h-11 sm:min-h-9" size="sm" variant="outline">
           <Link
             defaultShouldRevalidate={false}
             id={answerHref.focusReturnId}
@@ -103,7 +103,7 @@ function DraftCard({
             value={draft.questionPublicId}
           />
           <Button
-            className="h-10 sm:h-9"
+            className="min-h-11 sm:min-h-9"
             disabled={disabled}
             size="sm"
             type="submit"
@@ -122,7 +122,7 @@ function DraftQuestionSender({ draft }: { draft: DraftAnswerView }) {
   const timestamp = (
     <>
       <span aria-hidden="true">·</span>
-      <time dateTime={draft.updatedAt}>
+      <time className="whitespace-nowrap" dateTime={draft.updatedAt}>
         Draft updated {formatDate(draft.updatedAt)}
       </time>
     </>
@@ -139,9 +139,14 @@ function DraftQuestionSender({ draft }: { draft: DraftAnswerView }) {
         <span className="font-semibold leading-tight text-foreground">
           Anonymous
         </span>
-        <div className="flex flex-wrap items-center gap-x-2 font-mono text-xs text-muted-foreground">
+        <div className="flex flex-col gap-0.5 font-mono text-xs text-muted-foreground sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-1.5">
           <span>Sender hidden</span>
-          {timestamp}
+          <span aria-hidden="true" className="hidden sm:inline">
+            ·
+          </span>
+          <time className="whitespace-nowrap" dateTime={draft.updatedAt}>
+            Draft updated {formatDate(draft.updatedAt)}
+          </time>
         </div>
       </div>
     </div>

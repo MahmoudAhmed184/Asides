@@ -186,8 +186,8 @@ export default function FollowUpRoute({ loaderData }: Route.ComponentProps) {
 
   return (
     <FollowUpShell shell={shell}>
-      <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
-        <header className="flex flex-col gap-4 rounded-2xl border bg-card p-6 shadow-card">
+      <div className="mx-auto flex w-full max-w-3xl flex-col gap-5 sm:gap-6">
+        <header className="flex flex-col gap-4 rounded-2xl border bg-card p-4 shadow-card sm:p-6">
           <Button asChild className="w-fit" size="sm" variant="outline">
             <Link to={`/${page.profile.username}/a/${page.thread.publicId}`}>
               <ArrowLeft data-icon="inline-start" />
@@ -268,7 +268,7 @@ function FollowUpUnavailableState({
   }
 
   return (
-    <section className="flex flex-col items-start gap-4 rounded-2xl border border-dashed bg-card p-6">
+    <section className="flex flex-col items-start gap-4 rounded-2xl border border-dashed bg-card p-4 sm:p-6">
       <div className="flex flex-col gap-2">
         <h2 className="flex items-center gap-2 text-lg font-semibold">
           <LockKeyhole aria-hidden="true" className="size-4" />

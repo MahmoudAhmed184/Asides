@@ -19,10 +19,10 @@ export const buttonVariants = cva(
           "border-border bg-surface text-foreground hover:border-border-strong hover:bg-muted",
       },
       size: {
-        default: "h-10 px-4 py-2",
-        sm: "h-9 px-3.5 text-xs",
+        default: "h-11 px-4 py-2 sm:h-10",
+        sm: "h-10 px-3.5 text-xs sm:h-9",
         lg: "h-11 px-5",
-        icon: "size-10 p-0",
+        icon: "size-11 p-0 sm:size-10",
       },
     },
     defaultVariants: {

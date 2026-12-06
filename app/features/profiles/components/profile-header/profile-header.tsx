@@ -38,24 +38,25 @@ export function ProfileHeader({
 
   return (
     <section className="overflow-hidden rounded-2xl border bg-card text-card-foreground shadow-card">
-      {showBackLink || betaNoindex ? (
-        <div className="flex min-h-10 items-center justify-between gap-3 border-b bg-surface px-4 py-2 sm:px-6">
+      {showBackLink ? (
+        <div className="flex min-h-10 items-center justify-between gap-3 border-b bg-surface px-4 py-1.5 sm:px-6 sm:py-2">
           <div className="flex min-w-0 items-center">
-            {showBackLink ? (
-              <ProfileBackLink fallbackHref={backFallbackHref} />
-            ) : (
-              <span className="h-2" aria-hidden="true" />
-            )}
+            <ProfileBackLink fallbackHref={backFallbackHref} />
           </div>
           {betaNoindex ? <BetaNoindexBadge /> : null}
         </div>
       ) : null}
 
-      <div className="flex flex-col gap-6 p-5 sm:p-7">
+      <div className="flex flex-col gap-5 p-4 sm:gap-6 sm:p-7">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-          <div className="flex min-w-0 flex-col gap-4 sm:flex-row sm:items-center">
-            <div className="shrink-0">
+          <div className="flex min-w-0 flex-col gap-3.5 sm:flex-row sm:items-center sm:gap-4">
+            <div className="flex shrink-0 items-start justify-between gap-3">
               <ProfileAvatar profile={profile} />
+              {!showBackLink && betaNoindex ? (
+                <span className="sm:hidden">
+                  <BetaNoindexBadge />
+                </span>
+              ) : null}
             </div>
             <div className="flex min-w-0 flex-col gap-1">
               <h1 className="break-words font-serif text-3xl font-semibold leading-tight tracking-[-0.02em] text-foreground sm:text-4xl">
@@ -65,24 +66,31 @@ export function ProfileHeader({
                 @{profile.username}
               </p>
               {profile.bio === null ? null : (
-                <p className="mt-1.5 max-w-2xl whitespace-pre-wrap break-words text-base leading-7 text-muted-foreground">
+                <p className="mt-1 max-w-2xl whitespace-pre-wrap break-words text-sm leading-6 text-muted-foreground sm:mt-1.5 sm:text-base sm:leading-7">
                   {profile.bio}
                 </p>
               )}
             </div>
           </div>
-          <div className="flex shrink-0 flex-wrap items-start gap-2.5 sm:pt-1">
-            {isOwnerView ? (
-              <OwnerProfileActions profile={profile} />
-            ) : follow === undefined ? null : (
-              <>
-                <FollowButton follow={follow} />
-                <ProfileReportButton
-                  canReport={canReport}
-                  username={profile.username}
-                />
-              </>
-            )}
+          <div className="flex shrink-0 flex-wrap items-center gap-2.5 sm:flex-col sm:items-end sm:pt-1">
+            {!showBackLink && betaNoindex ? (
+              <span className="hidden sm:inline-flex">
+                <BetaNoindexBadge />
+              </span>
+            ) : null}
+            <div className="flex flex-wrap items-center gap-2.5">
+              {isOwnerView ? (
+                <OwnerProfileActions profile={profile} />
+              ) : follow === undefined ? null : (
+                <>
+                  <FollowButton follow={follow} />
+                  <ProfileReportButton
+                    canReport={canReport}
+                    username={profile.username}
+                  />
+                </>
+              )}
+            </div>
           </div>
         </div>
 
@@ -189,7 +197,7 @@ function ProfileAvatar({ profile }: { profile: PublicProfileView }) {
     return (
       <img
         alt=""
-        className="size-18 shrink-0 rounded-full border bg-muted object-cover sm:size-22"
+        className="size-16 shrink-0 rounded-full border bg-muted object-cover sm:size-22"
         src={getAvatarImageSource(profile.avatarUrl)}
       />
     );
@@ -198,7 +206,7 @@ function ProfileAvatar({ profile }: { profile: PublicProfileView }) {
   return (
     <span
       aria-hidden="true"
-      className="flex size-18 shrink-0 items-center justify-center rounded-full border bg-secondary font-serif text-2xl font-semibold text-primary sm:size-22 sm:text-3xl"
+      className="flex size-16 shrink-0 items-center justify-center rounded-full border bg-secondary font-serif text-2xl font-semibold text-primary sm:size-22 sm:text-3xl"
     >
       {profile.displayName.slice(0, 1).toUpperCase()}
     </span>
@@ -228,14 +236,14 @@ function ProfileCounts({ profile }: { profile: PublicProfileView }) {
         <div
           key={item.label}
           className={cn(
-            "flex min-w-0 flex-1 flex-col items-center gap-1 px-1.5 py-2.5 sm:px-6 sm:py-3.5",
+            "flex min-w-0 flex-1 flex-col items-center gap-1 px-1 py-2.5 sm:px-6 sm:py-3.5",
             index > 0 && "border-l",
           )}
         >
-          <dd className="font-mono text-lg font-semibold tabular-nums leading-none text-foreground sm:text-xl">
+          <dd className="font-mono text-base font-semibold tabular-nums leading-none text-foreground sm:text-xl">
             {item.value}
           </dd>
-          <dt className="text-xs font-medium text-muted-foreground">
+          <dt className="text-[11px] font-medium text-muted-foreground sm:text-xs">
             {item.label}
           </dt>
         </div>

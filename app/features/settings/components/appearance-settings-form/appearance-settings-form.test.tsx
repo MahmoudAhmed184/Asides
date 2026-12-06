@@ -10,13 +10,18 @@ describe("AppearanceSettingsForm", () => {
     document.documentElement.classList.remove("dark");
   });
 
-  it("offers light, dark, and system options", () => {
+  it("offers light, dark, and system options in a three-column mobile grid", () => {
     mockSystemTheme("light");
     render(<AppearanceSettingsForm />);
 
-    expect(screen.getByRole("radio", { name: /light/i })).toBeInTheDocument();
-    expect(screen.getByRole("radio", { name: /dark/i })).toBeInTheDocument();
-    expect(screen.getByRole("radio", { name: /system/i })).toBeInTheDocument();
+    const light = screen.getByRole("radio", { name: /light/i });
+    const dark = screen.getByRole("radio", { name: /dark/i });
+    const system = screen.getByRole("radio", { name: /system/i });
+
+    expect(light).toBeInTheDocument();
+    expect(dark).toBeInTheDocument();
+    expect(system).toBeInTheDocument();
+    expect(light.closest("div")).toHaveClass("grid", "grid-cols-3", "sm:flex");
   });
 
   it("applies and persists an explicit dark choice", () => {

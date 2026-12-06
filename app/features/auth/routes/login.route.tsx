@@ -127,16 +127,16 @@ export default function LoginRoute({ loaderData }: Route.ComponentProps) {
 
   return (
     <PublicShell showSessionEntry={false}>
-      <div className="mx-auto flex w-full max-w-5xl flex-col gap-6">
-        <Button asChild className="w-fit" size="sm" variant="ghost">
+      <div className="mx-auto flex w-full max-w-5xl flex-col gap-4 sm:gap-6">
+        <Button asChild className="-ml-3.5 w-fit" size="sm" variant="ghost">
           <Link to="/">
             <ArrowLeft data-icon="inline-start" />
             Back to home
           </Link>
         </Button>
 
-        <div className="grid gap-10 lg:grid-cols-[minmax(0,0.9fr)_minmax(380px,1fr)] lg:items-start lg:gap-14">
-          <section className="flex min-w-0 flex-col gap-6 lg:pt-6">
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,0.9fr)_minmax(380px,1fr)] lg:items-start lg:gap-14">
+          <section className="flex min-w-0 flex-col gap-3 sm:gap-5 lg:pt-6">
             <h1 className="max-w-md font-serif text-3xl font-semibold leading-[1.12] tracking-[-0.02em] text-foreground sm:text-4xl">
               Your questions are waiting
             </h1>

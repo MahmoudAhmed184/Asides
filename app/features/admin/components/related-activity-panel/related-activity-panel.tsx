@@ -26,7 +26,7 @@ export function RelatedActivityPanel({
       aria-labelledby="case-history-heading"
       className="overflow-hidden rounded-2xl border bg-card text-card-foreground shadow-card"
     >
-      <header className="border-b bg-surface/60 px-5 py-4 sm:px-6">
+      <header className="border-b bg-surface/60 px-4 py-3.5 sm:px-6 sm:py-4">
         <h2
           className="font-serif text-lg font-semibold leading-tight text-foreground"
           id="case-history-heading"
@@ -35,8 +35,8 @@ export function RelatedActivityPanel({
         </h2>
       </header>
 
-      <div className="grid divide-y divide-border md:grid-cols-2 md:divide-x md:divide-y-0">
-        <div className="flex flex-col gap-3 p-5 sm:p-6">
+      <div className="grid grid-cols-1 divide-y divide-border md:grid-cols-2 md:divide-x md:divide-y-0">
+        <div className="flex flex-col gap-3 p-4 sm:p-6">
           <div>
             <h3 className="text-sm font-semibold text-foreground">
               Same-target reports
@@ -96,7 +96,7 @@ export function RelatedActivityPanel({
           )}
         </div>
 
-        <div className="flex flex-col gap-3 p-5 sm:p-6">
+        <div className="flex flex-col gap-3 p-4 sm:p-6">
           <div>
             <h3 className="text-sm font-semibold text-foreground">
               Previous actions
@@ -138,7 +138,7 @@ export function RelatedActivityPanel({
         </div>
       </div>
 
-      <div className="border-t bg-surface/40 px-5 py-4 sm:px-6">
+      <div className="border-t bg-surface/40 px-4 py-4 sm:px-6">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h3 className="text-sm font-semibold text-foreground">
             Repeated message activity

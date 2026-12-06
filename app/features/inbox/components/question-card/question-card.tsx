@@ -89,8 +89,8 @@ function QuestionCardFrame({
   });
 
   return (
-    <article className="flex flex-col gap-5 rounded-2xl border bg-card p-5 text-card-foreground shadow-card sm:p-6">
-      <header className="flex items-start justify-between gap-3">
+    <article className="flex flex-col gap-4 rounded-2xl border bg-card p-4 text-card-foreground shadow-card sm:gap-5 sm:p-6">
+      <header className="flex items-start justify-between gap-2.5 sm:gap-3">
         <QuestionSenderIdentity question={question} />
         <QuestionModerationControls
           canDelete={!restoreAction}
@@ -112,7 +112,7 @@ function QuestionCardFrame({
       <div
         className={
           restoreAction
-            ? "grid gap-3 border-t border-dashed pt-4 sm:grid-cols-2"
+            ? "grid grid-cols-1 gap-2.5 border-t border-dashed pt-4 sm:grid-cols-2 sm:gap-3"
             : "flex justify-end border-t border-dashed pt-4"
         }
       >
@@ -164,7 +164,7 @@ function QuestionSenderIdentity({ question }: { question: InboxQuestionView }) {
   const timestamp = (
     <>
       <span aria-hidden="true">·</span>
-      <time dateTime={question.createdAt}>
+      <time className="whitespace-nowrap" dateTime={question.createdAt}>
         {formatQuestionCreatedAt(question.createdAt)}
       </time>
     </>
@@ -178,9 +178,14 @@ function QuestionSenderIdentity({ question }: { question: InboxQuestionView }) {
           <span className="font-semibold leading-tight text-foreground">
             Anonymous
           </span>
-          <div className="flex flex-wrap items-center gap-x-2 font-mono text-xs text-muted-foreground">
+          <div className="flex flex-col gap-0.5 font-mono text-xs text-muted-foreground sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-1.5">
             <span>Sender hidden</span>
-            {timestamp}
+            <span aria-hidden="true" className="hidden sm:inline">
+              ·
+            </span>
+            <time className="whitespace-nowrap" dateTime={question.createdAt}>
+              {formatQuestionCreatedAt(question.createdAt)}
+            </time>
           </div>
         </div>
       </div>

@@ -53,7 +53,7 @@ export function LoginPanel({ auth, result }: LoginPanelProps) {
 
   return (
     <Card>
-      <CardHeader className="gap-2 p-6 sm:p-7">
+      <CardHeader className="gap-1.5 p-5 sm:gap-2 sm:p-7">
         <h2
           className="font-serif text-2xl font-semibold leading-tight tracking-[-0.015em]"
           data-slot="card-title"
@@ -65,7 +65,7 @@ export function LoginPanel({ auth, result }: LoginPanelProps) {
           invite code.
         </CardDescription>
       </CardHeader>
-      <CardContent className="p-6 pt-0 sm:p-7 sm:pt-0">
+      <CardContent className="p-5 pt-0 sm:p-7 sm:pt-0">
         <LoginResultAlert result={result} />
 
         <Form method="post">
@@ -118,20 +118,20 @@ export function LoginPanel({ auth, result }: LoginPanelProps) {
             </Field>
 
             <details
-              className="group rounded-xl border bg-surface px-4 py-3"
+              className="group rounded-xl border bg-surface px-3.5 py-3 sm:px-4"
               open={hasInviteError || undefined}
             >
-              <summary className="flex cursor-pointer list-none items-center justify-between gap-3 rounded-md text-sm font-semibold text-foreground outline-hidden focus-visible:ring-[3px] focus-visible:ring-ring/30 [&::-webkit-details-marker]:hidden">
-                <span className="flex items-center gap-2">
+              <summary className="flex cursor-pointer list-none items-center justify-between gap-2.5 rounded-md text-sm font-semibold text-foreground outline-hidden focus-visible:ring-[3px] focus-visible:ring-ring/30 [&::-webkit-details-marker]:hidden">
+                <span className="flex min-w-0 items-center gap-2">
                   <KeyRound
                     aria-hidden="true"
-                    className="size-4 text-primary"
+                    className="size-4 shrink-0 text-primary"
                   />
-                  New here? Add your invite code
+                  <span>New here? Add your invite code</span>
                 </span>
                 <ChevronDown
                   aria-hidden="true"
-                  className="size-4 text-muted-foreground transition-transform group-open:rotate-180 motion-reduce:transition-none"
+                  className="size-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180 motion-reduce:transition-none"
                 />
               </summary>
               <Field className="mt-3">
@@ -158,7 +158,7 @@ export function LoginPanel({ auth, result }: LoginPanelProps) {
 
         <AuthConfigurationStatus auth={auth} />
       </CardContent>
-      <CardFooter className="p-6 pt-0 sm:p-7 sm:pt-0">
+      <CardFooter className="p-5 pt-0 sm:p-7 sm:pt-0">
         <p className="text-xs leading-5 text-muted-foreground">
           By continuing, you agree to the{" "}
           <Link

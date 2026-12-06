@@ -447,7 +447,10 @@ function DeleteDialog({
               value={questionPublicId}
             />
             <AlertDialogAction
-              className={buttonVariants({ variant: "destructive" })}
+              className={buttonVariants({
+                className: "w-full sm:w-auto",
+                variant: "destructive",
+              })}
               disabled={disabled || isPending}
               type="submit"
             >

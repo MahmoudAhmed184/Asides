@@ -112,7 +112,7 @@ export function AdminActionForm({
         trigger={actionResult}
       />
 
-      <header className="border-b bg-surface/60 px-5 py-4 sm:px-6">
+      <header className="border-b bg-surface/60 px-4 py-3.5 sm:px-6 sm:py-4">
         <h2
           className="font-serif text-xl font-semibold leading-tight text-foreground"
           id="moderation-action-heading"
@@ -126,7 +126,7 @@ export function AdminActionForm({
         </p>
       </header>
 
-      <div className="p-5 sm:p-6">
+      <div className="p-4 sm:p-6">
         {availableActions.length === 0 ? (
           <div className="flex flex-col gap-4">
             <div className="flex items-start gap-3 rounded-xl border bg-surface/75 px-4 py-3 text-sm leading-6 text-foreground">

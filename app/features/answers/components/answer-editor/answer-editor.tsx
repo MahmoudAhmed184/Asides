@@ -321,7 +321,7 @@ export function AnswerEditor({
         }
         trigger={effectiveActionResult}
       />
-      <header className="flex shrink-0 items-center justify-between gap-3 border-b bg-surface px-5 py-3.5">
+      <header className="flex shrink-0 items-center justify-between gap-3 border-b bg-surface px-4 py-3 sm:px-5 sm:py-3.5">
         <Heading
           className="font-serif text-lg font-semibold leading-tight text-foreground"
           id="answer-editor-title"
@@ -337,7 +337,7 @@ export function AnswerEditor({
         id={formId}
         method="post"
       >
-        <FieldGroup className="gap-4 p-5">
+        <FieldGroup className="gap-3.5 p-4 sm:gap-4 sm:p-5">
           <fieldset className="contents" disabled={disabled}>
             <QuestionContext
               editQuestionButtonRef={editQuestionButtonRef}
@@ -388,7 +388,7 @@ export function AnswerEditor({
               <Textarea
                 aria-describedby="answerText-description answerText-counter answerText-message"
                 aria-invalid={fieldErrors.answerText !== undefined}
-                className="scroll-mb-32"
+                className="min-h-20 scroll-mb-32 sm:min-h-24"
                 id="answerText"
                 maxLength={answerCharacterLimit}
                 name="answerText"
@@ -409,7 +409,7 @@ export function AnswerEditor({
                   saveDraftIfNeeded(false);
                 }}
                 placeholder="Write the answer you will publish..."
-                rows={4}
+                rows={3}
                 value={values.answerText}
               />
               <FieldDescription id="answerText-description">
@@ -435,9 +435,10 @@ export function AnswerEditor({
           </fieldset>
         </FieldGroup>
       </FormComponent>
-      <footer className="shrink-0 border-t bg-surface px-5 py-3.5">
+      <footer className="shrink-0 border-t bg-surface px-4 py-3 sm:px-5 sm:py-3.5">
         <div className="flex justify-end">
           <PendingButton
+            className="w-full sm:w-auto"
             disabled={disabled || isSubmitting}
             form={formId}
             name="intent"
@@ -508,23 +509,28 @@ function QuestionContext({
   const timestamp = (
     <>
       <span aria-hidden="true">·</span>
-      <time dateTime={question.createdAt}>
+      <time className="whitespace-nowrap" dateTime={question.createdAt}>
         {formatDate(question.createdAt)}
       </time>
     </>
   );
 
   return (
-    <div className="rounded-xl border bg-surface/80 p-4">
-      <div className="mb-2.5 flex items-center justify-between gap-2">
-        <p className="text-xs font-medium text-muted-foreground">
-          Question from
-        </p>
+    <div className="rounded-xl border bg-surface/80 p-3.5 sm:p-4">
+      <div className="mb-2 flex items-center justify-between gap-2 sm:mb-2.5">
+        <div className="flex flex-wrap items-center gap-2">
+          <p className="text-xs font-medium text-muted-foreground">
+            Question from
+          </p>
+          <IdentityBadge
+            label={question.sender === undefined ? "Anonymous" : "Attributed"}
+          />
+        </div>
         {isEditingQuestion ? (
           <Button
             aria-label="Cancel editing"
             onClick={onCancelQuestionEditing}
-            size="lg"
+            size="sm"
             type="button"
             variant="ghost"
           >
@@ -534,7 +540,6 @@ function QuestionContext({
         ) : (
           <Button
             aria-label="Edit public question wording"
-            className="size-11"
             onClick={onEditQuestion}
             ref={editQuestionButtonRef}
             size="icon"
@@ -553,18 +558,21 @@ function QuestionContext({
             <span className="font-semibold leading-tight text-foreground">
               Anonymous
             </span>
-            <div className="flex flex-wrap items-center gap-x-2 font-mono text-xs text-muted-foreground">
+            <div className="flex flex-col gap-0.5 font-mono text-xs text-muted-foreground sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-1.5">
               <span>Sender hidden</span>
-              {timestamp}
+              <span aria-hidden="true" className="hidden sm:inline">
+                ·
+              </span>
+              <time className="whitespace-nowrap" dateTime={question.createdAt}>
+                {formatDate(question.createdAt)}
+              </time>
             </div>
           </div>
-          <IdentityBadge label="Anonymous" />
         </div>
       ) : (
         <ProfileIdentityLink
           meta={timestamp}
           profile={question.sender}
-          trailing={<IdentityBadge label="Attributed" />}
         />
       )}
       {isEditingQuestion ? (
@@ -614,7 +622,7 @@ function QuestionContext({
             value={editedQuestionText}
           />
           <p
-            className="mt-3.5 whitespace-pre-wrap break-words border-t border-dashed pt-3.5 font-serif text-lg font-semibold italic leading-7 text-foreground"
+            className="mt-3 whitespace-pre-wrap break-words border-t border-dashed pt-3 font-serif text-lg font-semibold italic leading-7 text-foreground sm:mt-3.5 sm:pt-3.5"
             dir={question.direction}
           >
             {question.text}

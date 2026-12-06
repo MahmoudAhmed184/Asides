@@ -287,6 +287,35 @@ describe("PublicThread", () => {
       expect(link).toHaveAttribute("href", "/person");
     }
   });
+
+  it("separates wrapped mobile timestamps from middots so no leading dot wraps onto a new line", () => {
+    const { container } = renderPublicThread(createAvailablePage());
+    const times = container.querySelectorAll("article time");
+
+    expect(times.length).toBeGreaterThanOrEqual(2);
+    for (const time of times) {
+      expect(time).toHaveClass("basis-full", "sm:basis-auto");
+      expect(time.textContent).not.toMatch(/^·/);
+      expect(time.previousElementSibling).toHaveClass("hidden", "sm:inline");
+    }
+  });
+
+  it("stacks the mobile thread header actions below the author identity when betaNoindex is shown", () => {
+    const router = createMemoryRouter(
+      [
+        {
+          path: "/",
+          element: <PublicThread betaNoindex page={createAvailablePage()} />,
+        },
+      ],
+      { initialEntries: ["/"] },
+    );
+    const { container } = render(<RouterProvider router={router} />);
+    const header = container.querySelector("section > header");
+
+    expect(header).toHaveClass("flex-col", "sm:flex-row");
+    expect(screen.getByText("Noindex beta")).toBeInTheDocument();
+  });
 });
 
 function renderPublicThread(

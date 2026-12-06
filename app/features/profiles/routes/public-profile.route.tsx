@@ -314,7 +314,7 @@ export default function PublicProfileRoute({
   );
   const askSurface = renderAskSurface({ isOwnerView, page });
   const content = (
-    <div className="mx-auto flex w-full max-w-5xl flex-col gap-5">
+    <div className="mx-auto flex w-full max-w-5xl flex-col gap-4 sm:gap-5">
       <ProfileHeader
         backFallbackHref={hasAppShell ? "/feed" : "/"}
         betaNoindex={loaderData.app.betaNoindex}
@@ -326,8 +326,8 @@ export default function PublicProfileRoute({
       <div
         className={
           hasPinnedAnswers
-            ? "flex flex-col gap-6 lg:grid lg:grid-cols-[minmax(0,1fr)_19rem] lg:items-start"
-            : "flex flex-col gap-6"
+            ? "flex flex-col gap-5 sm:gap-6 lg:grid lg:grid-cols-[minmax(0,1fr)_19rem] lg:items-start"
+            : "flex flex-col gap-5 sm:gap-6"
         }
       >
         {askSurface === null ? null : (

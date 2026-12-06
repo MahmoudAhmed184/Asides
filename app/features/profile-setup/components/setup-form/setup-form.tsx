@@ -66,10 +66,10 @@ export function SetupForm({
   return (
     <Form
       aria-label="Set up profile"
-      className="rounded-2xl border bg-card p-6 text-card-foreground shadow-card sm:p-7"
+      className="rounded-2xl border bg-card p-4 text-card-foreground shadow-card sm:p-7"
       method="post"
     >
-      <FieldGroup className="gap-6">
+      <FieldGroup className="gap-5 sm:gap-6">
         <Field data-invalid={usernameError !== undefined ? true : undefined}>
           <FieldLabel htmlFor="username">Username</FieldLabel>
           <Input
@@ -144,6 +144,7 @@ export function SetupForm({
           <Textarea
             aria-describedby="bio-description bio-message"
             aria-invalid={fieldErrors.bio !== undefined}
+            className="min-h-20 sm:min-h-24"
             disabled={disabled}
             id="bio"
             maxLength={bioMaxLength}
@@ -152,6 +153,7 @@ export function SetupForm({
               updateValues({ bio: event.currentTarget.value });
             }}
             placeholder="Tell visitors what they can ask about."
+            rows={2}
             value={values.bio}
           />
           <FieldDescription id="bio-description">

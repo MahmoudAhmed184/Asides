@@ -93,12 +93,12 @@ export function AskComposer({
             />
           </div>
 
-          <div className="border-b border-dashed px-5 py-4">
+          <div className="border-b border-dashed px-4 py-3.5 sm:px-5 sm:py-4">
             <p className="text-sm leading-6 text-muted-foreground">
               {ask.description}
             </p>
             <PromptSuggestionGrid
-              className="mt-3"
+              className="mt-2.5 sm:mt-3"
               onSelect={applyPromptSuggestion}
               prompts={promptSuggestions}
             />
@@ -113,7 +113,7 @@ export function AskComposer({
               aria-invalid={
                 error?.fieldErrors?.question === undefined ? undefined : true
               }
-              className="min-h-28 resize-y rounded-none border-0 bg-transparent px-5 py-4 text-base leading-7 focus-visible:border-transparent focus-visible:ring-0"
+              className="min-h-24 resize-y rounded-none border-0 bg-transparent px-4 py-3.5 text-base leading-7 focus-visible:border-transparent focus-visible:ring-0 sm:min-h-28 sm:px-5 sm:py-4"
               defaultValue={error?.values.question}
               id="public-question"
               maxLength={500}
@@ -125,16 +125,16 @@ export function AskComposer({
               }
               ref={questionRef}
               required
-              rows={4}
+              rows={3}
             />
             <FieldError
-              className="px-5 pb-4"
+              className="px-4 pb-3.5 sm:px-5 sm:pb-4"
               id="public-question-error"
               message={error?.fieldErrors?.question}
             />
           </Field>
 
-          <div className="flex flex-col gap-3 border-t bg-surface px-5 py-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex flex-col gap-3 border-t bg-surface px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-5">
             <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
               <IdentityControls ask={ask} error={error} />
               <p
@@ -146,7 +146,7 @@ export function AskComposer({
               </p>
             </div>
             <PendingButton
-              className="w-full px-5 sm:w-fit"
+              className="min-h-11 w-full px-5 sm:min-h-10 sm:w-fit"
               pendingText="Sending"
             >
               <Send data-icon="inline-start" />
@@ -197,7 +197,7 @@ function PromptSuggestionGrid({
       {prompts.map((prompt) => (
         <Button
           aria-label={`Use prompt: ${prompt}`}
-          className="h-auto min-h-20 w-full min-w-0 items-start justify-start whitespace-normal rounded-xl border-border bg-surface/65 px-3 py-2.5 text-left text-xs font-medium leading-relaxed text-muted-foreground transition-colors duration-150 hover:border-primary/45 hover:bg-card hover:text-foreground disabled:opacity-100"
+          className="h-auto min-h-14 w-full min-w-0 items-start justify-start whitespace-normal rounded-xl border-border bg-surface/65 px-2.5 py-2 text-left text-xs font-medium leading-relaxed text-muted-foreground transition-colors duration-150 hover:border-primary/45 hover:bg-card hover:text-foreground disabled:opacity-100 sm:min-h-20 sm:px-3 sm:py-2.5"
           key={prompt}
           onClick={() => {
             onSelect?.(prompt);

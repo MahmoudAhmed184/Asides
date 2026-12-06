@@ -141,7 +141,7 @@ function TargetCard({ detail }: ReportDetailProps) {
         }
         title="Reported public answer"
       >
-        <div className="flex flex-col gap-4 rounded-xl border bg-surface/75 p-4 sm:p-5">
+        <div className="flex flex-col gap-3.5 rounded-xl border bg-surface/75 p-3.5 sm:gap-4 sm:p-5">
           {target.questionText !== null ? (
             <div>
               <p className="mb-1.5 font-mono text-xs font-medium text-muted-foreground">
@@ -231,7 +231,7 @@ function TargetCardShell({
       aria-labelledby="reported-target-heading"
       className="overflow-hidden rounded-2xl border bg-card text-card-foreground shadow-card"
     >
-      <header className="flex flex-wrap items-start justify-between gap-3 border-b bg-surface/60 px-5 py-4 sm:px-6">
+      <header className="flex flex-wrap items-start justify-between gap-3 border-b bg-surface/60 px-4 py-3.5 sm:px-6 sm:py-4">
         <div className="min-w-0">
           <h2
             className="font-serif text-xl font-semibold leading-tight text-foreground"
@@ -246,7 +246,7 @@ function TargetCardShell({
         {action}
       </header>
 
-      <div className="p-5 sm:p-6">{children}</div>
+      <div className="p-4 sm:p-6">{children}</div>
 
       {footer}
     </section>
@@ -275,7 +275,7 @@ function ReportSubmissionCard({ detail }: ReportDetailProps) {
       aria-labelledby="reporter-submission-heading"
       className="overflow-hidden rounded-2xl border bg-card text-card-foreground shadow-card"
     >
-      <header className="border-b bg-surface/60 px-5 py-4 sm:px-6">
+      <header className="border-b bg-surface/60 px-4 py-3.5 sm:px-6 sm:py-4">
         <h2
           className="font-serif text-lg font-semibold leading-tight text-foreground"
           id="reporter-submission-heading"
@@ -284,7 +284,7 @@ function ReportSubmissionCard({ detail }: ReportDetailProps) {
         </h2>
       </header>
 
-      <div className="flex flex-col gap-4 p-5 sm:p-6">
+      <div className="flex flex-col gap-4 p-4 sm:p-6">
         {detail.report.details !== null ? (
           <p className="whitespace-pre-wrap break-words rounded-xl border bg-surface/75 px-4 py-3 text-sm leading-6 text-foreground">
             {detail.report.details}
@@ -320,7 +320,7 @@ function ReportSubmissionCard({ detail }: ReportDetailProps) {
 
 function MetadataStrip({ children }: { children: ReactNode }) {
   return (
-    <dl className="grid grid-cols-2 gap-x-6 gap-y-3 border-t bg-surface/40 px-5 py-3.5 sm:grid-cols-3 sm:px-6">
+    <dl className="grid grid-cols-2 gap-x-4 gap-y-3 border-t bg-surface/40 px-4 py-3.5 sm:grid-cols-3 sm:gap-x-6 sm:px-6">
       {children}
     </dl>
   );

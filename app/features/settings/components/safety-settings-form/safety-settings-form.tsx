@@ -57,7 +57,7 @@ export function SafetySettingsForm({
   const fieldErrors = getFieldErrors(result);
 
   return (
-    <div className="flex flex-col gap-6 p-5 sm:p-6">
+    <div className="flex flex-col gap-6 p-4 sm:p-6">
       <ActionToast
         message={getSafetySettingsToastMessage(result)}
         tone={
@@ -106,7 +106,7 @@ export function SafetySettingsForm({
           </fieldset>
 
           <PendingButton
-            className="self-start"
+            className="w-full sm:w-auto sm:self-start"
             disabled={disabled}
             pendingName="intent"
             pendingText="Saving safety"
@@ -167,7 +167,7 @@ export function SafetySettingsForm({
             </Field>
           </fieldset>
           <PendingButton
-            className="self-start"
+            className="w-full sm:w-auto sm:self-start"
             disabled={disabled}
             pendingName="intent"
             pendingText="Adding phrase"

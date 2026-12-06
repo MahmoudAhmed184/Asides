@@ -123,19 +123,21 @@ function PublicAnswerArticle({
   });
 
   return (
-    <article className="flex flex-col gap-5 rounded-2xl border bg-card p-5 text-card-foreground shadow-card sm:p-6">
-      <header className="flex items-start justify-between gap-3">
+    <article className="flex flex-col gap-4 rounded-2xl border bg-card p-4 text-card-foreground shadow-card sm:gap-5 sm:p-6">
+      <header className="flex items-start justify-between gap-2.5 sm:gap-3">
         <ProfileIdentityLink
           meta={
             <>
               <span aria-hidden="true">·</span>
-              <time dateTime={answer.publishedAt}>
+              <time className="whitespace-nowrap" dateTime={answer.publishedAt}>
                 {formatDate(answer.publishedAt)}
               </time>
               {answer.pinPosition === null ? undefined : (
                 <>
-                  <span aria-hidden="true">·</span>
-                  <span className="inline-flex items-center gap-1 font-medium text-foreground">
+                  <span aria-hidden="true" className="hidden sm:inline">
+                    ·
+                  </span>
+                  <span className="inline-flex basis-full items-center gap-1 whitespace-nowrap font-medium text-foreground sm:basis-auto">
                     <Pin aria-hidden="true" className="size-3" />
                     Pinned {answer.pinPosition}
                   </span>
@@ -172,11 +174,11 @@ function PublicAnswerArticle({
       </header>
 
       {answer.questionText === null ? (
-        <div className="border-b border-dashed pb-5">
+        <div className="border-b border-dashed pb-4 sm:pb-5">
           <HiddenQuestionPlaceholder />
         </div>
       ) : (
-        <div className="flex flex-col gap-2 border-b border-dashed pb-5">
+        <div className="flex flex-col gap-2 border-b border-dashed pb-4 sm:pb-5">
           {answer.questionTextMode === "hidden" ? (
             <OwnerHiddenQuestion
               direction={answer.direction}
@@ -193,7 +195,7 @@ function PublicAnswerArticle({
             </p>
           )}
           {answer.asker === undefined ? undefined : (
-            <p className="text-sm leading-6 text-muted-foreground">
+            <p className="text-sm leading-5 text-muted-foreground">
               Asked by{" "}
               <Link
                 className="font-medium text-foreground underline-offset-4 hover:underline"

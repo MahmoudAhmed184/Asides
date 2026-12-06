@@ -121,8 +121,8 @@ export default function HomeRoute({ loaderData }: Route.ComponentProps) {
 
   return (
     <PublicShell>
-      <div className="mx-auto flex w-full max-w-6xl flex-col gap-20 pb-8 sm:gap-28">
-        <section className="grid gap-10 py-4 lg:min-h-[calc(100svh-12rem)] lg:grid-cols-[minmax(0,1.05fr)_minmax(340px,0.95fr)] lg:items-center lg:gap-12">
+      <div className="mx-auto flex w-full max-w-6xl flex-col gap-8 pb-0 sm:gap-10 sm:pb-2">
+        <section className="grid grid-cols-1 gap-6 pb-0 pt-1 sm:gap-8 sm:pb-1 sm:pt-2 lg:grid-cols-[minmax(0,1.05fr)_minmax(340px,0.95fr)] lg:items-center lg:gap-12 lg:py-2">
           <div className="flex min-w-0 flex-col gap-6">
             <div className="flex flex-col gap-4">
               <h1 className="max-w-xl font-serif text-4xl font-semibold leading-[1.08] tracking-[-0.025em] text-foreground sm:text-5xl">
@@ -240,13 +240,13 @@ function HeroDemo() {
   return (
     <div
       aria-hidden="true"
-      className="mx-auto w-full max-w-[30rem] rounded-2xl border bg-surface/80 p-4 sm:p-5"
+      className="mx-auto w-full min-w-0 max-w-[30rem] rounded-2xl border bg-surface/80 p-3.5 sm:p-5"
     >
       <div className="flex flex-col gap-3">
-        <article className="rounded-xl border bg-card p-5 text-card-foreground shadow-card">
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex min-w-0 items-center gap-2.5">
-              <Avatar className="size-8 border bg-surface">
+        <article className="rounded-xl border bg-card p-4 text-card-foreground shadow-card sm:p-5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex min-w-0 items-center gap-2">
+              <Avatar className="size-7 border bg-surface sm:size-8">
                 <AvatarFallback className="bg-surface text-xs font-medium text-muted-foreground">
                   ?
                 </AvatarFallback>
@@ -255,7 +255,7 @@ function HeroDemo() {
                 Anonymous
               </span>
             </div>
-            <span className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap font-mono text-xs text-muted-foreground">
+            <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap font-mono text-[11px] text-muted-foreground sm:gap-1.5 sm:text-xs">
               <EyeOff aria-hidden="true" className="size-3.5" />
               Only you see this
             </span>
@@ -273,15 +273,15 @@ function HeroDemo() {
           <Separator className="flex-1" />
         </div>
 
-        <article className="rounded-xl border border-primary/25 bg-card p-5 text-card-foreground shadow-card">
-          <div className="flex items-center justify-between gap-3">
-            <div className="flex items-center gap-2.5">
+        <article className="rounded-xl border border-primary/25 bg-card p-4 text-card-foreground shadow-card sm:p-5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex min-w-0 items-center gap-2.5">
               <Avatar className="size-8 border bg-secondary">
                 <AvatarFallback className="text-xs font-semibold text-primary">
                   M
                 </AvatarFallback>
               </Avatar>
-              <div className="leading-tight">
+              <div className="min-w-0 leading-tight">
                 <p className="text-sm font-semibold text-foreground">
                   Maya Chen
                 </p>
@@ -290,7 +290,7 @@ function HeroDemo() {
                 </p>
               </div>
             </div>
-            <span className="rounded-md border bg-surface px-2 py-0.5 font-mono text-xs font-medium text-muted-foreground">
+            <span className="shrink-0 rounded-md border bg-surface px-2 py-0.5 font-mono text-xs font-medium text-muted-foreground">
               Public thread
             </span>
           </div>
@@ -340,9 +340,9 @@ function HowItWorks() {
   return (
     <section
       aria-labelledby="how-it-works-heading"
-      className="flex flex-col gap-10 border-t pt-12 sm:pt-16"
+      className="flex flex-col gap-5 border-t pt-7 sm:gap-7 sm:pt-9"
     >
-      <div className="flex max-w-2xl flex-col gap-3">
+      <div className="flex max-w-2xl flex-col gap-2">
         <h2
           className="font-serif text-3xl font-semibold leading-tight tracking-[-0.02em] text-foreground sm:text-4xl"
           id="how-it-works-heading"
@@ -354,9 +354,9 @@ function HowItWorks() {
           grows from the answers you choose to share.
         </p>
       </div>
-      <ol className="grid gap-8 sm:grid-cols-3 sm:gap-10">
+      <ol className="grid grid-cols-1 gap-5 sm:grid-cols-3 sm:gap-8">
         {howItWorksSteps.map((step) => (
-          <li className="flex flex-col gap-2.5 border-t pt-5" key={step.title}>
+          <li className="flex flex-col gap-2 border-t pt-4" key={step.title}>
             <span className="font-mono text-xs font-medium tabular-nums text-primary">
               {step.number}
             </span>
@@ -398,7 +398,7 @@ function TrustPoints() {
   return (
     <section
       aria-labelledby="trust-heading"
-      className="grid gap-8 rounded-2xl border bg-card p-6 shadow-card sm:p-10 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] lg:gap-12"
+      className="grid grid-cols-1 gap-5 rounded-2xl border bg-card p-4 shadow-card sm:gap-6 sm:p-8 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] lg:gap-10"
     >
       <div className="flex flex-col gap-3">
         <h2
@@ -447,7 +447,7 @@ function ClosingCallToAction() {
   return (
     <section
       aria-labelledby="closing-cta-heading"
-      className="flex flex-col items-center gap-4 border-t pt-12 text-center sm:pt-16"
+      className="flex flex-col items-center gap-3.5 border-t pt-7 text-center sm:gap-4 sm:pt-9"
     >
       <h2
         className="max-w-xl font-serif text-3xl font-semibold leading-tight tracking-[-0.02em] text-foreground sm:text-4xl"
@@ -458,7 +458,7 @@ function ClosingCallToAction() {
       <p className="max-w-md text-base leading-7 text-muted-foreground">
         Request an invite, claim your username, and share one link.
       </p>
-      <div className="mt-2 flex flex-col gap-3 sm:flex-row">
+      <div className="mt-1 flex w-full max-w-xs flex-col gap-2.5 sm:w-auto sm:max-w-none sm:flex-row sm:gap-3">
         <Button asChild className="px-6" size="lg">
           <a href="#request-access">
             Request an invite

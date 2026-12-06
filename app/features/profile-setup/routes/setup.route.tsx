@@ -91,13 +91,13 @@ export default function SetupRoute({ loaderData }: Route.ComponentProps) {
 
   return (
     <OnboardingShell>
-      <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(300px,360px)] lg:items-start lg:gap-10">
-        <section className="flex min-w-0 flex-col gap-6">
-          <div className="flex flex-col gap-3">
-            <h1 className="max-w-xl font-serif text-3xl font-semibold leading-tight tracking-[-0.02em] text-foreground sm:text-4xl">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(300px,360px)] lg:items-start lg:gap-10">
+        <section className="flex min-w-0 flex-col gap-5 sm:gap-6">
+          <div className="flex flex-col gap-2 sm:gap-3">
+            <h1 className="max-w-xl font-serif text-2xl font-semibold leading-tight tracking-[-0.02em] text-foreground sm:text-4xl">
               Choose the profile people will use to ask you questions.
             </h1>
-            <p className="max-w-xl text-base leading-7 text-muted-foreground">
+            <p className="max-w-xl text-sm leading-6 text-muted-foreground sm:text-base sm:leading-7">
               Pick a username and display name to claim your public link — the
               bio can wait.
             </p>
@@ -189,7 +189,7 @@ function SetupLivePreview({
         Preview — how visitors see you
       </h2>
       <div className="overflow-hidden rounded-2xl border bg-card text-card-foreground shadow-card">
-        <div className="flex flex-col gap-3 p-5">
+        <div className="flex flex-col gap-3 p-4 sm:p-5">
           <Avatar className="size-14 border text-lg">
             <AvatarFallback>{getInitial(displayName)}</AvatarFallback>
           </Avatar>

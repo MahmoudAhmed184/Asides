@@ -95,7 +95,7 @@ export function FloatingPillNav({
     <nav
       aria-label={ariaLabel}
       className={cn(
-        "fixed inset-x-2 bottom-[calc(1.25rem+env(safe-area-inset-bottom))] z-40 mx-auto flex max-w-[35rem] items-center justify-between gap-1 rounded-full border border-border-strong/70 bg-card p-1.5 shadow-navbar min-[360px]:inset-x-4 sm:bottom-6 sm:max-w-[46rem]",
+        "fixed inset-x-3 bottom-[calc(1rem+env(safe-area-inset-bottom))] z-40 mx-auto flex max-w-[35rem] items-center justify-between gap-1 rounded-full border border-border-strong/70 bg-card p-1.5 shadow-navbar sm:inset-x-4 sm:bottom-6 sm:max-w-[46rem]",
         className,
       )}
       data-active-value={activeValue}
