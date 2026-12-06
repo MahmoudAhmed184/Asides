@@ -12,7 +12,7 @@ export function PermissionState({ ask }: PermissionStateProps) {
   return (
     <section
       aria-labelledby="ask-permission-title"
-      className="flex flex-col gap-4 rounded-2xl border bg-card p-6 text-card-foreground shadow-card"
+      className="flex flex-col gap-4 rounded-2xl border bg-card p-4 text-card-foreground shadow-card sm:p-6"
       id="ask"
     >
       <div className="flex items-start gap-3">
@@ -27,7 +27,7 @@ export function PermissionState({ ask }: PermissionStateProps) {
         </div>
       </div>
       {ask.action === undefined ? null : (
-        <Button asChild className="w-fit" variant="outline">
+        <Button asChild className="w-full sm:w-fit" variant="outline">
           <Link to={ask.action.href}>{ask.action.label}</Link>
         </Button>
       )}

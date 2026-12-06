@@ -11,7 +11,7 @@ export function ProfileBackLink({ fallbackHref }: ProfileBackLinkProps) {
   const navigate = useNavigate();
 
   return (
-    <Button asChild size="sm" variant="ghost">
+    <Button asChild className="-ml-2.5 sm:-ml-3" size="sm" variant="ghost">
       <Link
         onClick={(event) => {
           if (

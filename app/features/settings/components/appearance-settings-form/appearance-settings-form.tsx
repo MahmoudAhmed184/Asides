@@ -48,10 +48,10 @@ export function AppearanceSettingsForm() {
   );
 
   return (
-    <div className="flex flex-col gap-5 p-5 sm:p-7">
+    <div className="flex flex-col gap-5 p-4 sm:p-7">
       <fieldset className="flex flex-col gap-3">
         <legend className="text-sm font-medium leading-none">Theme</legend>
-        <div className="mt-3 flex flex-wrap gap-2">
+        <div className="mt-3 grid grid-cols-3 gap-2 sm:flex sm:flex-wrap">
           {themeOptions.map((option) => {
             const Icon = option.icon;
             const isSelected = option.value === activePreference;
@@ -59,7 +59,7 @@ export function AppearanceSettingsForm() {
             return (
               <label
                 className={cn(
-                  "inline-flex h-10 cursor-pointer items-center gap-2 rounded-full border px-4 text-sm font-semibold transition-colors has-[:focus-visible]:ring-[3px] has-[:focus-visible]:ring-ring/30",
+                  "inline-flex h-11 cursor-pointer items-center justify-center gap-1.5 rounded-full border px-2.5 text-sm font-semibold transition-colors has-[:focus-visible]:ring-[3px] has-[:focus-visible]:ring-ring/30 sm:h-10 sm:justify-start sm:gap-2 sm:px-4",
                   isSelected
                     ? "border-primary bg-primary text-primary-foreground"
                     : "bg-card text-foreground hover:border-border-strong",

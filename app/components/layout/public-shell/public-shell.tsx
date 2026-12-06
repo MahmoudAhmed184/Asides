@@ -24,7 +24,7 @@ export function PublicShell({
     <div className="flex min-h-screen flex-col bg-background text-foreground">
       {headerVisibility === "visible" ? (
         <header className="sticky top-0 z-30 border-b bg-background">
-          <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-4 px-4 py-3.5 sm:px-6 lg:px-8">
+          <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-4 px-4 py-3 sm:px-6 sm:py-3.5 lg:px-8">
             <Link className="flex min-w-0 items-center rounded-md outline-hidden focus-visible:ring-[3px] focus-visible:ring-ring/35" to="/">
               <BrandLogo />
             </Link>
@@ -56,21 +56,21 @@ export function PublicShell({
           </div>
         </header>
       ) : null}
-      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-6 sm:py-10 lg:px-8">
+      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-4 sm:px-6 sm:py-6 lg:px-8">
         {children}
       </main>
       <footer className="border-t bg-surface/60">
-        <div className="mx-auto flex w-full max-w-6xl flex-col gap-3 px-4 py-6 text-sm text-muted-foreground sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8">
+        <div className="mx-auto flex w-full max-w-6xl flex-col gap-2.5 px-4 py-5 text-sm text-muted-foreground sm:flex-row sm:items-center sm:justify-between sm:px-6 sm:py-6 lg:px-8">
           <p>Invite-only beta</p>
-          <div className="flex items-center gap-4 sm:hidden">
+          <div className="flex items-center gap-5 sm:hidden">
             <Link
-              className="inline-flex min-h-6 items-center py-1.5 hover:text-foreground"
+              className="inline-flex min-h-10 items-center py-2 hover:text-foreground"
               to="/terms"
             >
               Terms
             </Link>
             <Link
-              className="inline-flex min-h-6 items-center py-1.5 hover:text-foreground"
+              className="inline-flex min-h-10 items-center py-2 hover:text-foreground"
               to="/privacy"
             >
               Privacy

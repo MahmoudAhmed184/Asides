@@ -55,8 +55,8 @@ export function InboxWorkflowShell({
   locked = false,
 }: InboxWorkflowShellProps) {
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
-      <header className="flex flex-col gap-4 border-b pb-0">
+    <div className="mx-auto flex w-full max-w-3xl flex-col gap-5 sm:gap-6">
+      <header className="flex flex-col gap-3.5 border-b pb-0 sm:gap-4">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2.5">
@@ -96,7 +96,7 @@ export function InboxWorkflowNav({ active, counts }: InboxWorkflowNavProps) {
           <Link
             aria-current={isActive ? "page" : undefined}
             className={cn(
-              "group relative inline-flex shrink-0 items-center gap-2 px-3 py-2.5 text-xs font-semibold transition-colors after:absolute after:inset-x-2 after:bottom-0 after:h-0.5 after:rounded-full after:transition-colors sm:px-4",
+              "group relative inline-flex min-h-11 shrink-0 items-center gap-2 px-3 py-2 text-xs font-semibold transition-colors after:absolute after:inset-x-2 after:bottom-0 after:h-0.5 after:rounded-full after:transition-colors sm:min-h-10 sm:px-4",
               isActive
                 ? "text-primary after:bg-primary"
                 : "text-muted-foreground after:bg-transparent hover:text-foreground",

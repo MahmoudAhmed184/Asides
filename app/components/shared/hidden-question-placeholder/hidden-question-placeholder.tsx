@@ -73,7 +73,7 @@ export function HiddenQuestionVisibilityButton({
     <Button
       aria-label={label}
       aria-pressed={isRevealed}
-      className="size-10 p-0 text-muted-foreground"
+      className="size-11 p-0 text-muted-foreground sm:size-10"
       onClick={() => {
         onChange(!isRevealed);
       }}

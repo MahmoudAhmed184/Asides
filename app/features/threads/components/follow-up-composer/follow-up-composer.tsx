@@ -35,7 +35,7 @@ export function FollowUpComposer({
   return (
     <section
       aria-labelledby="follow-up-title"
-      className="rounded-2xl border bg-card p-6 text-card-foreground shadow-card"
+      className="rounded-2xl border bg-card p-4 text-card-foreground shadow-card sm:p-6"
       id="follow-up"
     >
       <ActionToast
@@ -73,13 +73,14 @@ export function FollowUpComposer({
               aria-invalid={
                 error?.fieldErrors?.question === undefined ? undefined : true
               }
+              className="min-h-24 sm:min-h-28"
               defaultValue={error?.values.question}
               id="follow-up-question"
               maxLength={500}
               name="question"
               placeholder={`Ask ${profile.displayName} a follow-up...`}
               required
-              rows={5}
+              rows={4}
             />
             <FieldDescription id="follow-up-question-description">
               500 characters max. Follow-ups stay private unless answered.

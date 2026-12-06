@@ -375,7 +375,7 @@ function Select({
         aria-haspopup="listbox"
         aria-required={required ? true : undefined}
         className={cn(
-          "group pointer-events-auto flex h-10 w-full min-w-0 items-center justify-between gap-3 rounded-xl border border-input bg-card px-3 py-2 text-left text-sm outline-hidden transition-[border-color,box-shadow,background-color] duration-200 ease-out hover:bg-surface focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50 data-[placeholder]:text-muted-foreground aria-invalid:border-destructive aria-invalid:ring-destructive/20 motion-reduce:transition-none motion-reduce:duration-0",
+          "group pointer-events-auto flex h-11 w-full min-w-0 items-center justify-between gap-3 rounded-xl border border-input bg-card px-3 py-2 text-left text-base outline-hidden transition-[border-color,box-shadow,background-color] duration-200 ease-out hover:bg-surface focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50 data-[placeholder]:text-muted-foreground aria-invalid:border-destructive aria-invalid:ring-destructive/20 motion-reduce:transition-none motion-reduce:duration-0 sm:h-10 sm:text-sm",
           className,
         )}
         data-placeholder={isPlaceholder ? "" : undefined}
@@ -484,7 +484,7 @@ function NativeSelectShell({
     <div className="relative w-full">
       <select
         className={cn(
-          "flex h-10 w-full min-w-0 appearance-none rounded-xl border border-input bg-card px-3 py-2 pr-9 text-sm outline-hidden transition-[border-color,box-shadow,background-color] duration-200 ease-out hover:bg-surface focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50 data-[placeholder]:text-muted-foreground aria-invalid:border-destructive aria-invalid:ring-destructive/20 motion-reduce:transition-none motion-reduce:duration-0",
+          "flex h-11 w-full min-w-0 appearance-none rounded-xl border border-input bg-card px-3 py-2 pr-9 text-base outline-hidden transition-[border-color,box-shadow,background-color] duration-200 ease-out hover:bg-surface focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50 data-[placeholder]:text-muted-foreground aria-invalid:border-destructive aria-invalid:ring-destructive/20 motion-reduce:transition-none motion-reduce:duration-0 sm:h-10 sm:text-sm",
           className,
         )}
         data-placeholder={placeholderAttr}

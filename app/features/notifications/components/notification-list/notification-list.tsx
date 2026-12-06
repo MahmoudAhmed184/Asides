@@ -89,7 +89,7 @@ function NotificationTimelineItem({
         });
 
   return (
-    <article className="flex gap-4 px-5 py-4 sm:px-6 sm:py-5">
+    <article className="grid grid-cols-[2.25rem_minmax(0,1fr)] gap-x-3 gap-y-2.5 px-4 py-4 sm:gap-x-4 sm:gap-y-2 sm:px-6 sm:py-5">
       <span
         className={cn(
           "mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-full border",
@@ -101,9 +101,9 @@ function NotificationTimelineItem({
         <Icon aria-hidden="true" className="size-4" />
       </span>
 
-      <div className="flex min-w-0 flex-1 flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+      <div className="flex min-w-0 flex-col gap-3 sm:col-start-2 sm:flex-row sm:items-start sm:justify-between">
         <div className="min-w-0">
-          <div className="mb-1 flex flex-wrap items-center gap-2">
+          <div className="mb-1 flex flex-wrap items-center gap-x-2 gap-y-0.5">
             {unread ? (
               <span className="inline-flex items-center gap-1.5 font-mono text-xs font-medium text-primary">
                 <span
@@ -114,7 +114,7 @@ function NotificationTimelineItem({
               </span>
             ) : null}
             <time
-              className="font-mono text-xs text-muted-foreground"
+              className="whitespace-nowrap font-mono text-xs text-muted-foreground"
               dateTime={notification.createdAt}
             >
               {formatNotificationDate(notification.createdAt)}
@@ -125,7 +125,7 @@ function NotificationTimelineItem({
           </p>
           {notification.actor === undefined ? null : (
             <Link
-              className="mt-2 flex w-fit max-w-full items-center gap-2 text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+              className="mt-1.5 flex w-fit max-w-full items-center gap-2 text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
               to={`/${notification.actor.username}`}
             >
               <ActorAvatar actor={notification.actor} />
@@ -144,7 +144,7 @@ function NotificationTimelineItem({
               trigger={fetcher.data?.notification}
             />
             {unread ? (
-              <fetcher.Form method="post">
+              <fetcher.Form className="order-2 sm:order-1" method="post">
                 <ToastResultInput />
                 <input name="intent" type="hidden" value="mark_read" />
                 <input
@@ -164,7 +164,7 @@ function NotificationTimelineItem({
               </fetcher.Form>
             ) : null}
             {targetLink === undefined ? null : (
-              <Button asChild size="sm" variant="outline">
+              <Button asChild className="order-1 sm:order-2" size="sm" variant="outline">
                 <Link
                   id={targetLink.focusReturnId}
                   onClick={() => {

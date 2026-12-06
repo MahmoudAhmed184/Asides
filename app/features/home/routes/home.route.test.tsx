@@ -39,6 +39,15 @@ describe("HomeRoute", () => {
     ).not.toBeInTheDocument();
   });
 
+  it("uses compact vertical spacing across landing sections", () => {
+    const { container } = renderHomeRouteWithContainer(true);
+    const sectionsStack = container.querySelector("main > div");
+    const heroSection = container.querySelector("main section");
+
+    expect(sectionsStack).toHaveClass("gap-8", "sm:gap-10");
+    expect(heroSection).not.toHaveClass("lg:min-h-[calc(100svh-12rem)]");
+  });
+
   it("skips revalidation on navigation and failed mutations", () => {
     expect(
       shouldRevalidate({
@@ -66,6 +75,10 @@ describe("HomeRoute", () => {
 });
 
 function renderHomeRoute(databaseConfigured: boolean) {
+  renderHomeRouteWithContainer(databaseConfigured);
+}
+
+function renderHomeRouteWithContainer(databaseConfigured: boolean) {
   const router = createMemoryRouter(
     [
       {
@@ -78,5 +91,5 @@ function renderHomeRoute(databaseConfigured: boolean) {
     },
   );
 
-  render(<RouterProvider router={router} />);
+  return render(<RouterProvider router={router} />);
 }

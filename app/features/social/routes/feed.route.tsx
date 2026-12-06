@@ -130,7 +130,7 @@ export default function FeedRoute({ loaderData }: Route.ComponentProps) {
   const { feed } = loaderData;
 
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
+    <div className="mx-auto flex w-full max-w-3xl flex-col gap-5 sm:gap-6">
       <PageHeader
         actions={
           <span className="font-mono text-xs text-muted-foreground">
@@ -201,13 +201,13 @@ function FeedItemArticle({
   });
 
   return (
-    <article className="flex flex-col gap-5 rounded-2xl border bg-card p-5 text-card-foreground shadow-card sm:p-6">
-      <header className="flex items-start justify-between gap-3">
+    <article className="flex flex-col gap-4 rounded-2xl border bg-card p-4 text-card-foreground shadow-card sm:gap-5 sm:p-6">
+      <header className="flex items-start justify-between gap-2.5 sm:gap-3">
         <ProfileIdentityLink
           meta={
             <>
               <span aria-hidden="true">·</span>
-              <time dateTime={item.publishedAt}>
+              <time className="whitespace-nowrap" dateTime={item.publishedAt}>
                 {formatDate(item.publishedAt)}
               </time>
             </>
@@ -225,9 +225,9 @@ function FeedItemArticle({
       </header>
 
       {item.questionText === null ? (
-        <HiddenQuestionPlaceholder className="border-b border-dashed pb-5" />
+        <HiddenQuestionPlaceholder className="border-b border-dashed pb-4 sm:pb-5" />
       ) : (
-        <div className="flex flex-col gap-2 border-b border-dashed pb-5">
+        <div className="flex flex-col gap-2 border-b border-dashed pb-4 sm:pb-5">
           {item.questionTextMode === "hidden" ? (
             <OwnerHiddenQuestion
               direction={item.direction}
@@ -246,7 +246,7 @@ function FeedItemArticle({
             </div>
           )}
           {item.asker === undefined ? null : (
-            <p className="text-sm leading-6 text-muted-foreground">
+            <p className="text-sm leading-5 text-muted-foreground">
               Asked by{" "}
               <Link
                 className="font-medium text-foreground underline-offset-4 hover:underline"

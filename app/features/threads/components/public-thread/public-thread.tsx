@@ -137,11 +137,11 @@ function PublicThreadCard({
       />
       <ol
         aria-label={getAnswerCountLabel(answerCount)}
-        className="flex list-none flex-col border-t border-dashed px-6 sm:px-7"
+        className="flex list-none flex-col border-t border-dashed px-4 sm:px-7"
       >
         {page.items.map((item, index) => (
           <li
-            className="border-b border-dashed py-6 last:border-b-0"
+            className="border-b border-dashed py-5 last:border-b-0 sm:py-6"
             key={getThreadItemKey(item, index)}
           >
             <PublicThreadItemCard
@@ -185,7 +185,7 @@ function PublicThreadFollowUpPanel({
       }
 
       return (
-        <footer className="border-t border-dashed px-6 py-6 sm:px-7">
+        <footer className="border-t border-dashed px-4 py-5 sm:px-7 sm:py-6">
           <ThreadFollowUpComposer
             followUp={followUp}
             profile={profile}
@@ -197,7 +197,7 @@ function PublicThreadFollowUpPanel({
     }
 
     return (
-      <footer className="border-t border-dashed px-6 py-6 sm:px-7">
+      <footer className="border-t border-dashed px-4 py-5 sm:px-7 sm:py-6">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex flex-col gap-1">
             <h2 className="text-sm font-semibold text-foreground">
@@ -222,7 +222,7 @@ function PublicThreadFollowUpPanel({
   }
 
   return (
-    <footer className="flex flex-col items-start gap-3 border-t border-dashed px-6 py-6 sm:px-7">
+    <footer className="flex flex-col items-start gap-3 border-t border-dashed px-4 py-5 sm:px-7 sm:py-6">
       <div className="flex flex-col gap-1">
         <h2 className="flex items-center gap-2 text-base font-semibold text-foreground">
           <LockKeyhole data-icon="inline-start" />
@@ -275,26 +275,29 @@ function PublicThreadHeader({
   return (
     <header
       className={cn(
-        "flex flex-col gap-3 bg-surface/50 px-6 py-5 sm:flex-row sm:items-start sm:justify-between sm:px-7",
-        reserveCloseSpace && "pr-20 sm:pr-20",
+        "flex flex-col gap-3 bg-surface/50 px-4 py-4 sm:flex-row sm:items-start sm:justify-between sm:px-7 sm:py-5",
+        reserveCloseSpace && "sm:pr-18",
       )}
     >
       <ProfileIdentityLink
+        className={reserveCloseSpace ? "pr-14 sm:pr-0" : undefined}
         meta={
           <>
-            <span className="whitespace-nowrap">
-              <span aria-hidden="true">· </span>
-              <time dateTime={publishedAt}>{formatDate(publishedAt)}</time>
+            <span aria-hidden="true">·</span>
+            <time className="whitespace-nowrap" dateTime={publishedAt}>
+              {formatDate(publishedAt)}
+            </time>
+            <span aria-hidden="true" className="hidden sm:inline">
+              ·
             </span>
-            <h2 className="whitespace-nowrap font-mono text-xs font-medium text-primary">
-              <span aria-hidden="true">· </span>
+            <h2 className="basis-full whitespace-nowrap font-mono text-xs font-medium text-primary sm:basis-auto">
               {getAnswerCountLabel(answerCount)}
             </h2>
           </>
         }
         profile={profile}
       />
-      <div className="flex shrink-0 flex-wrap items-center gap-2.5">
+      <div className="flex shrink-0 flex-wrap items-center gap-2.5 empty:hidden">
         {betaNoindex ? <BetaNoindexBadge /> : null}
         <FollowButton follow={follow} />
         <ProfileReportButton
@@ -424,20 +427,27 @@ function ThreadQuestionEntry({
   publishedAt: string;
 }) {
   return (
-    <div className="flex gap-3">
-      <ThreadAskerAvatar asker={item.asker} />
-      <div className="flex min-w-0 flex-col gap-2">
-        <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5">
-          <ThreadEntryBadge
-            label={index === 0 ? "Question" : "Follow-up"}
-            tone="question"
-          />
-          <ThreadAskerAttribution asker={item.asker} />
-          <span className="whitespace-nowrap font-mono text-xs text-muted-foreground">
-            <span aria-hidden="true">· </span>
-            <time dateTime={publishedAt}>{formatDate(publishedAt)}</time>
-          </span>
-        </div>
+    <div className="grid grid-cols-[auto_minmax(0,1fr)] items-start gap-x-2.5 gap-y-2.5 sm:grid-cols-[2.25rem_minmax(0,1fr)] sm:gap-x-3 sm:gap-y-2">
+      <div className="shrink-0 sm:row-span-2">
+        <ThreadAskerAvatar asker={item.asker} />
+      </div>
+      <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 self-center">
+        <ThreadEntryBadge
+          label={index === 0 ? "Question" : "Follow-up"}
+          tone="question"
+        />
+        <ThreadAskerAttribution asker={item.asker} />
+        <span aria-hidden="true" className="hidden font-mono text-xs text-muted-foreground sm:inline">
+          ·
+        </span>
+        <time
+          className="basis-full whitespace-nowrap font-mono text-xs text-muted-foreground sm:basis-auto"
+          dateTime={publishedAt}
+        >
+          {formatDate(publishedAt)}
+        </time>
+      </div>
+      <div className="col-span-2 min-w-0 sm:col-span-1 sm:col-start-2">
         {item.questionTextMode === "hidden" &&
         item.questionText !== undefined ? (
           <OwnerHiddenQuestion
@@ -447,7 +457,7 @@ function ThreadQuestionEntry({
             textClassName={cn(
               "font-serif font-semibold italic",
               index === 0
-                ? "text-2xl leading-snug text-primary"
+                ? "text-xl leading-snug text-primary sm:text-2xl"
                 : "text-lg leading-7 text-foreground",
             )}
           />
@@ -457,7 +467,7 @@ function ThreadQuestionEntry({
               className={cn(
                 "min-w-0 flex-1 whitespace-pre-wrap break-words font-serif font-semibold italic",
                 index === 0
-                  ? "text-2xl leading-snug text-primary"
+                  ? "text-xl leading-snug text-primary sm:text-2xl"
                   : "text-lg leading-7 text-foreground",
               )}
               dir={item.direction}
@@ -486,35 +496,38 @@ function ThreadAnswerEntry({
   publishedAt: string;
 }) {
   return (
-    <div className="flex gap-3">
+    <div className="grid grid-cols-[auto_minmax(0,1fr)] items-start gap-x-2.5 gap-y-2.5 sm:grid-cols-[2.25rem_minmax(0,1fr)] sm:gap-x-3 sm:gap-y-2">
       <Link
         aria-label={`View ${profile.displayName}'s profile`}
-        className="shrink-0 rounded-full outline-hidden focus-visible:ring-[3px] focus-visible:ring-ring/35"
+        className="shrink-0 rounded-full outline-hidden focus-visible:ring-[3px] focus-visible:ring-ring/35 sm:row-span-2"
         to={`/${profile.username}`}
       >
         <ProfileAvatar profile={profile} size="sm" />
       </Link>
-      <div className="flex min-w-0 flex-col gap-2">
-        <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5">
-          <ThreadEntryBadge
-            label={index === 0 ? "Answer" : "Follow-up answer"}
-            tone="answer"
-          />
-          <Link
-            className="font-medium text-foreground underline-offset-4 hover:underline"
-            to={`/${profile.username}`}
-          >
-            {profile.displayName}
-          </Link>
-          <span className="whitespace-nowrap font-mono text-xs text-muted-foreground">
-            <span aria-hidden="true">· </span>
-            <time dateTime={publishedAt}>{formatDate(publishedAt)}</time>
-          </span>
-        </div>
-        <p className="whitespace-pre-wrap break-words text-base leading-7 text-foreground/90">
-          {body}
-        </p>
+      <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 self-center">
+        <ThreadEntryBadge
+          label={index === 0 ? "Answer" : "Follow-up answer"}
+          tone="answer"
+        />
+        <Link
+          className="font-medium text-foreground underline-offset-4 hover:underline"
+          to={`/${profile.username}`}
+        >
+          {profile.displayName}
+        </Link>
+        <span aria-hidden="true" className="hidden font-mono text-xs text-muted-foreground sm:inline">
+          ·
+        </span>
+        <time
+          className="basis-full whitespace-nowrap font-mono text-xs text-muted-foreground sm:basis-auto"
+          dateTime={publishedAt}
+        >
+          {formatDate(publishedAt)}
+        </time>
       </div>
+      <p className="col-span-2 min-w-0 whitespace-pre-wrap break-words text-base leading-7 text-foreground/90 sm:col-span-1 sm:col-start-2">
+        {body}
+      </p>
     </div>
   );
 }

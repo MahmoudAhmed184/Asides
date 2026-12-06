@@ -174,7 +174,7 @@ function ReportQueueRow({
   report: AdminReportQueueViewData["reports"][number];
 }) {
   return (
-    <article className="flex flex-col gap-4 px-5 py-4 transition-colors hover:bg-surface/65 sm:flex-row sm:items-start sm:justify-between sm:gap-6 sm:px-6">
+    <article className="flex flex-col gap-4 px-4 py-4 transition-colors hover:bg-surface/65 sm:flex-row sm:items-start sm:justify-between sm:gap-6 sm:px-6">
       <div className="flex min-w-0 flex-1 flex-col gap-2">
         <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5">
           <ReportReasonBadge reason={report.reason} />

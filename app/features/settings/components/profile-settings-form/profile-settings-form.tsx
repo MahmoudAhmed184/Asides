@@ -59,7 +59,7 @@ export function ProfileSettingsForm({
   return (
     <Form
       aria-label="Profile settings"
-      className="p-5 text-card-foreground sm:p-6"
+      className="p-4 text-card-foreground sm:p-6"
       method="post"
     >
       <ActionToast
@@ -165,7 +165,7 @@ export function ProfileSettingsForm({
             data-invalid={fieldErrors.avatarSource !== undefined ? true : undefined}
           >
             <FieldLabel>Avatar source</FieldLabel>
-            <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
               <AvatarSourceOption
                 checked={avatarSource === "google"}
                 description={
@@ -198,7 +198,7 @@ export function ProfileSettingsForm({
         </fieldset>
 
         <PendingButton
-          className="self-start"
+          className="w-full sm:w-auto sm:self-start"
           disabled={disabled}
           pendingText="Saving profile"
           type="submit"

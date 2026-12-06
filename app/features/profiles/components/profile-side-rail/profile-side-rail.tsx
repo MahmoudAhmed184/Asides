@@ -43,7 +43,7 @@ function PinnedThreadsPanel({
   const location = useLocation();
 
   return (
-    <section className="rounded-2xl border bg-card p-5 text-card-foreground shadow-card">
+    <section className="rounded-2xl border bg-card p-4 text-card-foreground shadow-card sm:p-5">
       <div className="flex items-center gap-2">
         <Pin aria-hidden="true" className="size-4 text-primary" />
         <h2 className="font-serif text-lg font-semibold text-foreground">

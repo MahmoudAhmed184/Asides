@@ -78,7 +78,7 @@ export function ThreadModalHost({ modal }: ThreadModalHostProps) {
           <DialogClose asChild>
             <Button
               aria-label="Close thread"
-              className="absolute right-3 top-3 z-10 size-11 rounded-full bg-card shadow-xs sm:right-4 sm:top-4"
+              className="absolute right-2.5 top-2.5 z-10 size-11 rounded-full bg-card shadow-xs sm:right-4 sm:top-4 sm:size-10"
               size="icon"
               type="button"
               variant="outline"

@@ -59,14 +59,14 @@ export function AccountSettingsForm({
   settings,
 }: AccountSettingsFormProps) {
   return (
-    <div className="p-5 text-card-foreground sm:p-6">
+    <div className="p-4 text-card-foreground sm:p-6">
       <ActionToast
         message={getAccountSettingsToastMessage(result)}
         tone={isAccountSuccessResult(result) ? "success" : "error"}
         trigger={result}
       />
       <FieldGroup className="gap-5">
-        <section aria-labelledby="profile-lifecycle-heading" className="grid gap-3">
+        <section aria-labelledby="profile-lifecycle-heading" className="grid grid-cols-1 gap-3">
           <SectionHeader
             description="Hide or restore your public profile without deleting the account."
             icon={<ShieldOff aria-hidden="true" className="size-4" />}
@@ -81,7 +81,7 @@ export function AccountSettingsForm({
           />
         </section>
 
-        <section aria-labelledby="deletion-heading" className="grid gap-3 border-t pt-5">
+        <section aria-labelledby="deletion-heading" className="grid grid-cols-1 gap-3 border-t pt-5">
           <SectionHeader
             description={`Request account deletion with a ${String(settings.deletionGraceDays)}-day cancellation window.`}
             icon={<Trash2 aria-hidden="true" className="size-4" />}
@@ -321,7 +321,7 @@ function ConfirmationActionForm({
     <>
       <Form
         aria-label={buttonLabel}
-        className="grid gap-3"
+        className="grid grid-cols-1 gap-3"
         method="post"
         onSubmit={(event) => {
           if (confirmedSubmitRef.current) {
@@ -369,7 +369,7 @@ function ConfirmationActionForm({
           )}
         </Field>
         <PendingButton
-          className="justify-self-start"
+          className="w-full sm:w-auto sm:justify-self-start"
           disabled={buttonDisabled}
           pendingName="intent"
           pendingText={pendingText}

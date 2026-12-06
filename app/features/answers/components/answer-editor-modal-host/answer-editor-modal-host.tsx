@@ -79,7 +79,7 @@ export function AnswerEditorModalHost({ modal }: AnswerEditorModalHostProps) {
     >
       {modal === undefined ? null : (
         <DialogContent
-          className="max-h-[calc(100svh-2rem)] w-[calc(100%-1rem)] max-w-[44rem] overflow-hidden border-0 bg-transparent p-0 shadow-none sm:w-[calc(100%-3rem)]"
+          className="max-h-[calc(100svh-1.25rem)] w-[calc(100%-1.25rem)] max-w-[44rem] overflow-hidden border-0 bg-transparent p-0 shadow-none sm:max-h-[calc(100svh-2rem)] sm:w-[calc(100%-3rem)]"
           key={modal.questionPublicId}
           overlayClassName="bg-background/85"
         >

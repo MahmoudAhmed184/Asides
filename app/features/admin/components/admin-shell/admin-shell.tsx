@@ -29,7 +29,7 @@ export function AdminShell({ children, shell }: AdminShellProps) {
       <main
         aria-busy={isRouteLoading || undefined}
         className={cn(
-          "mx-auto w-full max-w-6xl px-4 pb-[calc(8.5rem+env(safe-area-inset-bottom))] pt-8 transition-opacity duration-150 sm:px-6 sm:pt-10 lg:px-8",
+          "mx-auto w-full max-w-6xl px-4 pb-[calc(7.25rem+env(safe-area-inset-bottom))] pt-5 transition-opacity duration-150 sm:px-6 sm:pt-8 lg:px-8",
           isRouteLoading && "opacity-70",
         )}
       >

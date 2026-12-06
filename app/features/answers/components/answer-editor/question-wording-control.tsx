@@ -66,13 +66,13 @@ export function QuestionWordingControl({
 
   return (
     <Field data-invalid={error === undefined ? undefined : true}>
-      <div className="flex min-w-0 flex-wrap items-center justify-between gap-3">
+      <div className="flex min-w-0 flex-wrap items-center justify-between gap-2.5 sm:gap-3">
         <div className="min-w-0">
           <FieldLabel htmlFor={triggerId} id="questionTextMode-label">
             Public question wording
           </FieldLabel>
           <p
-            className="mt-1 text-xs leading-5 text-muted-foreground"
+            className="mt-0.5 text-xs leading-5 text-muted-foreground sm:mt-1"
             id="questionTextMode-description"
           >
             What readers see above your answer
@@ -87,7 +87,6 @@ export function QuestionWordingControl({
               aria-label={`Public question wording: ${selectedLabel}`}
               className="max-w-full justify-start px-3.5"
               id={triggerId}
-              size="lg"
               type="button"
               variant="outline"
             >
