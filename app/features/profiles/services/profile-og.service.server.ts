@@ -1,12 +1,13 @@
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
+import { join } from "node:path";
 import { Resvg, initWasm } from "@resvg/resvg-wasm";
 import { createElement } from "react";
 import satori, { type Font } from "satori";
 
 import {
   isAllowedProxiedAvatarUrl,
-  normalizeAvatarFetchUrl,
+  normalizeOgAvatarFetchUrl,
 } from "~/features/profiles/avatar-url";
 import {
   ProfileOgCard,
@@ -18,7 +19,7 @@ const require = createRequire(import.meta.url);
 export const PROFILE_OG_WIDTH = 1200;
 export const PROFILE_OG_HEIGHT = 630;
 
-const avatarFetchTimeoutMilliseconds = 3_000;
+const avatarFetchTimeoutMilliseconds = 1_500;
 const maxAvatarBytes = 512 * 1024;
 const avatarAcceptHeader = "image/png,image/jpeg;q=0.9";
 const arabicScriptPattern = /\p{Script=Arabic}/u;
@@ -98,10 +99,23 @@ async function renderCardToPng({
   }
 }
 
+function readTracedAsset(
+  cwdAssetPath: string,
+  resolveFallbackPath: () => string,
+): Buffer {
+  try {
+    return readFileSync(cwdAssetPath);
+  } catch {
+    return readFileSync(resolveFallbackPath());
+  }
+}
+
 async function ensureResvgInitialized(): Promise<void> {
   if (wasmInitPromise === undefined) {
-    const wasmBytes = readFileSync(
-      require.resolve("@resvg/resvg-wasm/index_bg.wasm"),
+    // Keep join(process.cwd(), "node_modules/...") literal so @vercel/nft includes binaries in Vercel Lambdas.
+    const wasmBytes = readTracedAsset(
+      join(process.cwd(), "node_modules/@resvg/resvg-wasm/index_bg.wasm"),
+      () => require.resolve("@resvg/resvg-wasm/index_bg.wasm"),
     );
 
     wasmInitPromise = initWasm(wasmBytes).catch((error: unknown) => {
@@ -117,70 +131,105 @@ function getFonts(includeArabic: boolean): Font[] {
   cachedBaseFonts ??= [
     {
       name: "Playfair Display",
-      data: readFileSync(
-        require.resolve(
-          "@fontsource/playfair-display/files/playfair-display-latin-600-normal.woff",
+      data: readTracedAsset(
+        join(
+          process.cwd(),
+          "node_modules/@fontsource/playfair-display/files/playfair-display-latin-600-normal.woff2",
         ),
+        () =>
+          require.resolve(
+            "@fontsource/playfair-display/files/playfair-display-latin-600-normal.woff2",
+          ),
       ),
       weight: 600,
       style: "normal",
     },
     {
       name: "Playfair Display Ext",
-      data: readFileSync(
-        require.resolve(
-          "@fontsource/playfair-display/files/playfair-display-latin-ext-600-normal.woff",
+      data: readTracedAsset(
+        join(
+          process.cwd(),
+          "node_modules/@fontsource/playfair-display/files/playfair-display-latin-ext-600-normal.woff2",
         ),
+        () =>
+          require.resolve(
+            "@fontsource/playfair-display/files/playfair-display-latin-ext-600-normal.woff2",
+          ),
       ),
       weight: 600,
       style: "normal",
     },
     {
       name: "Plus Jakarta Sans",
-      data: readFileSync(
-        require.resolve(
-          "@fontsource/plus-jakarta-sans/files/plus-jakarta-sans-latin-400-normal.woff",
+      data: readTracedAsset(
+        join(
+          process.cwd(),
+          "node_modules/@fontsource/plus-jakarta-sans/files/plus-jakarta-sans-latin-400-normal.woff2",
         ),
+        () =>
+          require.resolve(
+            "@fontsource/plus-jakarta-sans/files/plus-jakarta-sans-latin-400-normal.woff2",
+          ),
       ),
       weight: 400,
       style: "normal",
     },
     {
       name: "Plus Jakarta Sans Ext",
-      data: readFileSync(
-        require.resolve(
-          "@fontsource/plus-jakarta-sans/files/plus-jakarta-sans-latin-ext-400-normal.woff",
+      data: readTracedAsset(
+        join(
+          process.cwd(),
+          "node_modules/@fontsource/plus-jakarta-sans/files/plus-jakarta-sans-latin-ext-400-normal.woff2",
         ),
+        () =>
+          require.resolve(
+            "@fontsource/plus-jakarta-sans/files/plus-jakarta-sans-latin-ext-400-normal.woff2",
+          ),
       ),
       weight: 400,
       style: "normal",
     },
     {
       name: "Plus Jakarta Sans",
-      data: readFileSync(
-        require.resolve(
-          "@fontsource/plus-jakarta-sans/files/plus-jakarta-sans-latin-600-normal.woff",
+      data: readTracedAsset(
+        join(
+          process.cwd(),
+          "node_modules/@fontsource/plus-jakarta-sans/files/plus-jakarta-sans-latin-600-normal.woff2",
         ),
+        () =>
+          require.resolve(
+            "@fontsource/plus-jakarta-sans/files/plus-jakarta-sans-latin-600-normal.woff2",
+          ),
       ),
       weight: 600,
       style: "normal",
     },
     {
       name: "Plus Jakarta Sans Ext",
-      data: readFileSync(
-        require.resolve(
-          "@fontsource/plus-jakarta-sans/files/plus-jakarta-sans-latin-ext-600-normal.woff",
+      data: readTracedAsset(
+        join(
+          process.cwd(),
+          "node_modules/@fontsource/plus-jakarta-sans/files/plus-jakarta-sans-latin-ext-600-normal.woff2",
         ),
+        () =>
+          require.resolve(
+            "@fontsource/plus-jakarta-sans/files/plus-jakarta-sans-latin-ext-600-normal.woff2",
+          ),
       ),
       weight: 600,
       style: "normal",
     },
     {
       name: "JetBrains Mono",
-      data: readFileSync(
-        require.resolve(
-          "@fontsource/jetbrains-mono/files/jetbrains-mono-latin-500-normal.woff",
+      data: readTracedAsset(
+        join(
+          process.cwd(),
+          "node_modules/@fontsource/jetbrains-mono/files/jetbrains-mono-latin-500-normal.woff2",
         ),
+        () =>
+          require.resolve(
+            "@fontsource/jetbrains-mono/files/jetbrains-mono-latin-500-normal.woff2",
+          ),
       ),
       weight: 500,
       style: "normal",
@@ -194,24 +243,45 @@ function getFonts(includeArabic: boolean): Font[] {
   cachedArabicFonts ??= [
     {
       name: "Cairo",
-      data: readFileSync(
-        require.resolve("@fontsource/cairo/files/cairo-arabic-400-normal.woff"),
+      data: readTracedAsset(
+        join(
+          process.cwd(),
+          "node_modules/@fontsource/cairo/files/cairo-arabic-400-normal.woff2",
+        ),
+        () =>
+          require.resolve(
+            "@fontsource/cairo/files/cairo-arabic-400-normal.woff2",
+          ),
       ),
       weight: 400,
       style: "normal",
     },
     {
       name: "Cairo",
-      data: readFileSync(
-        require.resolve("@fontsource/cairo/files/cairo-arabic-500-normal.woff"),
+      data: readTracedAsset(
+        join(
+          process.cwd(),
+          "node_modules/@fontsource/cairo/files/cairo-arabic-500-normal.woff2",
+        ),
+        () =>
+          require.resolve(
+            "@fontsource/cairo/files/cairo-arabic-500-normal.woff2",
+          ),
       ),
       weight: 500,
       style: "normal",
     },
     {
       name: "Cairo",
-      data: readFileSync(
-        require.resolve("@fontsource/cairo/files/cairo-arabic-600-normal.woff"),
+      data: readTracedAsset(
+        join(
+          process.cwd(),
+          "node_modules/@fontsource/cairo/files/cairo-arabic-600-normal.woff2",
+        ),
+        () =>
+          require.resolve(
+            "@fontsource/cairo/files/cairo-arabic-600-normal.woff2",
+          ),
       ),
       weight: 600,
       style: "normal",
@@ -221,7 +291,7 @@ function getFonts(includeArabic: boolean): Font[] {
   return [...cachedBaseFonts, ...cachedArabicFonts];
 }
 
-async function fetchSafeAvatarDataUri(
+export async function fetchSafeAvatarDataUri(
   avatarUrl: string | null,
 ): Promise<string | null> {
   if (avatarUrl === null || !isAllowedProxiedAvatarUrl(avatarUrl)) {
@@ -231,7 +301,7 @@ async function fetchSafeAvatarDataUri(
   let response: Response;
 
   try {
-    response = await fetch(normalizeAvatarFetchUrl(avatarUrl), {
+    response = await fetch(normalizeOgAvatarFetchUrl(avatarUrl), {
       headers: {
         Accept: avatarAcceptHeader,
       },

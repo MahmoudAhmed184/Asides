@@ -22,7 +22,6 @@ export interface ProfileOgCardData
 }
 
 const colors = {
-  background: "#f6f5fa",
   card: "#fefdff",
   surface: "#f0eff5",
   border: "#d6d5dd",
@@ -68,6 +67,8 @@ const bodyFontFamily =
   '"Plus Jakarta Sans", "Plus Jakarta Sans Ext", "Cairo"';
 const monoFontFamily = '"JetBrains Mono"';
 const firstReadableCharacterPattern = /\p{L}|\p{N}/u;
+const unsupportedGlyphPattern =
+  /(?:\p{Extended_Pictographic}|\u200D|\uFE0E|\uFE0F)/gu;
 
 export function ProfileOgCard({
   avatarDataUri,
@@ -82,11 +83,19 @@ export function ProfileOgCard({
 }) {
   const askMode = getProfileOgAskMode(profile);
   const copy = askModeCopy[askMode];
-  const displayName = profile.displayName.trim();
+  const rawDisplayName = profile.displayName.trim();
+  const sanitizedDisplayName = sanitizeOgText(rawDisplayName);
+  const displayName =
+    sanitizedDisplayName.length > 0 ? sanitizedDisplayName : profile.username;
   const normalizedBio =
-    profile.bio === null ? "" : profile.bio.replaceAll(/\s+/g, " ").trim();
+    profile.bio === null ? "" : sanitizeOgText(profile.bio);
+  const bodyCopy =
+    normalizedBio.length > 0
+      ? normalizedBio
+      : getEmptyBioFallback(askMode, profile.appName);
   const displayNameDirection = getQuestionDirection(displayName);
-  const bioDirection = getQuestionDirection(normalizedBio);
+  const bodyDirection =
+    normalizedBio.length > 0 ? getQuestionDirection(normalizedBio) : "ltr";
   const isRtlPrimary = displayNameDirection === "rtl";
   const displayNameSize = getDisplayNameFontSize(displayName);
   const canonicalPath = formatCanonicalProfilePath(
@@ -101,247 +110,243 @@ export function ProfileOgCard({
         height: `${String(height)}px`,
         boxSizing: "border-box",
         display: "flex",
-        padding: "48px 56px",
-        backgroundColor: colors.background,
+        flexDirection: "column",
+        justifyContent: "space-between",
+        backgroundColor: colors.card,
         color: colors.foreground,
         fontFamily: bodyFontFamily,
       }}
     >
+      {/* Top editorial accent rule */}
+      <div
+        style={{
+          width: "100%",
+          height: "6px",
+          backgroundColor: colors.primary,
+          flexShrink: 0,
+        }}
+      />
+
+      {/* Header row */}
+      <div
+        style={{
+          display: "flex",
+          flexDirection: "row",
+          alignItems: "center",
+          justifyContent: "space-between",
+          padding: "32px 60px 8px 60px",
+        }}
+      >
+        <div
+          style={{
+            display: "flex",
+            flexDirection: "row",
+            alignItems: "center",
+            gap: "14px",
+          }}
+        >
+          <AsidesDocumentMark />
+          <div
+            style={{
+              display: "flex",
+              fontFamily: displayFontFamily,
+              fontSize: "32px",
+              fontWeight: 600,
+              letterSpacing: "-0.02em",
+              color: colors.foreground,
+              lineHeight: 1,
+            }}
+          >
+            {profile.appName}
+          </div>
+        </div>
+
+        <div
+          style={{
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            padding: "10px 22px",
+            borderRadius: "9999px",
+            backgroundColor: copy.statusBackground,
+            border: `1px solid ${colors.border}`,
+            color: copy.statusColor,
+            fontFamily: bodyFontFamily,
+            fontSize: "20px",
+            fontWeight: 600,
+            lineHeight: 1.2,
+          }}
+        >
+          {copy.statusLabel}
+        </div>
+      </div>
+
+      {/* Profile identity & bio */}
       <div
         style={{
           flex: 1,
           display: "flex",
-          flexDirection: "column",
-          justifyContent: "space-between",
-          backgroundColor: colors.card,
-          border: `1px solid ${colors.border}`,
-          borderRadius: "24px",
-          overflow: "hidden",
-          boxShadow: "0 4px 16px rgba(17, 15, 25, 0.04)",
+          flexDirection: isRtlPrimary ? "row-reverse" : "row",
+          alignItems: "center",
+          gap: "36px",
+          padding: "16px 60px",
         }}
       >
-        {/* Header row */}
-        <div
-          style={{
-            display: "flex",
-            flexDirection: "row",
-            alignItems: "center",
-            justifyContent: "space-between",
-            padding: "32px 44px 0 44px",
-          }}
-        >
-          <div
+        {avatarDataUri !== null ? (
+          <img
+            alt=""
+            height={140}
+            src={avatarDataUri}
             style={{
-              display: "flex",
-              flexDirection: "row",
-              alignItems: "center",
-              gap: "12px",
+              width: "140px",
+              height: "140px",
+              borderRadius: "9999px",
+              border: `2px solid ${colors.border}`,
+              objectFit: "cover",
+              flexShrink: 0,
             }}
-          >
-            <AsidesDocumentMark />
-            <div
-              style={{
-                display: "flex",
-                fontFamily: displayFontFamily,
-                fontSize: "28px",
-                fontWeight: 600,
-                letterSpacing: "-0.02em",
-                color: colors.foreground,
-                lineHeight: 1,
-              }}
-            >
-              {profile.appName}
-            </div>
-          </div>
-
+            width={140}
+          />
+        ) : (
           <div
             style={{
+              width: "140px",
+              height: "140px",
+              borderRadius: "9999px",
+              backgroundColor: colors.secondary,
+              border: `2px solid ${colors.border}`,
               display: "flex",
               alignItems: "center",
               justifyContent: "center",
-              padding: "10px 20px",
-              borderRadius: "9999px",
-              backgroundColor: copy.statusBackground,
-              border: `1px solid ${colors.border}`,
-              color: copy.statusColor,
-              fontFamily: bodyFontFamily,
-              fontSize: "18px",
+              flexShrink: 0,
+              fontFamily: displayFontFamily,
+              fontSize: "58px",
               fontWeight: 600,
-              lineHeight: 1.2,
+              color: colors.primary,
+              lineHeight: 1,
             }}
           >
-            {copy.statusLabel}
+            {getAvatarInitial(rawDisplayName, profile.username)}
           </div>
-        </div>
+        )}
 
-        {/* Profile identity & bio */}
         <div
           style={{
             flex: 1,
+            minWidth: 0,
             display: "flex",
-            flexDirection: isRtlPrimary ? "row-reverse" : "row",
-            alignItems: "center",
-            gap: "32px",
-            padding: "20px 44px",
+            flexDirection: "column",
+            alignItems: isRtlPrimary ? "flex-end" : "flex-start",
+            gap: "8px",
           }}
         >
-          {avatarDataUri !== null ? (
-            <img
-              alt=""
-              height={116}
-              src={avatarDataUri}
-              style={{
-                width: "116px",
-                height: "116px",
-                borderRadius: "9999px",
-                border: `2px solid ${colors.border}`,
-                objectFit: "cover",
-                flexShrink: 0,
-              }}
-              width={116}
-            />
-          ) : (
-            <div
-              style={{
-                width: "116px",
-                height: "116px",
-                borderRadius: "9999px",
-                backgroundColor: colors.secondary,
-                border: `2px solid ${colors.border}`,
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                flexShrink: 0,
-                fontFamily: displayFontFamily,
-                fontSize: "50px",
-                fontWeight: 600,
-                color: colors.primary,
-                lineHeight: 1,
-              }}
-            >
-              {getAvatarInitial(displayName)}
-            </div>
-          )}
-
           <div
             style={{
-              flex: 1,
-              minWidth: 0,
-              display: "flex",
-              flexDirection: "column",
-              alignItems: isRtlPrimary ? "flex-end" : "flex-start",
-              gap: "6px",
+              display: "block",
+              lineClamp: 2,
+              width: "100%",
+              fontFamily: displayFontFamily,
+              fontSize: `${String(displayNameSize)}px`,
+              fontWeight: 600,
+              lineHeight: 1.15,
+              letterSpacing: displayNameDirection === "rtl" ? "0em" : "-0.02em",
+              color: colors.foreground,
+              direction: displayNameDirection,
+              textAlign: isRtlPrimary ? "right" : "left",
+              wordBreak: "break-word",
+              overflowWrap: "anywhere",
+              textOverflow: "ellipsis",
+              overflow: "hidden",
             }}
           >
-            <div
-              style={{
-                display: "block",
-                lineClamp: 2,
-                width: "100%",
-                fontFamily: displayFontFamily,
-                fontSize: `${String(displayNameSize)}px`,
-                fontWeight: 600,
-                lineHeight: 1.18,
-                letterSpacing: displayNameDirection === "rtl" ? "0em" : "-0.02em",
-                color: colors.foreground,
-                direction: displayNameDirection,
-                textAlign: isRtlPrimary ? "right" : "left",
-                wordBreak: "break-word",
-                overflowWrap: "anywhere",
-                textOverflow: "ellipsis",
-                overflow: "hidden",
-              }}
-            >
-              {displayName}
-            </div>
-
-            <div
-              style={{
-                display: "flex",
-                fontFamily: monoFontFamily,
-                fontSize: "22px",
-                fontWeight: 500,
-                lineHeight: 1.35,
-                color: colors.mutedForeground,
-                direction: "ltr",
-              }}
-            >
-              @{profile.username}
-            </div>
-
-            {normalizedBio.length > 0 ? (
-              <div
-                style={{
-                  display: "block",
-                  lineClamp: 3,
-                  width: "100%",
-                  marginTop: "8px",
-                  fontFamily: bodyFontFamily,
-                  fontSize: "23px",
-                  fontWeight: 400,
-                  lineHeight: 1.48,
-                  color: colors.mutedForeground,
-                  direction: bioDirection,
-                  textAlign: bioDirection === "rtl" ? "right" : "left",
-                  wordBreak: "break-word",
-                  overflowWrap: "anywhere",
-                  textOverflow: "ellipsis",
-                  overflow: "hidden",
-                }}
-              >
-                {normalizedBio}
-              </div>
-            ) : null}
+            {displayName}
           </div>
-        </div>
 
-        {/* Footer strip */}
-        <div
-          style={{
-            display: "flex",
-            flexDirection: "row",
-            alignItems: "center",
-            justifyContent: "space-between",
-            backgroundColor: colors.surface,
-            borderTop: `1px solid ${colors.border}`,
-            padding: "20px 44px",
-          }}
-        >
           <div
             style={{
               display: "flex",
               fontFamily: monoFontFamily,
-              fontSize: "20px",
+              fontSize: "26px",
               fontWeight: 500,
-              color: colors.mutedForeground,
               lineHeight: 1.3,
-              overflow: "hidden",
-              textOverflow: "ellipsis",
+              color: colors.mutedForeground,
+              direction: "ltr",
             }}
           >
-            {canonicalPath}
+            @{profile.username}
           </div>
 
           <div
             style={{
-              display: "flex",
-              flexDirection: "row",
-              alignItems: "center",
-              gap: "10px",
-              padding: "12px 24px",
-              borderRadius: "9999px",
-              backgroundColor: colors.primary,
-              color: colors.primaryForeground,
+              display: "block",
+              lineClamp: 2,
+              width: "100%",
+              marginTop: "6px",
               fontFamily: bodyFontFamily,
-              fontSize: "20px",
-              fontWeight: 600,
-              lineHeight: 1.2,
-              flexShrink: 0,
+              fontSize: "28px",
+              fontWeight: 400,
+              lineHeight: 1.42,
+              color: colors.mutedForeground,
+              direction: bodyDirection,
+              textAlign: bodyDirection === "rtl" ? "right" : "left",
+              wordBreak: "break-word",
+              overflowWrap: "anywhere",
+              textOverflow: "ellipsis",
+              overflow: "hidden",
             }}
           >
-            <span>{copy.ctaLabel}</span>
-            <ArrowRightIcon />
+            {bodyCopy}
           </div>
+        </div>
+      </div>
+
+      {/* Footer strip: keep bottom-left clear so X's domain pill does not cover text */}
+      <div
+        style={{
+          display: "flex",
+          flexDirection: "row",
+          alignItems: "center",
+          justifyContent: "flex-end",
+          gap: "24px",
+          backgroundColor: colors.surface,
+          borderTop: `1px solid ${colors.border}`,
+          padding: "20px 60px",
+        }}
+      >
+        <div
+          style={{
+            display: "flex",
+            fontFamily: monoFontFamily,
+            fontSize: "21px",
+            fontWeight: 500,
+            color: colors.mutedForeground,
+            lineHeight: 1.3,
+            overflow: "hidden",
+            textOverflow: "ellipsis",
+          }}
+        >
+          {canonicalPath}
+        </div>
+
+        <div
+          style={{
+            display: "flex",
+            flexDirection: "row",
+            alignItems: "center",
+            gap: "10px",
+            padding: "13px 26px",
+            borderRadius: "9999px",
+            backgroundColor: colors.primary,
+            color: colors.primaryForeground,
+            fontFamily: bodyFontFamily,
+            fontSize: "21px",
+            fontWeight: 600,
+            lineHeight: 1.2,
+            flexShrink: 0,
+          }}
+        >
+          <span>{copy.ctaLabel}</span>
+          <ArrowRightIcon />
         </div>
       </div>
     </div>
@@ -352,9 +357,9 @@ function AsidesDocumentMark() {
   return (
     <svg
       fill="none"
-      height="32"
+      height="36"
       viewBox="0 0 24 24"
-      width="32"
+      width="36"
       xmlns="http://www.w3.org/2000/svg"
     >
       <path
@@ -383,9 +388,9 @@ function ArrowRightIcon() {
   return (
     <svg
       fill="none"
-      height="18"
+      height="20"
       viewBox="0 0 24 24"
-      width="18"
+      width="20"
       xmlns="http://www.w3.org/2000/svg"
     >
       <path
@@ -403,24 +408,54 @@ function getDisplayNameFontSize(displayName: string): number {
   const length = Array.from(displayName).length;
 
   if (length > 34) {
-    return 36;
-  }
-
-  if (length > 22) {
     return 42;
   }
 
-  return 48;
+  if (length > 22) {
+    return 48;
+  }
+
+  return 58;
 }
 
-function getAvatarInitial(displayName: string): string {
+function getEmptyBioFallback(askMode: ProfileOgAskMode, appName: string): string {
+  switch (askMode) {
+    case "paused":
+      return "Not accepting new questions right now.";
+    case "anonymous":
+      return `Ask me anything anonymously on ${appName}.`;
+    case "open":
+      return `Ask me a question on ${appName}.`;
+  }
+}
+
+function sanitizeOgText(value: string): string {
+  let withoutControl = "";
+
+  for (const character of value) {
+    const codePoint = character.codePointAt(0) ?? 0;
+
+    if (codePoint >= 0x20 && codePoint !== 0x7f) {
+      withoutControl += character;
+    } else {
+      withoutControl += " ";
+    }
+  }
+
+  return withoutControl
+    .replaceAll(unsupportedGlyphPattern, " ")
+    .replaceAll(/\s+/g, " ")
+    .trim();
+}
+
+function getAvatarInitial(displayName: string, username: string): string {
   for (const character of displayName) {
     if (firstReadableCharacterPattern.test(character)) {
       return character.toUpperCase();
     }
   }
 
-  return (Array.from(displayName)[0] ?? "A").toUpperCase();
+  return (Array.from(username)[0] ?? "A").toUpperCase();
 }
 
 function formatCanonicalProfilePath(appUrl: string, username: string): string {

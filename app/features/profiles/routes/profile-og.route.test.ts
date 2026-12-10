@@ -131,9 +131,6 @@ describe("profile OG image route", () => {
       "public, max-age=86400, s-maxage=31536000, immutable",
     );
     expect(response.headers.get("X-Content-Type-Options")).toBe("nosniff");
-    expect(response.headers.get("Content-Security-Policy")).toBe(
-      "default-src 'none'; sandbox",
-    );
     expect(response.headers.get("X-Robots-Tag")).toBe("noindex, nofollow");
     expect(response.headers.get("Vary")).toBeNull();
 

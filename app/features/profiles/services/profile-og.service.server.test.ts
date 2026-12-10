@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
+  fetchSafeAvatarDataUri,
   PROFILE_OG_HEIGHT,
   PROFILE_OG_WIDTH,
   renderProfileOgImage,
@@ -10,6 +11,8 @@ import {
 const maxTargetBytes = 300 * 1024;
 const googleSizedAvatarUrl =
   "https://lh3.googleusercontent.com/a/ACg8ocIVrWHnyKsZGGZrxpIR8fiKduMaw3vKa-cNU7f6XOi4e1jFHcA=s96-c";
+const googleWebpSuffixAvatarUrl =
+  "https://lh3.googleusercontent.com/a/ACg8ocIVrWHnyKsZGGZrxpIR8fiKduMaw3vKa-cNU7f6XOi4e1jFHcA=s96-c-rw";
 const googleUnsizedAvatarUrl =
   "https://lh3.googleusercontent.com/a/ACg8ocIVrWHnyKsZGGZrxpIR8fiKduMaw3vKa-cNU7f6XOi4e1jFHcA";
 
@@ -32,7 +35,7 @@ describe("renderProfileOgImage", () => {
     vi.restoreAllMocks();
   });
 
-  it("renders a 1200x630 PNG under 300 KB for a Latin profile with a Google PNG avatar", async () => {
+  it("renders a 1200x630 PNG under 300 KB and upgrades Google avatars to =s256-c", async () => {
     const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValue(
       new Response(tinyPngBytes, {
         headers: {
@@ -55,14 +58,16 @@ describe("renderProfileOgImage", () => {
     expect(Buffer.from(avatarPng).equals(Buffer.from(monogramPng))).toBe(false);
 
     expect(fetchSpy).toHaveBeenCalledOnce();
-    expect(fetchSpy.mock.calls[0]?.[0]).toBe(googleSizedAvatarUrl);
+    expect(fetchSpy.mock.calls[0]?.[0]).toBe(
+      `${googleUnsizedAvatarUrl}=s256-c`,
+    );
     expect(fetchSpy.mock.calls[0]?.[1]?.redirect).toBe("error");
     expect(fetchSpy.mock.calls[0]?.[1]?.signal).toBeInstanceOf(AbortSignal);
     const requestHeaders = new Headers(fetchSpy.mock.calls[0]?.[1]?.headers);
     expect(requestHeaders.get("Accept")).toBe("image/png,image/jpeg;q=0.9");
   });
 
-  it("renders a valid card with a JPEG avatar and normalizes unsized Google URLs", async () => {
+  it("renders a valid card with a JPEG avatar and strips -rw from Google URLs", async () => {
     const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValue(
       new Response(tinyJpegBytes, {
         headers: {
@@ -73,33 +78,24 @@ describe("renderProfileOgImage", () => {
       }),
     );
 
-    const monogramPng = await renderProfileOgImage(
-      createInput({ avatarUrl: null }),
-    );
     const jpegPng = await renderProfileOgImage(
-      createInput({ avatarUrl: googleUnsizedAvatarUrl }),
+      createInput({ avatarUrl: googleWebpSuffixAvatarUrl }),
     );
 
     assertValidOgPng(jpegPng);
-    expect(Buffer.from(jpegPng).equals(Buffer.from(monogramPng))).toBe(false);
     expect(fetchSpy.mock.calls[0]?.[0]).toBe(
-      `${googleUnsizedAvatarUrl}=s192-c`,
+      `${googleUnsizedAvatarUrl}=s256-c`,
     );
   });
 
-  it("renders long 50-character names, 160-character bios, and extended Latin cleanly", async () => {
+  it("renders long names, clamped bios, extended Latin, and Arabic RTL cleanly", async () => {
     const longPng = await renderProfileOgImage(
       createInput({
         displayName: "Łukasz Żółć-Brzęczyszczykiewicz — José Müller Dev",
         username: "lukasz_zolc_longest_handle_30c",
-        bio: "Answering thoughtful questions about distributed systems,\nTypeScript architecture, product craft, and Zurich coffee spots.\n\nNo DMs, just ask here anytime!",
+        bio: "Answering thoughtful questions about distributed systems,\nTypeScript architecture, product craft, Zurich coffee spots, and building calm software.",
       }),
     );
-
-    assertValidOgPng(longPng);
-  });
-
-  it("renders Arabic and mixed RTL/LTR profiles with Cairo without errors", async () => {
     const arabicPng = await renderProfileOgImage(
       createInput({
         displayName: "محمود أحمد — Mahmoud",
@@ -108,60 +104,74 @@ describe("renderProfileOgImage", () => {
       }),
     );
 
+    assertValidOgPng(longPng);
     assertValidOgPng(arabicPng);
   });
 
-  it("renders distinct cards for paused, suspended, non-anonymous, and emoji-prefixed profiles", async () => {
-    const anonymousPng = await renderProfileOgImage(createInput());
+  it("renders empty-bio, emoji-stripped, paused, suspended, and open-ask cards cleanly", async () => {
+    const anonymousEmptyBioPng = await renderProfileOgImage(
+      createInput({ bio: null, displayName: "Sara ✨" }),
+    );
     const openPng = await renderProfileOgImage(
-      createInput({ anonymousQuestionsEnabled: false }),
+      createInput({ bio: null, anonymousQuestionsEnabled: false }),
     );
     const pausedPng = await renderProfileOgImage(
-      createInput({ acceptingQuestions: false }),
+      createInput({ bio: null, acceptingQuestions: false }),
     );
     const suspendedPng = await renderProfileOgImage(
-      createInput({ suspensionStatus: "active" }),
-    );
-    const emojiNamePng = await renderProfileOgImage(
-      createInput({ displayName: "✨ Noor" }),
+      createInput({ bio: null, suspensionStatus: "active" }),
     );
 
-    assertValidOgPng(anonymousPng);
+    assertValidOgPng(anonymousEmptyBioPng);
     assertValidOgPng(openPng);
     assertValidOgPng(pausedPng);
     assertValidOgPng(suspendedPng);
-    assertValidOgPng(emojiNamePng);
 
-    expect(Buffer.from(openPng).equals(Buffer.from(anonymousPng))).toBe(false);
-    expect(Buffer.from(pausedPng).equals(Buffer.from(anonymousPng))).toBe(
-      false,
-    );
+    expect(
+      Buffer.from(openPng).equals(Buffer.from(anonymousEmptyBioPng)),
+    ).toBe(false);
+    expect(
+      Buffer.from(pausedPng).equals(Buffer.from(anonymousEmptyBioPng)),
+    ).toBe(false);
     expect(Buffer.from(suspendedPng).equals(Buffer.from(pausedPng))).toBe(true);
   });
 
-  it("falls back silently to the monogram for disallowed, oversized, invalid, or failing avatar fetches", async () => {
+  it("falls back to monogram when upstream avatar fetch fails during card rendering", async () => {
     const monogramPng = await renderProfileOgImage(
       createInput({ avatarUrl: null }),
     );
 
+    vi.spyOn(globalThis, "fetch").mockRejectedValueOnce(
+      new DOMException("Aborted", "TimeoutError"),
+    );
+
+    const fallbackPng = await renderProfileOgImage(
+      createInput({ avatarUrl: googleSizedAvatarUrl }),
+    );
+
+    expect(Buffer.from(fallbackPng).equals(Buffer.from(monogramPng))).toBe(
+      true,
+    );
+  });
+});
+
+describe("fetchSafeAvatarDataUri", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it("rejects disallowed, oversized, unsupported, or failing avatar fetches", async () => {
     const fetchSpy = vi.spyOn(globalThis, "fetch");
 
-    const nonGooglePng = await renderProfileOgImage(
-      createInput({ avatarUrl: "https://example.com/a/id" }),
-    );
-    const httpGooglePng = await renderProfileOgImage(
-      createInput({ avatarUrl: "http://lh3.googleusercontent.com/a/id" }),
-    );
-
+    await expect(
+      fetchSafeAvatarDataUri("https://example.com/a/id"),
+    ).resolves.toBeNull();
+    await expect(
+      fetchSafeAvatarDataUri("http://lh3.googleusercontent.com/a/id"),
+    ).resolves.toBeNull();
     expect(fetchSpy).not.toHaveBeenCalled();
-    expect(Buffer.from(nonGooglePng).equals(Buffer.from(monogramPng))).toBe(
-      true,
-    );
-    expect(Buffer.from(httpGooglePng).equals(Buffer.from(monogramPng))).toBe(
-      true,
-    );
 
-    const fallbackResponses: (() => Promise<Response>)[] = [
+    const invalidResponses: (() => Promise<Response>)[] = [
       () =>
         Promise.resolve(
           new Response(tinyPngBytes, {
@@ -210,12 +220,11 @@ describe("renderProfileOgImage", () => {
       () => Promise.reject(new DOMException("Aborted", "TimeoutError")),
     ];
 
-    for (const createMockResponse of fallbackResponses) {
+    for (const createMockResponse of invalidResponses) {
       fetchSpy.mockImplementationOnce(createMockResponse);
-      const result = await renderProfileOgImage(
-        createInput({ avatarUrl: googleSizedAvatarUrl }),
-      );
-      expect(Buffer.from(result).equals(Buffer.from(monogramPng))).toBe(true);
+      await expect(
+        fetchSafeAvatarDataUri(googleSizedAvatarUrl),
+      ).resolves.toBeNull();
     }
   });
 });

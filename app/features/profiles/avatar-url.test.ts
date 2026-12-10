@@ -4,6 +4,7 @@ import {
   getAvatarImageSource,
   isAllowedProxiedAvatarUrl,
   normalizeAvatarFetchUrl,
+  normalizeOgAvatarFetchUrl,
 } from "~/features/profiles/avatar-url";
 
 const googleAvatarUrl =
@@ -49,5 +50,20 @@ describe("avatar URL helpers", () => {
     expect(normalizeAvatarFetchUrl("https://cdn.example.com/avatar.png")).toBe(
       "https://cdn.example.com/avatar.png",
     );
+  });
+
+  it("upgrades Google avatar URLs to =s256-c and strips -rw for OG cards", () => {
+    expect(normalizeOgAvatarFetchUrl(unsizedGoogleAvatarUrl)).toBe(
+      `${unsizedGoogleAvatarUrl}=s256-c`,
+    );
+    expect(normalizeOgAvatarFetchUrl(googleAvatarUrl)).toBe(
+      `${unsizedGoogleAvatarUrl}=s256-c`,
+    );
+    expect(
+      normalizeOgAvatarFetchUrl(`${unsizedGoogleAvatarUrl}=s96-c-rw`),
+    ).toBe(`${unsizedGoogleAvatarUrl}=s256-c`);
+    expect(
+      normalizeOgAvatarFetchUrl("https://cdn.example.com/avatar.png"),
+    ).toBe("https://cdn.example.com/avatar.png");
   });
 });

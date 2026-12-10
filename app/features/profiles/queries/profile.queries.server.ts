@@ -381,7 +381,7 @@ function sumVisibleLikeCounts(publishedAnswers: PublicPublishedAnswer[]) {
   );
 }
 
-const PROFILE_OG_TEMPLATE_VERSION = "1";
+const PROFILE_OG_TEMPLATE_VERSION = "2";
 
 export type ProfileOgAskMode = "paused" | "anonymous" | "open";
 
