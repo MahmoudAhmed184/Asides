@@ -65,10 +65,12 @@ obsolete starter-prompt questions and narrows `question_source` to
 
 Migration 0018 adds owner question-generation settings and batch tables.
 Migration 0021 removes question-level generation provenance so generated items
-use the ordinary anonymous-question schema, and migration 0022 upgrades the
+use the ordinary anonymous-question schema, migration 0022 upgrades the
 question-generation defaults and fallback models to `gemini-3.8-flash` and
-`gemini-3.6-flash`. Apply migrations through `DIRECT_DATABASE_URL` before
-deploying application code that can generate questions.
+`gemini-3.6-flash`, and migration 0023 adds `gemini-4-hydrogen` to the
+selectable model list and batch check constraint. Apply migrations through
+`DIRECT_DATABASE_URL` before deploying application code that can generate
+questions.
 
 For a production rollout:
 
@@ -172,7 +174,7 @@ External smoke still needs real service credentials:
 
 Question-generation staging verification must use a dedicated key injected
 through the normal Settings form, never a fixture, shell argument, recording,
-or CI variable. For each selectable preference (Auto and both explicit models),
+or CI variable. For each selectable preference (Auto and every explicit model),
 generate one three-question batch in English, Modern Standard Arabic, and
 Egyptian Arabic. Verify structured
 output, natural directionality, explicit safety behavior, latency, token usage
