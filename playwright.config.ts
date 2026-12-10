@@ -38,6 +38,7 @@ const webServer = !databaseBacked
         ...databaseAppWebServer,
         env: {
           ...process.env,
+          NODE_ENV: process.env.NODE_ENV ?? "test",
           APP_URL: appUrl,
           BETTER_AUTH_URL: appUrl,
           HOST: "127.0.0.1",
