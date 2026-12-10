@@ -19,8 +19,5 @@ export function getAuthProviderStatus(
     googleConfigured:
       environment.GOOGLE_CLIENT_ID !== undefined &&
       environment.GOOGLE_CLIENT_SECRET !== undefined,
-    emailMagicLinkConfigured:
-      environment.RESEND_API_KEY !== undefined &&
-      environment.AUTH_EMAIL_FROM !== undefined,
   };
 }

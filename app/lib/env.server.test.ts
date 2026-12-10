@@ -43,7 +43,7 @@ describe("parseServerEnv", () => {
     ).toThrow(/DATABASE_URL/);
   });
 
-  it("requires production auth providers and email delivery", () => {
+  it("requires production Google auth configuration", () => {
     expect(() =>
       parseServerEnv({
         NODE_ENV: "production",
@@ -103,8 +103,6 @@ describe("parseServerEnv", () => {
       BETTER_AUTH_SECRET: "x".repeat(32),
       GOOGLE_CLIENT_ID: "client",
       GOOGLE_CLIENT_SECRET: "secret",
-      RESEND_API_KEY: "resend",
-      AUTH_EMAIL_FROM: "Asides <auth@example.com>",
       CRON_SECRET: "x".repeat(32),
     });
 

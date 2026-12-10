@@ -6,22 +6,13 @@ import type { Route } from "./+types/login.route";
 import { PublicShell } from "~/components/layout/public-shell/public-shell";
 import { Button } from "~/components/ui/button/button";
 import { getAuthProviderStatus } from "~/lib/config.server";
-import { getFormString, parseFormData } from "~/lib/zod-form";
+import { getFormString } from "~/lib/zod-form";
 import { auth, getCurrentSessionSummaryFromContext } from "~/features/auth/services/auth.service.server";
 import {
   getPostAuthRedirectPath,
 } from "~/features/auth/services/post-auth-redirect.service.server";
-import {
-  clearTemporaryInviteCookieHeader,
-  validateInviteCodeForSignIn,
-} from "~/features/auth/services/invite.service.server";
-import { magicLinkRequestSchema } from "~/features/auth/validations/magic-link.validations";
 import { checkGoogleSignInRateLimit } from "~/features/auth/services/google-sign-in-rate-limit.server";
-import { checkMagicLinkRateLimit } from "~/features/auth/services/magic-link-rate-limit.server";
-import { checkInviteValidationRateLimit } from "~/features/auth/services/invite-validation-rate-limit.server";
 import { LoginPanel, type LoginActionData } from "~/features/auth/components/login-panel";
-
-type LoginIntent = "google" | "magic-link";
 
 export function loader({ context }: Route.LoaderArgs) {
   const session = getCurrentSessionSummaryFromContext(context);
@@ -38,67 +29,21 @@ export function loader({ context }: Route.LoaderArgs) {
 export async function action({ request }: Route.ActionArgs) {
   const authStatus = getAuthProviderStatus();
   const formData = await request.formData();
-  const intent = getLoginIntent(formData);
 
-  if (intent === undefined) {
+  if (getFormString(formData, "intent") !== "google") {
     return data<LoginActionData>(
       {
         login: {
           status: "auth_error",
-          message: "Choose a sign-in method and try again.",
+          message: "Choose Google sign-in and try again.",
         },
       },
       { status: 400 },
     );
   }
 
-  if (!authStatus.databaseConfigured) {
-    return providerDisabledResponse(clearTemporaryInviteCookieHeader());
-  }
-
-  const inviteRateLimit = await checkInviteValidationRateLimit({
-    inviteCode: getFormString(formData, "inviteCode"),
-    request,
-  });
-
-  if (!inviteRateLimit.allowed) {
-    return rateLimitedResponse({
-      inviteCookieHeader: clearTemporaryInviteCookieHeader(),
-      message: "Too many sign-in attempts. Try again later.",
-      retryAfterSeconds: inviteRateLimit.retryAfterSeconds,
-    });
-  }
-
-  const inviteCookie = await getInviteCookieHeader(formData);
-
-  if (inviteCookie.status === "invalid") {
-    return data<LoginActionData>(
-      {
-        login: {
-          status: "invalid_invite",
-          message:
-            "Enter a valid unused invite code, or leave it blank for an existing account.",
-        },
-      },
-      {
-        status: 400,
-        headers: getHeadersWithInviteCookie(clearTemporaryInviteCookieHeader()),
-      },
-    );
-  }
-
-  if (intent === "google") {
-    return startGoogleSignIn({
-      authStatus,
-      inviteCookieHeader: inviteCookie.cookieHeader,
-      request,
-    });
-  }
-
-  return sendMagicLinkSignIn({
+  return startGoogleSignIn({
     authStatus,
-    formData,
-    inviteCookieHeader: inviteCookie.cookieHeader,
     request,
   });
 }
@@ -181,58 +126,21 @@ function SignInReason({
   );
 }
 
-function getLoginIntent(formData: FormData): LoginIntent | undefined {
-  const intent = getFormString(formData, "intent");
-
-  if (intent === "google" || intent === "magic-link") {
-    return intent;
-  }
-
-  return undefined;
-}
-
-async function getInviteCookieHeader(formData: FormData) {
-  const inviteCode = getFormString(formData, "inviteCode");
-
-  if (inviteCode === undefined) {
-    return {
-      status: "empty" as const,
-      cookieHeader: clearTemporaryInviteCookieHeader(),
-    };
-  }
-
-  const validation = await validateInviteCodeForSignIn(inviteCode);
-
-  if (validation.status === "invalid") {
-    return {
-      status: "invalid" as const,
-    };
-  }
-
-  return {
-    status: "valid" as const,
-    cookieHeader: validation.cookieHeader,
-  };
-}
-
 async function startGoogleSignIn({
   authStatus,
-  inviteCookieHeader,
   request,
 }: {
   authStatus: ReturnType<typeof getAuthProviderStatus>;
-  inviteCookieHeader: string;
   request: Request;
 }) {
   if (!authStatus.databaseConfigured || !authStatus.googleConfigured) {
-    return providerDisabledResponse(inviteCookieHeader);
+    return providerDisabledResponse();
   }
 
   const rateLimitDecision = await checkGoogleSignInRateLimit({ request });
 
   if (!rateLimitDecision.allowed) {
     return rateLimitedResponse({
-      inviteCookieHeader,
       message: "Too many Google sign-in requests. Try again later.",
       retryAfterSeconds: rateLimitDecision.retryAfterSeconds,
     });
@@ -251,103 +159,21 @@ async function startGoogleSignIn({
     });
 
     if (authResponse.response.url === undefined) {
-      return genericAuthErrorResponse(inviteCookieHeader);
+      return genericAuthErrorResponse();
     }
 
     return redirect(authResponse.response.url, {
-      headers: mergeHeaders(
-        authResponse.headers,
-        getHeadersWithInviteCookie(inviteCookieHeader),
-      ),
+      headers: authResponse.headers,
     });
   } catch {
-    return genericAuthErrorResponse(inviteCookieHeader);
-  }
-}
-
-async function sendMagicLinkSignIn({
-  authStatus,
-  formData,
-  inviteCookieHeader,
-  request,
-}: {
-  authStatus: ReturnType<typeof getAuthProviderStatus>;
-  formData: FormData;
-  inviteCookieHeader: string;
-  request: Request;
-}) {
-  if (!authStatus.databaseConfigured || !authStatus.emailMagicLinkConfigured) {
-    return providerDisabledResponse(inviteCookieHeader);
-  }
-
-  const parsed = parseFormData(magicLinkRequestSchema, formData);
-
-  if (!parsed.ok) {
-    return data<LoginActionData>(
-      {
-        login: {
-          status: "invalid_email",
-          message: "Enter a valid email address.",
-        },
-      },
-      {
-        status: 400,
-        headers: getHeadersWithInviteCookie(inviteCookieHeader),
-      },
-    );
-  }
-
-  const rateLimitDecision = await checkMagicLinkRateLimit({
-    email: parsed.value.email,
-    request,
-  });
-
-  if (!rateLimitDecision.allowed) {
-    return rateLimitedResponse({
-      inviteCookieHeader,
-      message: "Too many magic-link requests. Try again later.",
-      retryAfterSeconds: rateLimitDecision.retryAfterSeconds,
-    });
-  }
-
-  try {
-    const authResponse = await auth.api.signInMagicLink({
-      body: {
-        email: parsed.value.email,
-        callbackURL: getPostAuthRedirectPath(),
-        newUserCallbackURL: getPostAuthRedirectPath(),
-        errorCallbackURL: "/login",
-      },
-      headers: request.headers,
-      returnHeaders: true,
-    });
-
-    return data<LoginActionData>(
-      {
-        login: {
-          status: "magic_link_sent",
-          message:
-            "If this email can sign in, a magic link has been sent. New accounts still require an unused invite.",
-        },
-      },
-      {
-        headers: mergeHeaders(
-          authResponse.headers,
-          getHeadersWithInviteCookie(inviteCookieHeader),
-        ),
-      },
-    );
-  } catch {
-    return genericAuthErrorResponse(inviteCookieHeader);
+    return genericAuthErrorResponse();
   }
 }
 
 function rateLimitedResponse({
-  inviteCookieHeader,
   message,
   retryAfterSeconds,
 }: {
-  inviteCookieHeader: string;
   message: string;
   retryAfterSeconds: number;
 }) {
@@ -359,29 +185,23 @@ function rateLimitedResponse({
         retryAfterSeconds,
       },
     },
-    {
-      status: 429,
-      headers: getHeadersWithInviteCookie(inviteCookieHeader),
-    },
+    { status: 429 },
   );
 }
 
-function providerDisabledResponse(inviteCookieHeader: string) {
+function providerDisabledResponse() {
   return data<LoginActionData>(
     {
       login: {
         status: "provider_disabled",
-        message: "This sign-in method is not configured yet.",
+        message: "Google sign-in is not configured yet.",
       },
     },
-    {
-      status: 503,
-      headers: getHeadersWithInviteCookie(inviteCookieHeader),
-    },
+    { status: 503 },
   );
 }
 
-function genericAuthErrorResponse(inviteCookieHeader: string) {
+function genericAuthErrorResponse() {
   return data<LoginActionData>(
     {
       login: {
@@ -389,29 +209,8 @@ function genericAuthErrorResponse(inviteCookieHeader: string) {
         message: "Sign-in could not be started. Try again later.",
       },
     },
-    {
-      status: 502,
-      headers: getHeadersWithInviteCookie(inviteCookieHeader),
-    },
+    { status: 502 },
   );
-}
-
-function getHeadersWithInviteCookie(inviteCookieHeader: string) {
-  const headers = new Headers();
-  headers.append("Set-Cookie", inviteCookieHeader);
-  return headers;
-}
-
-function mergeHeaders(...headersToMerge: Headers[]) {
-  const headers = new Headers();
-
-  for (const nextHeaders of headersToMerge) {
-    nextHeaders.forEach((value, key) => {
-      headers.append(key, value);
-    });
-  }
-
-  return headers;
 }
 
 type SvgIconProps = ComponentProps<"svg"> & { "data-icon"?: string };

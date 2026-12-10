@@ -14,31 +14,14 @@ import {
   CardFooter,
   CardHeader,
 } from "~/components/ui/card/card";
-import {
-  Field,
-  FieldDescription,
-  FieldLabel,
-} from "~/components/ui/field/field";
-import { Input } from "~/components/ui/input/input";
-import { Separator } from "~/components/ui/separator/separator";
 import type { AuthProviderStatus } from "~/lib/config.types";
 
 export interface LoginActionData {
-  login:
-    | {
-        status: "magic_link_sent";
-        message: string;
-      }
-    | {
-        status:
-          | "auth_error"
-          | "invalid_email"
-          | "invalid_invite"
-          | "provider_disabled"
-          | "rate_limited";
-        message: string;
-        retryAfterSeconds?: number;
-      };
+  login: {
+    status: "auth_error" | "provider_disabled" | "rate_limited";
+    message: string;
+    retryAfterSeconds?: number;
+  };
 }
 
 interface LoginPanelProps {
@@ -48,8 +31,6 @@ interface LoginPanelProps {
 
 export function LoginPanel({ auth, result }: LoginPanelProps) {
   const googleReady = auth.databaseConfigured && auth.googleConfigured;
-  const emailReady = auth.databaseConfigured && auth.emailMagicLinkConfigured;
-  const hasInviteError = result?.status === "invalid_invite";
 
   return (
     <Card>
@@ -61,99 +42,24 @@ export function LoginPanel({ auth, result }: LoginPanelProps) {
           Sign in to Asides
         </h2>
         <CardDescription>
-          Existing accounts sign in directly. New accounts need an unused
-          invite code.
+          Sign in with your Google account to open your inbox or create a new
+          profile.
         </CardDescription>
       </CardHeader>
       <CardContent className="p-5 pt-0 sm:p-7 sm:pt-0">
         <LoginResultAlert result={result} />
 
         <Form method="post">
-          <div className="flex flex-col gap-5">
-            <PendingButton
-              className="h-11 w-full"
-              disabled={!googleReady}
-              name="intent"
-              pendingText="Connecting to Google…"
-              type="submit"
-              value="google"
-            >
-              Continue with Google
-            </PendingButton>
-
-            <div className="flex items-center gap-3">
-              <Separator className="flex-1" />
-              <span className="text-xs font-medium text-muted-foreground">
-                or
-              </span>
-              <Separator className="flex-1" />
-            </div>
-
-            <Field data-disabled={!emailReady ? true : undefined}>
-              <FieldLabel htmlFor="email">Email</FieldLabel>
-              <Input
-                aria-describedby="email-description"
-                autoComplete="email"
-                disabled={!emailReady}
-                id="email"
-                inputMode="email"
-                name="email"
-                placeholder="you@example.com"
-                type="email"
-              />
-              <PendingButton
-                className="w-full"
-                disabled={!emailReady}
-                name="intent"
-                pendingText="Sending link…"
-                type="submit"
-                value="magic-link"
-                variant="outline"
-              >
-                Email me a magic link
-              </PendingButton>
-              <FieldDescription id="email-description">
-                No password — we&apos;ll send a one-time sign-in link.
-              </FieldDescription>
-            </Field>
-
-            <details
-              className="group rounded-xl border bg-surface px-3.5 py-3 sm:px-4"
-              open={hasInviteError || undefined}
-            >
-              <summary className="flex cursor-pointer list-none items-center justify-between gap-2.5 rounded-md text-sm font-semibold text-foreground outline-hidden focus-visible:ring-[3px] focus-visible:ring-ring/30 [&::-webkit-details-marker]:hidden">
-                <span className="flex min-w-0 items-center gap-2">
-                  <KeyRound
-                    aria-hidden="true"
-                    className="size-4 shrink-0 text-primary"
-                  />
-                  <span>New here? Add your invite code</span>
-                </span>
-                <ChevronDown
-                  aria-hidden="true"
-                  className="size-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180 motion-reduce:transition-none"
-                />
-              </summary>
-              <Field className="mt-3">
-                <FieldLabel className="sr-only" htmlFor="inviteCode">
-                  Invite code
-                </FieldLabel>
-                <Input
-                  aria-describedby="invite-description"
-                  aria-invalid={hasInviteError || undefined}
-                  autoComplete="one-time-code"
-                  className="uppercase placeholder:normal-case"
-                  id="inviteCode"
-                  name="inviteCode"
-                  placeholder="BETA-ACCESS-2026"
-                />
-                <FieldDescription id="invite-description">
-                  Required once to create an account. Existing accounts can
-                  leave this closed.
-                </FieldDescription>
-              </Field>
-            </details>
-          </div>
+          <PendingButton
+            className="h-11 w-full"
+            disabled={!googleReady}
+            name="intent"
+            pendingText="Connecting to Google…"
+            type="submit"
+            value="google"
+          >
+            Continue with Google
+          </PendingButton>
         </Form>
 
         <AuthConfigurationStatus auth={auth} />
@@ -190,16 +96,6 @@ function LoginResultAlert({
     return null;
   }
 
-  if (result.status === "magic_link_sent") {
-    return (
-      <Alert className="mb-5" variant="success">
-        <MailCheck aria-hidden="true" />
-        <AlertTitle>Check your email</AlertTitle>
-        <AlertDescription>{result.message}</AlertDescription>
-      </Alert>
-    );
-  }
-
   return (
     <Alert className="mb-5" variant="destructive">
       <CircleAlert aria-hidden="true" />
@@ -213,7 +109,6 @@ function AuthConfigurationStatus({ auth }: { auth: AuthProviderStatus }) {
   const missing = [
     auth.databaseConfigured ? undefined : "database",
     auth.googleConfigured ? undefined : "Google sign-in",
-    auth.emailMagicLinkConfigured ? undefined : "email magic links",
   ].filter((entry): entry is string => entry !== undefined);
 
   if (missing.length === 0) {
@@ -252,39 +147,12 @@ function LucideSvg({ children, ...props }: SvgIconProps) {
   );
 }
 
-function ChevronDown(props: SvgIconProps) {
-  return (
-    <LucideSvg {...props}>
-      <path d="m6 9 6 6 6-6" />
-    </LucideSvg>
-  );
-}
-
 function CircleAlert(props: SvgIconProps) {
   return (
     <LucideSvg {...props}>
       <circle cx="12" cy="12" r="10" />
       <line x1="12" x2="12" y1="8" y2="12" />
       <line x1="12" x2="12.01" y1="16" y2="16" />
-    </LucideSvg>
-  );
-}
-
-function KeyRound(props: SvgIconProps) {
-  return (
-    <LucideSvg {...props}>
-      <path d="M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z" />
-      <circle cx="16.5" cy="7.5" fill="currentColor" r=".5" />
-    </LucideSvg>
-  );
-}
-
-function MailCheck(props: SvgIconProps) {
-  return (
-    <LucideSvg {...props}>
-      <path d="M22 13V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v12c0 1.1.9 2 2 2h8" />
-      <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
-      <path d="m16 19 2 2 4-4" />
     </LucideSvg>
   );
 }
