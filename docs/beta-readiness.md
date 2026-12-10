@@ -27,13 +27,22 @@ Required runtime values on Vercel:
 
 Optional real-time and Web Push environment values on Vercel:
 
-- `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, plus either
-  `SUPABASE_JWT_SECRET` (HS256) or `SUPABASE_REALTIME_JWT_PRIVATE_KEY` +
-  `SUPABASE_REALTIME_JWT_KID` (ES256) for Supabase Realtime Private Broadcast
+- `SUPABASE_URL`, `SUPABASE_ANON_KEY` (legacy `anon` key or modern
+  `sb_publishable_...` key), and `SUPABASE_SERVICE_ROLE_KEY` (legacy
+  `service_role` JWT or modern `sb_secret_...` secret key; `sb_secret_*` keys
+  authenticate via `apikey` only, while JWT keys also send `Authorization`)
+- Either `SUPABASE_JWT_SECRET` (legacy HS256 JWT secret) or
+  `SUPABASE_REALTIME_JWT_PRIVATE_KEY` (EC P-256 PEM or JWK private key) +
+  `SUPABASE_REALTIME_JWT_KID` (matching custom `kid` registered under Supabase
+  **Project Settings -> JWT Keys**) for Supabase Realtime Private Broadcast
   delivery (when unset, notifications fall back to conditional `ETag` polling).
 - `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, and `VAPID_SUBJECT` (`mailto:...` or
-  `https:...`, generated via `npx web-push generate-vapid-keys`) for opt-in Web
-  Push notifications (when unset, push registration and delivery stay disabled).
+  `https:...`, generated via `npx web-push generate-vapid-keys --json`) for
+  opt-in Web Push notifications (when unset, push registration and delivery
+  stay disabled).
+
+Note that `realtime-token` reads server runtime `SUPABASE_URL` and
+`SUPABASE_ANON_KEY`, not `VITE_*` client build variables.
 
 `PUBLIC_BETA_NOINDEX=true` keeps beta pages out of search results through
 headers and meta tags. Do not add a sitemap route during beta.
@@ -85,6 +94,37 @@ guarded `asides_user_notifications_select` policy on `realtime.messages`.
 Migration 0026 adds `push_subscriptions` and `notification_preferences` with
 row-level security enabled and privileges revoked from `anon` and
 `authenticated`.
+
+If production Postgres is hosted outside Supabase (for example Neon) while
+Supabase hosts Realtime Broadcast, migration `0025` safely skips
+`realtime.messages`. In that split setup, run the Broadcast subscriber RLS
+policy once in the Supabase project's SQL Editor (do not run
+`ALTER TABLE realtime.messages ...` because `realtime.messages` already has
+RLS enabled and is owned by `supabase_realtime_admin`), and keep Supabase
+Realtime enabled under **Project Settings -> Realtime**:
+
+```sql
+DO $realtime_rls$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1
+    FROM pg_policies
+    WHERE schemaname = 'realtime'
+      AND tablename = 'messages'
+      AND policyname = 'asides_user_notifications_select'
+  ) THEN
+    CREATE POLICY "asides_user_notifications_select"
+      ON "realtime"."messages"
+      FOR SELECT
+      TO authenticated
+      USING (
+        realtime.messages.extension = 'broadcast'
+        AND realtime.topic() = ('user:' || (select auth.jwt() ->> 'sub') || ':notifications')
+      );
+  END IF;
+END
+$realtime_rls$;
+```
 
 For a production rollout:
 
@@ -183,6 +223,10 @@ External smoke still needs real service credentials:
 - Google OAuth sign-in
 - Vercel preview and production routing
 - Supabase branch migration on the target deployment
+- Live Supabase Realtime notification delivery (`/api/notifications/realtime-token`,
+  inbox/notification updates without reload, and multi-tab read sync)
+- Opt-in Web Push registration and delivery (`/sw.js`, `/settings/notifications`,
+  and background push delivery)
 - A dedicated non-production Gemini project and API key
 
 Question-generation staging verification must use a dedicated key injected
