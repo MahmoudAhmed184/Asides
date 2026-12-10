@@ -8,7 +8,6 @@ const { Pool } = pg;
 
 const DEFAULT_LIMIT = 100;
 const RATE_LIMIT_RETENTION_MILLISECONDS = 2 * 24 * 60 * 60 * 1000;
-const INVITE_CLAIM_RETENTION_MILLISECONDS = 30 * 60 * 1000;
 const REDACTED_QUESTION_TEXT = "[redacted after safety retention]";
 
 export async function cleanupExpiredAccountDeletions({
@@ -90,15 +89,6 @@ export function createPoolCleanupStore(pool) {
         `delete from rate_limits where last_request < $1`,
         [now.getTime() - RATE_LIMIT_RETENTION_MILLISECONDS],
       );
-      const releasedInviteClaims = await pool.query(
-        `
-          update invite_codes
-          set used_at = null
-          where used_by_user_id is null
-            and used_at <= $1
-        `,
-        [new Date(now.getTime() - INVITE_CLAIM_RETENTION_MILLISECONDS)],
-      );
       const scrubbedQuestions = await pool.query(
         `
           update questions
@@ -123,7 +113,6 @@ export function createPoolCleanupStore(pool) {
       return {
         expiredNotifications: expiredNotifications.rowCount ?? 0,
         staleRateLimits: staleRateLimits.rowCount ?? 0,
-        releasedInviteClaims: releasedInviteClaims.rowCount ?? 0,
         scrubbedQuestions: scrubbedQuestions.rowCount ?? 0,
       };
     },
@@ -362,10 +351,6 @@ async function executeCleanupStatements({ client, email, now, profileId, userId 
     {
       sql: "/* cleanup: unlink_events */ update events set user_id = null, profile_id = null where user_id = $1 or profile_id = $2",
       values: [userId, profileId],
-    },
-    {
-      sql: "/* cleanup: unlink_invite_codes */ update invite_codes set used_by_user_id = null where used_by_user_id = $1",
-      values: [userId],
     },
   ];
 

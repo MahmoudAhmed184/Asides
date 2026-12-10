@@ -69,7 +69,6 @@ describe("account deletion cleanup route", () => {
         retention: {
           expiredNotifications: 3,
           staleRateLimits: 4,
-          releasedInviteClaims: 1,
           scrubbedQuestions: 2,
         },
       },
@@ -96,7 +95,6 @@ describe("account deletion cleanup route", () => {
         retention: {
           expiredNotifications: 3,
           staleRateLimits: 4,
-          releasedInviteClaims: 1,
           scrubbedQuestions: 2,
         },
       },

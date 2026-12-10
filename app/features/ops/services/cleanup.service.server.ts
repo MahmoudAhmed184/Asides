@@ -62,7 +62,6 @@ interface CleanupScriptResult {
   retention?: {
     expiredNotifications: number;
     staleRateLimits: number;
-    releasedInviteClaims: number;
     scrubbedQuestions: number;
   };
 }
