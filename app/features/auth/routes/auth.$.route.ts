@@ -2,12 +2,6 @@ import type { Route } from "./+types/auth.$.route";
 
 import { auth } from "~/features/auth/services/auth.service.server";
 import { checkGoogleSignInRateLimit } from "~/features/auth/services/google-sign-in-rate-limit.server";
-import {
-  clearTemporaryInviteCookieHeader,
-  TEMPORARY_INVITE_COOKIE_NAME,
-} from "~/features/auth/services/invite.service.server";
-import { checkMagicLinkRateLimit } from "~/features/auth/services/magic-link-rate-limit.server";
-import { magicLinkRequestSchema } from "~/features/auth/validations/magic-link.validations";
 
 const noStoreHeaders = { "Cache-Control": "no-store" };
 
@@ -35,24 +29,13 @@ function isAuthHealthCheck(url: URL) {
 
 async function handleAuthRequest(request: Request) {
   const response = await auth.handler(request);
-  const shouldClearCookie =
-    shouldClearTemporaryInviteCookie(new URL(request.url).pathname) &&
-    hasTemporaryInviteCookie(request);
-  const needsCacheControl = !response.headers.has("Cache-Control");
 
-  if (!shouldClearCookie && !needsCacheControl) {
+  if (response.headers.has("Cache-Control")) {
     return response;
   }
 
   const headers = new Headers(response.headers);
-
-  if (needsCacheControl) {
-    headers.set("Cache-Control", "no-store");
-  }
-
-  if (shouldClearCookie) {
-    headers.append("Set-Cookie", clearTemporaryInviteCookieHeader());
-  }
+  headers.set("Cache-Control", "no-store");
 
   return new Response(response.body, {
     headers,
@@ -67,25 +50,6 @@ async function checkDirectSignInRateLimit(request: Request) {
   }
 
   const pathname = normalizePathname(new URL(request.url).pathname);
-
-  if (pathname === "/api/auth/sign-in/magic-link") {
-    const email = await readMagicLinkEmail(request);
-
-    if (email === undefined) {
-      return undefined;
-    }
-
-    const decision = await checkMagicLinkRateLimit({ email, request });
-
-    if (!decision.allowed) {
-      return createRateLimitResponse(
-        "Too many magic-link requests. Try again later.",
-        decision.retryAfterSeconds,
-      );
-    }
-
-    return undefined;
-  }
 
   if (pathname === "/api/auth/sign-in/social") {
     const provider = await readSocialProvider(request);
@@ -124,12 +88,6 @@ async function readJsonRecord(request: Request) {
   }
 }
 
-async function readMagicLinkEmail(request: Request) {
-  const body = await readJsonRecord(request);
-  const parsed = magicLinkRequestSchema.safeParse({ email: body?.email });
-  return parsed.success ? parsed.data.email : undefined;
-}
-
 async function readSocialProvider(request: Request) {
   const body = await readJsonRecord(request);
   return typeof body?.provider === "string" ? body.provider : undefined;
@@ -149,21 +107,4 @@ function createRateLimitResponse(message: string, retryAfterSeconds: number) {
       },
     },
   );
-}
-
-function shouldClearTemporaryInviteCookie(pathname: string) {
-  return pathname.includes("/callback/") || pathname.endsWith("/magic-link/verify");
-}
-
-function hasTemporaryInviteCookie(request: Request) {
-  const cookieHeader = request.headers.get("cookie");
-
-  if (cookieHeader === null) {
-    return false;
-  }
-
-  const cookiePrefix = `${TEMPORARY_INVITE_COOKIE_NAME}=`;
-  return cookieHeader
-    .split(";")
-    .some((cookie) => cookie.trim().startsWith(cookiePrefix));
 }

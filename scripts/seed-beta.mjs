@@ -207,7 +207,6 @@ export function getBetaResetStatements() {
     "delete from muted_phrases where id like 'beta_%' or profile_id like 'beta_%'",
     "delete from username_reservations where id like 'beta_%' or username like 'beta_%' or profile_id like 'beta_%'",
     "delete from events where id like 'beta_%' or user_id like 'beta_%' or profile_id like 'beta_%'",
-    "delete from invite_codes where id like 'beta_%' or used_by_user_id like 'beta_%'",
     "delete from verifications where id like 'beta_%' or identifier like 'beta_%@example.test'",
     "delete from accounts where id like 'beta_%' or user_id like 'beta_%'",
     "delete from sessions where id like 'beta_%' or token like 'beta_%' or user_id like 'beta_%'",

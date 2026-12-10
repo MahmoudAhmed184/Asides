@@ -5,7 +5,6 @@ import { describe, expect, it } from "vitest";
 
 import LoginRoute, { shouldRevalidate } from "~/features/auth/routes/login.route";
 import { getPostAuthRedirectPath } from "~/features/auth/services/post-auth-redirect.service.server";
-import { magicLinkRequestSchema } from "~/features/auth/validations/magic-link.validations";
 import type { AuthProviderStatus } from "~/lib/config.types";
 
 interface LoginRouteProps {
@@ -21,7 +20,6 @@ describe("LoginRoute", () => {
     renderLoginRoute({
       databaseConfigured: false,
       googleConfigured: false,
-      emailMagicLinkConfigured: false,
     });
 
     expect(
@@ -36,44 +34,34 @@ describe("LoginRoute", () => {
     expect(screen.queryByText(/secret/i)).not.toBeInTheDocument();
   });
 
-  it("renders Google and email provider disabled states", () => {
+  it("renders Google provider disabled state and omits magic-link or invite inputs", () => {
     renderLoginRoute({
       databaseConfigured: true,
       googleConfigured: false,
-      emailMagicLinkConfigured: false,
     });
 
     expect(
       screen.getByRole("button", { name: /continue with google/i }),
     ).toBeDisabled();
-    expect(screen.getByRole("textbox", { name: /^email$/i })).toBeDisabled();
+    expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
     expect(
-      screen.getByRole("button", { name: /email me a magic link/i }),
-    ).toBeDisabled();
+      screen.queryByRole("button", { name: /magic link/i }),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByText(/invite/i)).not.toBeInTheDocument();
   });
 
-  it("enables configured providers", () => {
+  it("enables configured Google sign-in", () => {
     renderLoginRoute({
       databaseConfigured: true,
       googleConfigured: true,
-      emailMagicLinkConfigured: true,
     });
 
     expect(
       screen.getByRole("button", { name: /continue with google/i }),
     ).toBeEnabled();
-    expect(screen.getByRole("textbox", { name: /^email$/i })).toBeEnabled();
     expect(
-      screen.getByRole("button", { name: /email me a magic link/i }),
-    ).toBeEnabled();
-  });
-
-  it("normalizes magic-link email requests", () => {
-    const parsed = magicLinkRequestSchema.parse({
-      email: "  PERSON@Example.COM  ",
-    });
-
-    expect(parsed.email).toBe("person@example.com");
+      screen.queryByText(/not configured in this environment/i),
+    ).not.toBeInTheDocument();
   });
 
   it("uses login as the auth callback target before the session exists", () => {

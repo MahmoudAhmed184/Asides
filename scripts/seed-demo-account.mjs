@@ -24,8 +24,6 @@ const demoUsers = {
     role: "user",
     sessionId: "demo_session_curator",
     sessionToken: "demo_session_curator_token",
-    magicToken: "demo_magic_curator_token_for_local_testing",
-    callbackPath: "/feed",
   },
   researcher: {
     id: "demo_user_researcher",
@@ -37,8 +35,6 @@ const demoUsers = {
     role: "user",
     sessionId: "demo_session_researcher",
     sessionToken: "demo_session_researcher_token",
-    magicToken: "demo_magic_researcher_token_for_local_testing",
-    callbackPath: "/feed",
   },
   asker: {
     id: "demo_user_asker",
@@ -50,8 +46,6 @@ const demoUsers = {
     role: "user",
     sessionId: "demo_session_asker",
     sessionToken: "demo_session_asker_token",
-    magicToken: "demo_magic_asker_token_for_local_testing",
-    callbackPath: "/feed",
   },
   private: {
     id: "demo_user_private",
@@ -63,8 +57,6 @@ const demoUsers = {
     role: "user",
     sessionId: "demo_session_private",
     sessionToken: "demo_session_private_token",
-    magicToken: "demo_magic_private_token_for_local_testing",
-    callbackPath: "/feed",
   },
   admin: {
     id: "demo_user_admin",
@@ -76,8 +68,6 @@ const demoUsers = {
     role: "admin",
     sessionId: "demo_session_admin",
     sessionToken: "demo_session_admin_token",
-    magicToken: "demo_magic_admin_token_for_local_testing",
-    callbackPath: "/admin",
   },
   suspended: {
     id: "demo_user_suspended",
@@ -89,8 +79,6 @@ const demoUsers = {
     role: "user",
     sessionId: "demo_session_suspended",
     sessionToken: "demo_session_suspended_token",
-    magicToken: "demo_magic_suspended_token_for_local_testing",
-    callbackPath: "/feed",
     suspensionStatus: "suspended",
   },
   incomplete: {
@@ -100,16 +88,12 @@ const demoUsers = {
     role: "user",
     sessionId: "demo_session_incomplete",
     sessionToken: "demo_session_incomplete_token",
-    magicToken: "demo_magic_incomplete_token_for_local_testing",
-    callbackPath: "/setup",
   },
 };
 
 const targetSession = {
   id: "demo_session_target",
   token: "demo_session_target_token",
-  magicToken: "demo_magic_target_token_for_local_testing",
-  callbackPath: "/feed",
 };
 
 export function assertDemoSeedAllowed(environment = process.env) {
@@ -162,7 +146,6 @@ export async function seedDemoAccount({
     await prepareTargetProfile({ client, now, target });
     await insertDemoUsers({ client, now });
     await insertDemoSessions({ client, now, target });
-    await insertDemoMagicLinks({ appUrl, client, now, target });
     await insertDemoProfiles({ client, now });
     await insertDemoQuestionsAndAnswers({ client, now, target, secret });
     await insertDemoSocialData({ client, now, target });
@@ -404,7 +387,6 @@ async function resetDemoFixtures(client, target) {
     "delete from muted_phrases where id like 'demo_%' or profile_id like 'demo_%'",
     "delete from username_reservations where id like 'demo_%' or username like 'demo_%' or profile_id like 'demo_%'",
     "delete from events where id like 'demo_%' or user_id like 'demo_%' or profile_id like 'demo_%'",
-    "delete from invite_codes where id like 'demo_%' or used_by_user_id like 'demo_%'",
     "delete from verifications where id like 'demo_%' or identifier like 'demo_%'",
     "delete from accounts where id like 'demo_%' or user_id like 'demo_%'",
     "delete from sessions where id like 'demo_%' or token like 'demo_%' or user_id like 'demo_%'",
@@ -419,10 +401,6 @@ async function resetDemoFixtures(client, target) {
   await client.query(
     "delete from sessions where id = $1 or token = $2",
     [targetSession.id, targetSession.token],
-  );
-  await client.query(
-    "delete from verifications where id = $1",
-    ["demo_verification_target"],
   );
   await client.query(
     "delete from muted_phrases where id like 'demo_%' and profile_id = $1",
@@ -515,49 +493,6 @@ async function insertDemoSessions({ client, now, target }) {
       [user.sessionId, expiresAt, user.sessionToken, now, user.id],
     );
   }
-}
-
-async function insertDemoMagicLinks({ appUrl, client, now, target }) {
-  const expiresAt = addDays(now, 30);
-  const links = [
-    {
-      id: "demo_verification_target",
-      email: target.email,
-      name: target.name,
-      token: targetSession.magicToken,
-    },
-    ...Object.values(demoUsers).map((user) => ({
-      id: `demo_verification_${user.id.replace("demo_user_", "")}`,
-      email: user.email,
-      name: user.name,
-      token: user.magicToken,
-    })),
-  ];
-
-  for (const link of links) {
-    await client.query(
-      `
-        insert into verifications (
-          id,
-          identifier,
-          value,
-          expires_at,
-          created_at,
-          updated_at
-        )
-        values ($1, $2, $3, $4, $5, $5)
-      `,
-      [
-        link.id,
-        hashMagicLinkToken(link.token),
-        JSON.stringify({ email: link.email, name: link.name }),
-        expiresAt,
-        now,
-      ],
-    );
-  }
-
-  new URL(appUrl);
 }
 
 async function insertDemoProfiles({ client, now }) {
@@ -1327,11 +1262,6 @@ function getSeedSummary({ appUrl, secret, target }) {
     email: target.email,
     name: target.name,
     username: target.username,
-    loginLink: createMagicLoginLink({
-      appUrl,
-      callbackPath: targetSession.callbackPath,
-      token: targetSession.magicToken,
-    }),
     sessionCookieValue: createSignedBetterAuthSessionCookie({
       secret,
       sessionToken: targetSession.token,
@@ -1343,11 +1273,6 @@ function getSeedSummary({ appUrl, secret, target }) {
     username: user.username ?? null,
     role: user.role,
     state: user.id === demoUsers.incomplete.id ? "incomplete-profile" : user.suspensionStatus ?? "active",
-    loginLink: createMagicLoginLink({
-      appUrl,
-      callbackPath: user.callbackPath,
-      token: user.magicToken,
-    }),
     sessionCookieValue: createSignedBetterAuthSessionCookie({
       secret,
       sessionToken: user.sessionToken,
@@ -1385,14 +1310,6 @@ function getSeedSummary({ appUrl, secret, target }) {
   };
 }
 
-function createMagicLoginLink({ appUrl, callbackPath, token }) {
-  const url = new URL("/api/auth/magic-link/verify", appUrl);
-  url.searchParams.set("token", token);
-  url.searchParams.set("callbackURL", callbackPath);
-  url.searchParams.set("errorCallbackURL", "/login");
-  return url.toString();
-}
-
 function shouldBootstrapTarget(environment) {
   if (environment.DEMO_SEED_BOOTSTRAP_TARGET !== undefined) {
     return environment.DEMO_SEED_BOOTSTRAP_TARGET === "true";
@@ -1423,10 +1340,6 @@ function createSignedBetterAuthSessionCookie({ secret, sessionToken }) {
 
 function createBetterAuthSignature(value, secret) {
   return createHmac("sha256", secret).update(value).digest("base64");
-}
-
-function hashMagicLinkToken(token) {
-  return createHash("sha256").update(token).digest("base64url");
 }
 
 function hashFixtureValue(value, purpose, secret) {
