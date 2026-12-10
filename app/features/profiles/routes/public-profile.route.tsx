@@ -205,11 +205,14 @@ export function meta({ loaderData }: Route.MetaArgs) {
     return tags;
   }
 
-  const { profile } = loaderData.page;
+  const { profile, ogImageVersion } = loaderData.page;
   const title = `${profile.displayName} (@${profile.username}) | ${appName}`;
   const description =
     profile.bio ?? `Ask ${profile.displayName} a question on ${appName}.`;
-  const profileUrl = `${loaderData.app.appUrl.replace(/\/$/, "")}/${profile.username}`;
+  const baseUrl = loaderData.app.appUrl.replace(/\/$/, "");
+  const profileUrl = `${baseUrl}/${profile.username}`;
+  const ogImageUrl = `${baseUrl}/api/og/profile/${profile.username}?v=${ogImageVersion}`;
+  const ogImageAlt = `${profile.displayName} (@${profile.username}) on ${appName}`;
   const tags = [
     { title },
     { name: "description", content: description },
@@ -217,15 +220,17 @@ export function meta({ loaderData }: Route.MetaArgs) {
     { property: "og:description", content: description },
     { property: "og:type", content: "profile" },
     { property: "og:url", content: profileUrl },
-    { name: "twitter:card", content: "summary" },
+    { property: "og:image", content: ogImageUrl },
+    { property: "og:image:type", content: "image/png" },
+    { property: "og:image:width", content: "1200" },
+    { property: "og:image:height", content: "630" },
+    { property: "og:image:alt", content: ogImageAlt },
+    { name: "twitter:card", content: "summary_large_image" },
     { name: "twitter:title", content: title },
     { name: "twitter:description", content: description },
+    { name: "twitter:image", content: ogImageUrl },
+    { name: "twitter:image:alt", content: ogImageAlt },
   ];
-
-  if (profile.avatarUrl !== null) {
-    tags.push({ property: "og:image", content: profile.avatarUrl });
-    tags.push({ name: "twitter:image", content: profile.avatarUrl });
-  }
 
   const robotsMeta = createRobotsMetaTag(loaderData.app.betaNoindex);
 

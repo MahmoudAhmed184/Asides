@@ -50,6 +50,8 @@ describe("public profile route metadata", () => {
 
     const title = "Person (@person) | Asides";
     const description = "Questions, software, and thoughtful answers.";
+    const ogImageUrl = `https://app.example.com/api/og/profile/person?v=${page.ogImageVersion}`;
+    const ogImageAlt = "Person (@person) on Asides";
 
     expect(tags).toEqual(
       expect.arrayContaining([
@@ -57,19 +59,43 @@ describe("public profile route metadata", () => {
         { property: "og:description", content: description },
         { property: "og:type", content: "profile" },
         { property: "og:url", content: "https://app.example.com/person" },
-        {
-          property: "og:image",
-          content: "https://images.example.com/person.jpg",
-        },
-        { name: "twitter:card", content: "summary" },
+        { property: "og:image", content: ogImageUrl },
+        { property: "og:image:type", content: "image/png" },
+        { property: "og:image:width", content: "1200" },
+        { property: "og:image:height", content: "630" },
+        { property: "og:image:alt", content: ogImageAlt },
+        { name: "twitter:card", content: "summary_large_image" },
         { name: "twitter:title", content: title },
         { name: "twitter:description", content: description },
-        {
-          name: "twitter:image",
-          content: "https://images.example.com/person.jpg",
-        },
+        { name: "twitter:image", content: ogImageUrl },
+        { name: "twitter:image:alt", content: ogImageAlt },
       ]),
     );
+  });
+
+  it("emits dynamic OG image tags even when the profile has no avatar", () => {
+    const page = createAvailablePage();
+    const tags = createMeta({
+      app: createAppConfig(),
+      page,
+    });
+    const ogImageUrl = `https://app.example.com/api/og/profile/person?v=${page.ogImageVersion}`;
+
+    expect(tags).toContainEqual({ property: "og:image", content: ogImageUrl });
+    expect(tags).toContainEqual({ name: "twitter:image", content: ogImageUrl });
+  });
+
+  it("omits OG image tags when the profile is unavailable", () => {
+    const tags = createMeta({
+      app: createAppConfig(),
+      page: {
+        status: "unavailable",
+        username: "person",
+      },
+    });
+
+    expect(JSON.stringify(tags)).not.toContain("og:image");
+    expect(JSON.stringify(tags)).not.toContain("twitter:image");
   });
 });
 
@@ -129,6 +155,7 @@ function createAvailablePage(): Extract<
 > {
   return {
     status: "available",
+    ogImageVersion: "abc123def456",
     profile: {
       username: "person",
       displayName: "Person",
