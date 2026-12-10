@@ -52,25 +52,15 @@ Product name:
 
 First beta:
 
-- Launch as invite-only / link-access for friends.
-- Invited testers can create profiles and share them.
-- Account creation stays controlled until moderation, rate limits, and admin tools are working.
-- Invited beta users may share profile links publicly outside the friend group because external sharing is the product loop.
+- Launch as an open public beta via Google sign-in.
+- Signed-in testers can create profiles and share them.
+- Moderation, rate limits, and admin tools guard public and authenticated surfaces.
+- Beta users may share profile links publicly because external sharing is the product loop.
 
 Beta size:
 
 - Start with 20 to 50 profile owners.
 - This is enough to test the loop without creating an unmanageable moderation load.
-
-Waitlist:
-
-- Include a simple waitlist or request-access form.
-- Do not build a complex invite marketplace.
-
-Invite codes:
-
-- Use single-use invite codes or manual account approval.
-- Do not use reusable invite links for MVP because they can leak and turn the beta public too early.
 
 Domain:
 
@@ -133,8 +123,8 @@ Moderation language support:
 MVP includes:
 
 - Responsive mobile-first web app.
-- Minimal homepage and waitlist/request-access surface.
-- Invite-only / link-access friends beta.
+- Minimal homepage with sign-in CTA.
+- Open beta access via Google sign-in.
 - Public profiles with ask box.
 - Anonymous guest questions.
 - Logged-in anonymous questions.
@@ -148,8 +138,7 @@ MVP includes:
 - Follow/following.
 - Simple following feed.
 - In-app notifications.
-- Google auth primary.
-- Email magic link fallback.
+- Google auth.
 - Public username/profile system.
 - Profile deactivation and account deletion flow.
 - Creator-level moderation controls.
@@ -165,7 +154,7 @@ MVP excludes:
 - Full analytics workspace.
 - Private profiles.
 - Full-text search.
-- Email notifications beyond auth magic links.
+- Email notifications.
 - Native mobile apps.
 - Generated social story cards.
 - Public follower/following lists.
@@ -185,7 +174,6 @@ Chosen stack:
 - Auth: Better Auth.
 - Styling: Tailwind CSS.
 - Validation: Zod or Valibot.
-- Email: Resend, only for auth magic links in MVP.
 - Hosting for beta: Vercel Hobby.
 - Database hosting for beta: Supabase Postgres.
 - Rate limiting: Postgres-backed counters first.
@@ -199,7 +187,7 @@ Rationale:
 - React Router v7 Framework Mode gives the modern Remix-style model: server-rendered routes, loaders, actions, nested layouts, and progressive forms.
 - Postgres fits the relational domain: users, profiles, questions, threads, follows, likes, notifications, blocks, reports, and moderation.
 - Drizzle keeps SQL and schema close to TypeScript.
-- Better Auth owns auth/session/OAuth/magic-link mechanics, while product identity remains in domain tables.
+- Better Auth owns auth/session/Google OAuth mechanics, while product identity remains in domain tables.
 
 Design implementation:
 
@@ -217,9 +205,8 @@ Design implementation:
 
 Auth methods:
 
-- Google login is primary.
-- Email magic link is fallback.
-- No passwords in MVP.
+- Google login only.
+- No passwords or email magic links in MVP.
 
 Auth flow:
 
@@ -595,7 +582,7 @@ Like visibility:
 MVP notification channel:
 
 - In-app notifications only.
-- Email is only for auth magic links.
+- No email notifications in MVP.
 - Show notifications through an authenticated notifications page plus an unread indicator in the floating pill nav.
 
 Priority order:
@@ -735,7 +722,7 @@ Initial MVP limits:
 - Likes: 100 like/unlike actions per account per day, with burst protection.
 - Follows: 50 follows per account per day, with stricter limits for new accounts.
 - Reports: 10 reports per account per day.
-- Magic links: 5 requests per email per hour and 10 per day.
+- Google sign-in: 20 requests per IP per hour.
 - Question generation: 5 attempts per owner per 10 minutes and 25 per owner per 24 hours; failed provider attempts count.
 
 Abuse friction:
@@ -831,8 +818,6 @@ No creator analytics workspace in MVP.
 
 Still log minimal internal first-party events so the beta is measurable:
 
-- Waitlist submitted.
-- Invite accepted.
 - Profile created.
 - Profile setup completed.
 - Share clicked/copied.
@@ -870,20 +855,6 @@ Auth-owned or auth-adjacent:
   - Better Auth fields as required
   - `createdAt`
   - `deletedAt`
-
-- `inviteCodes`
-  - `id`
-  - `codeHash`
-  - `usedByUserId` nullable
-  - `usedAt` nullable
-  - `createdAt`
-  - `expiresAt` nullable
-
-- `waitlistEntries`
-  - `id`
-  - `email`
-  - `status`: `pending | invited | dismissed`
-  - `createdAt`
 
 Product identity:
 
@@ -1055,7 +1026,6 @@ Recommended route map:
 
 - `GET /`
   - Minimal product homepage with login/create-profile CTA and short explanation.
-  - May include simple waitlist/request-access form.
 
 - `GET /terms`
   - Basic Terms page before external beta.
@@ -1100,7 +1070,7 @@ Sitemap:
 Recommended route map:
 
 - `GET /login`
-  - Google primary, magic link fallback.
+  - Google sign-in.
 
 - `GET /setup`
   - Required profile setup after auth.
@@ -1247,7 +1217,6 @@ Phase 5: Beta readiness
 - Noindex beta configuration.
 - Deployment.
 - Terms and Privacy Policy pages.
-- Invite/waitlist flow.
 
 Moderation timing:
 
@@ -1339,7 +1308,7 @@ First-week beta review:
 Postponed until after the platform is working:
 
 - Creator analytics workspace.
-- Email notifications beyond auth magic links.
+- Email notifications.
 - Comments under answers.
 - Public discovery.
 - Private profiles.

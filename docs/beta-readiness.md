@@ -20,8 +20,6 @@ Required runtime values on Vercel:
 - `TRUSTED_PROXY_HOPS=1` (fallback X-Forwarded-For proxy depth)
 - `GOOGLE_CLIENT_ID`
 - `GOOGLE_CLIENT_SECRET`
-- `RESEND_API_KEY`
-- `AUTH_EMAIL_FROM`
 - `QUESTION_GENERATION_ENCRYPTION_KEYS`, a JSON object that maps positive
   numeric versions to base64-encoded 32-byte keys
 - `QUESTION_GENERATION_ACTIVE_ENCRYPTION_KEY_VERSION`, a version present in
@@ -165,7 +163,6 @@ mobile profile and inbox checks.
 External smoke still needs real service credentials:
 
 - Google OAuth sign-in
-- Resend magic-link delivery
 - Vercel preview and production routing
 - Supabase branch migration on the target deployment
 - A dedicated non-production Gemini project and API key
@@ -223,9 +220,8 @@ must report zero horizontal overflow and no console, page, or server errors.
 Vercel runs `/api/cron/cleanup` daily at 03:00 UTC. The route requires the
 `Authorization: Bearer $CRON_SECRET` header and uses `DIRECT_DATABASE_URL` (or
 the runtime database URL as a fallback). It anonymizes expired deletion
-requests, deletes expired notifications and stale rate-limit counters, releases
-failed-signup invite claims after 30 minutes, and scrubs expired question safety
-metadata. Configure the same `CRON_SECRET` in
+requests, deletes expired notifications and stale rate-limit counters, and
+scrubs expired question safety metadata. Configure the same `CRON_SECRET` in
 the Vercel project before enabling the beta; a missing secret causes production
 startup validation to fail.
 
