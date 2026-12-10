@@ -12,7 +12,7 @@
     "lint": "react-router typegen && eslint .",
     "lint:fix": "react-router typegen && eslint . --fix",
     "test": "react-router typegen && vitest run",
-    "test:postgres": "vitest run scripts/question-generation-postgres.integration.test.mjs",
+    "test:postgres": "vitest run scripts/question-generation-postgres.integration.test.mjs scripts/realtime-notifications-postgres.integration.test.mjs",
     "test:watch": "react-router typegen && vitest",
     "test:e2e": "playwright test",
     "db:local:up": "docker compose up -d postgres",
@@ -38,6 +38,8 @@
     "@react-router/node": "^8.5.3",
     "@react-router/serve": "^8.5.3",
     "@resvg/resvg-wasm": "^2.6.2",
+    "@supabase/realtime-js": "2.120.0",
+    "@vercel/functions": "^3.12.3",
     "@vercel/react-router": "^1.3.7",
     "better-auth": "^1.7.29",
     "class-variance-authority": "^0.7.1",
@@ -54,6 +56,7 @@
     "sonner": "^2.0.8",
     "tailwind-merge": "^3.7.3",
     "tw-animate-css": "^1.4.0",
+    "web-push": "^4.0.0",
     "zod": "^4.6.7"
   },
   "devDependencies": {
@@ -68,6 +71,7 @@
     "@types/pg": "^8.23.1",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
+    "@types/web-push": "^3.6.4",
     "@vitejs/plugin-react": "^6.3.1",
     "auth": "^1.7.29",
     "dotenv": "^18.0.10",
