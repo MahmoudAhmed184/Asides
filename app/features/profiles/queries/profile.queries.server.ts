@@ -1,3 +1,5 @@
+import { createHash } from "node:crypto";
+
 import { and, eq, sql } from "drizzle-orm";
 
 import { getRuntimeDatabase, type RuntimeDatabase } from "~/db/client.server";
@@ -70,6 +72,7 @@ export type PublicProfilePageData =
   | {
       status: "available";
       profile: PublicProfileView;
+      ogImageVersion: string;
       ask: PublicAskState;
       askFlash: PublicAskFlash | undefined;
       timingToken: string | undefined;
@@ -197,6 +200,7 @@ export function createPublicProfilePageData({
       publishedReactionCount,
       social,
     }),
+    ogImageVersion: createProfileOgVersion(profile),
     ask,
     askFlash,
     timingToken:
@@ -375,6 +379,58 @@ function sumVisibleLikeCounts(publishedAnswers: PublicPublishedAnswer[]) {
     (total, answer) => total + (answer.like.count ?? 0),
     0,
   );
+}
+
+const PROFILE_OG_TEMPLATE_VERSION = "1";
+
+export type ProfileOgAskMode = "paused" | "anonymous" | "open";
+
+export function getProfileOgAskMode(
+  profile: Pick<
+    PublicProfile,
+    | "acceptingQuestions"
+    | "anonymousQuestionsEnabled"
+    | "askPermission"
+    | "suspensionStatus"
+  >,
+): ProfileOgAskMode {
+  if (
+    !profile.acceptingQuestions ||
+    profile.suspensionStatus === "active" ||
+    profile.askPermission === "off"
+  ) {
+    return "paused";
+  }
+
+  return profile.anonymousQuestionsEnabled ? "anonymous" : "open";
+}
+
+export function createProfileOgVersion(
+  profile: Pick<
+    PublicProfile,
+    | "username"
+    | "displayName"
+    | "bio"
+    | "avatarUrl"
+    | "acceptingQuestions"
+    | "anonymousQuestionsEnabled"
+    | "askPermission"
+    | "suspensionStatus"
+  >,
+): string {
+  return createHash("sha256")
+    .update(
+      JSON.stringify([
+        PROFILE_OG_TEMPLATE_VERSION,
+        profile.username,
+        profile.displayName,
+        profile.bio,
+        profile.avatarUrl,
+        getProfileOgAskMode(profile),
+      ]),
+    )
+    .digest("base64url")
+    .slice(0, 12);
 }
 
 const emptyPublicProfileSocialStats = {

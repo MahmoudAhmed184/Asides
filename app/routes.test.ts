@@ -24,6 +24,16 @@ describe("route config", () => {
     expect(paths.indexOf("settings/account")).toBeLessThan(usernameIndex);
   });
 
+  it("registers public API routes before the public username route", () => {
+    const paths = getRoutePaths();
+    const usernameIndex = paths.indexOf(":username");
+
+    expect(paths.indexOf("api/avatar")).toBeLessThan(usernameIndex);
+    expect(paths.indexOf("api/og/profile/:username")).toBeLessThan(
+      usernameIndex,
+    );
+  });
+
   it("registers admin routes before the public username route", () => {
     const paths = getRoutePaths();
     const usernameIndex = paths.indexOf(":username");

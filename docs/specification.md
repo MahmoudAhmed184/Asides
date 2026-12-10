@@ -805,12 +805,10 @@ Sharing target:
 Open Graph:
 
 - MVP should include strong OG metadata for profile URLs and thread URLs.
-- Profile OG metadata includes display name, username, avatar/fallback image, short bio if present, and "Ask me anything" CTA text based on anonymous settings.
+- Profile OG metadata includes display name, username, avatar/fallback image, short bio if present, and "Ask me anything" CTA text based on anonymous settings, rendered dynamically as a `1200×630` PNG social card at `/api/og/profile/:username?v=<hash>` (`summary_large_image` on X, `image/png` on Open Graph) for active profiles only.
 - Thread OG metadata includes owner display name, a safe snippet of the public answer, and the profile/avatar.
 - Thread OG metadata must not include hidden question text.
-- Do not generate dynamic OG images in MVP.
-- Use simple static/fallback OG images and metadata.
-- Generated story/social image cards are future work.
+- Thread URLs use static/avatar OG metadata; generated thread or story image cards remain future work.
 
 ## Internal Event Logging
 

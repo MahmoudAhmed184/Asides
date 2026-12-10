@@ -1,12 +1,14 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  createProfileOgVersion,
   createPublicProfilePageData,
+  getProfileOgAskMode,
   resolvePublicProfile,
   type PublicProfile,
   type PublicProfileStore,
   type PublicUsernameReservation
-} from "~/features/profiles/queries/profile.queries.server";;
+} from "~/features/profiles/queries/profile.queries.server";
 import type {
   PublicPublishedAnswer
 } from "~/features/answers/services/answer.service.server";;
@@ -252,6 +254,69 @@ describe("createPublicProfilePageData", () => {
         disabled: false,
       },
     });
+  });
+
+  it("computes a stable 12-char OG version hash that changes only when card inputs change", () => {
+    const base = createProfile({
+      bio: "Ask me anything.",
+      avatarUrl: "https://lh3.googleusercontent.com/a/avatar=s96-c",
+    });
+    const baseVersion = createProfileOgVersion(base);
+
+    expect(baseVersion).toMatch(/^[A-Za-z0-9_-]{12}$/);
+    expect(createProfileOgVersion(base)).toBe(baseVersion);
+    const nonCardUpdated: PublicProfile = {
+      ...base,
+      askPermission: "followers",
+      showFollowerCounts: false,
+      showLikeCounts: false,
+    };
+
+    expect(createProfileOgVersion(nonCardUpdated)).toBe(baseVersion);
+
+    expect(
+      createProfileOgVersion({ ...base, displayName: "Updated Name" }),
+    ).not.toBe(baseVersion);
+    expect(createProfileOgVersion({ ...base, username: "person_two" })).not.toBe(
+      baseVersion,
+    );
+    expect(createProfileOgVersion({ ...base, bio: null })).not.toBe(baseVersion);
+    expect(createProfileOgVersion({ ...base, avatarUrl: null })).not.toBe(
+      baseVersion,
+    );
+    expect(
+      createProfileOgVersion({ ...base, anonymousQuestionsEnabled: false }),
+    ).not.toBe(baseVersion);
+    expect(
+      createProfileOgVersion({ ...base, acceptingQuestions: false }),
+    ).not.toBe(baseVersion);
+    expect(
+      createProfileOgVersion({ ...base, suspensionStatus: "active" }),
+    ).not.toBe(baseVersion);
+
+    expect(getProfileOgAskMode(base)).toBe("anonymous");
+    expect(
+      getProfileOgAskMode({ ...base, anonymousQuestionsEnabled: false }),
+    ).toBe("open");
+    expect(getProfileOgAskMode({ ...base, acceptingQuestions: false })).toBe(
+      "paused",
+    );
+    expect(getProfileOgAskMode({ ...base, askPermission: "off" })).toBe(
+      "paused",
+    );
+    expect(getProfileOgAskMode({ ...base, suspensionStatus: "active" })).toBe(
+      "paused",
+    );
+
+    const page = createPublicProfilePageData({
+      askFlash: undefined,
+      profile: base,
+      session: anonymousSession,
+      now,
+    });
+    expect(page.status === "available" ? page.ogImageVersion : undefined).toBe(
+      baseVersion,
+    );
   });
 });
 

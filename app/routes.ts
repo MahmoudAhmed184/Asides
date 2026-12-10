@@ -53,6 +53,10 @@ export default [
   route("privacy", "features/legal/routes/privacy.route.tsx"),
   route("api/avatar", "features/profiles/routes/avatar.route.ts"),
   route(
+    "api/og/profile/:username",
+    "features/profiles/routes/profile-og.route.tsx",
+  ),
+  route(
     "api/notifications/unread-count",
     "features/notifications/routes/unread-count.route.ts",
   ),
