@@ -1,5 +1,6 @@
 export const QUESTION_GENERATION_MODELS = {
   auto: "auto",
+  gemini4Hydrogen: "gemini-4-hydrogen",
   gemini38Flash: "gemini-3.8-flash",
   gemini35FlashLite: "gemini-3.5-flash-lite",
 } as const;
@@ -39,6 +40,7 @@ export const QUESTION_GENERATION_DISCLOSURE_VERSION = 1;
 
 export const questionGenerationModelPreferenceValues = [
   QUESTION_GENERATION_MODELS.auto,
+  QUESTION_GENERATION_MODELS.gemini4Hydrogen,
   QUESTION_GENERATION_MODELS.gemini38Flash,
   QUESTION_GENERATION_MODELS.gemini35FlashLite,
 ] as const;
@@ -51,6 +53,7 @@ export const QUESTION_GENERATION_MODEL_LABELS: Record<
   string
 > = {
   auto: "Auto",
+  "gemini-4-hydrogen": "Gemini 4 Hydrogen",
   "gemini-3.8-flash": "Gemini 3.8 Flash",
   "gemini-3.5-flash-lite": "Gemini 3.5 Flash-Lite",
 };
