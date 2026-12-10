@@ -96,9 +96,10 @@ row-level security enabled and privileges revoked from `anon` and
 `authenticated`.
 
 If production Postgres is hosted outside Supabase (for example Neon) while
-Supabase hosts Realtime Broadcast, migration `0025` safely skips
-`realtime.messages`. In that split setup, run the Broadcast subscriber RLS
-policy once in the Supabase project's SQL Editor (do not run
+Supabase hosts Realtime Broadcast, or if `DIRECT_DATABASE_URL` connects as a
+least-privilege migration role without `USAGE` on `realtime`/`auth`, migration
+`0025` safely skips `realtime.messages`. In either setup, run the Broadcast
+subscriber RLS policy once in the Supabase project's SQL Editor (do not run
 `ALTER TABLE realtime.messages ...` because `realtime.messages` already has
 RLS enabled and is owned by `supabase_realtime_admin`), and keep Supabase
 Realtime enabled under **Project Settings -> Realtime**:
