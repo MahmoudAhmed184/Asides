@@ -96,6 +96,19 @@ export const accountSettingsSubmissionSchema = z.discriminatedUnion("intent", [
   }),
 ]);
 
+export const notificationSettingsSubmissionSchema = z.discriminatedUnion("intent", [
+  z.object({
+    intent: z.literal("save_preferences"),
+    pushQuestionsEnabled: checkboxBooleanSchema,
+    pushAnswersEnabled: checkboxBooleanSchema,
+    pushSocialEnabled: checkboxBooleanSchema,
+  }),
+  z.object({
+    intent: z.literal("remove_device"),
+    subscriptionId: z.string().trim().min(1, "Choose a device to remove.").max(128),
+  }),
+]);
+
 export type AccountAction = z.infer<
   typeof accountSettingsSubmissionSchema
 >["intent"];
@@ -116,4 +129,7 @@ export type PrivacySettingsSubmission = z.infer<
 >;
 export type AccountSettingsSubmission = z.infer<
   typeof accountSettingsSubmissionSchema
+>;
+export type NotificationSettingsSubmission = z.infer<
+  typeof notificationSettingsSubmissionSchema
 >;

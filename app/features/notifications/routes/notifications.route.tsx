@@ -18,12 +18,19 @@ import { wantsToastResult } from "~/components/shared/toast-result/toast-result"
 import { Button } from "~/components/ui/button/button";
 import { requireCompletedProfileSessionFromContext } from "~/features/auth/services/auth.service.server";
 import { NotificationList } from "~/features/notifications/components/notification-list";
+import { PushOptInBanner } from "~/features/notifications/components/push-opt-in-banner";
+import { loadPushNotificationState } from "~/features/notifications/services/push-notification.server";
+import {
+  useBroadcastSyncOnSuccess,
+  useRealtimeRouteData,
+} from "~/features/notifications/use-realtime-route-data";
 import {
   handleNotificationAction,
   loadNotifications,
   type NotificationActionResult,
 } from "~/features/notifications/services/notification.service.server";
 import { isThreadModalOnlySearchParamChange } from "~/features/threads/thread-modal";
+import { isWebPushConfigured, serverEnv } from "~/lib/env.server";
 
 interface NotificationsRouteActionData {
   notification: NotificationActionResult;
@@ -37,8 +44,24 @@ export async function loader({ context }: Route.LoaderArgs) {
     return session;
   }
 
+  const webPushEnabled = isWebPushConfigured();
+  const [page, pushState] = await Promise.all([
+    loadNotifications({ session }),
+    webPushEnabled
+      ? loadPushNotificationState({ userId: session.user.id })
+      : Promise.resolve(undefined),
+  ]);
+
   return {
-    page: await loadNotifications({ session }),
+    page,
+    push: {
+      webPushEnabled,
+      vapidPublicKey: webPushEnabled ? serverEnv.VAPID_PUBLIC_KEY : undefined,
+      registeredEndpointHashes:
+        pushState?.subscriptions.map(
+          (subscription) => subscription.endpointHash,
+        ) ?? [],
+    },
   };
 }
 
@@ -108,6 +131,17 @@ export default function NotificationsRoute({
 }: Route.ComponentProps) {
   const actionData = useActionData<typeof action>();
   const shell = useOutletContext<AppShellData>();
+  const liveLoaderData = useRealtimeRouteData({
+    href: "/notifications",
+    loaderData,
+  });
+
+  useBroadcastSyncOnSuccess(
+    actionData?.notification,
+    actionData?.notification.status === "marked_read" ||
+      actionData?.notification.status === "marked_all_read",
+  );
+
   const unreadCount = shell.unreadNotificationCount;
   const toastCopy = getNotificationToastCopy(actionData?.notification);
 
@@ -153,7 +187,13 @@ export default function NotificationsRoute({
           title="Notifications"
         />
 
-        <NotificationList notifications={loaderData.page.notifications} />
+        <PushOptInBanner
+          registeredEndpointHashes={liveLoaderData.push.registeredEndpointHashes}
+          vapidPublicKey={liveLoaderData.push.vapidPublicKey}
+          webPushEnabled={liveLoaderData.push.webPushEnabled}
+        />
+
+        <NotificationList notifications={liveLoaderData.page.notifications} />
       </div>
     </>
   );

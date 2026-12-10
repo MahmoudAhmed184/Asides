@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { CurrentSessionSummary } from "~/features/auth/services/auth.service.server";
+import type { RealtimeNotificationPublisher } from "~/features/notifications/services/realtime-publisher.server";
 import { ASK_TIMING_TOKEN_MAX_AGE_MILLISECONDS } from "~/features/profiles/services/ask-friction.service.server";
 import {
   createFollowUpTimingToken,
@@ -202,6 +203,27 @@ describe("submitThreadFollowUp", () => {
     expect(followUps.notifications).toHaveLength(1);
   });
 
+  it("emits realtime follow_up_asked only for inbox status while suppressing filtered live signals", async () => {
+    const signals: Parameters<RealtimeNotificationPublisher>[0][] = [];
+
+    await submitFollowUp({
+      publishRealtime: (signal) => signals.push(signal),
+      safetyDecider: () => "allow",
+    });
+    await submitFollowUp({
+      publishRealtime: (signal) => signals.push(signal),
+      safetyDecider: () => "filter",
+    });
+
+    expect(signals).toEqual([
+      {
+        recipientUserId: "user_1",
+        kind: "created",
+        type: "follow_up_asked",
+      },
+    ]);
+  });
+
   it("drops blocked senders and rejects rate-limited senders", async () => {
     const blocked = createFollowUpStore();
 
@@ -284,12 +306,14 @@ describe("submitThreadFollowUp", () => {
 async function submitFollowUp({
   followUpStore = createFollowUpStore().store,
   formData = createFollowUpFormData(),
+  publishRealtime,
   rateLimiter = () => Promise.resolve({ allowed: true }),
   safetyDecider = () => "allow" as const,
   session = anonymousSession,
 }: {
   followUpStore?: FollowUpStore;
   formData?: FormData;
+  publishRealtime?: RealtimeNotificationPublisher;
   rateLimiter?: (options: RateLimitOptions) => Promise<RateLimitDecision>;
   safetyDecider?: Parameters<typeof submitThreadFollowUp>[0]["safetyDecider"];
   session?: CurrentSessionSummary;
@@ -300,6 +324,7 @@ async function submitFollowUp({
     createQuestionPublicId: () => "question_public_1",
     formData,
     now,
+    ...(publishRealtime === undefined ? {} : { publishRealtime }),
     rateLimiter,
     request: createRequest(),
     safetyDecider,
@@ -368,7 +393,7 @@ function createFollowUpStore({
         notifications.push(notification);
       }
 
-      return Promise.resolve();
+      return Promise.resolve({ notificationCreated: notification !== undefined });
     },
   };
 

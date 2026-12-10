@@ -29,6 +29,10 @@ import {
   createQuestionAnsweredNotificationForQuestion,
 } from "~/features/notifications/services/notification.service.server";
 import {
+  publishNotificationSignal,
+  type RealtimeNotificationPublisher,
+} from "~/features/notifications/services/realtime-publisher.server";
+import {
   getLikeControlState,
   type LikeControlState,
 } from "~/features/social/social-controls";
@@ -113,9 +117,15 @@ export interface AnswerMutationParams {
   createThreadItemPublicId: () => string;
 }
 
+export interface CreatedAnswerNotification {
+  recipientUserId: string;
+  type: "question_answered" | "follow_up_answered";
+}
+
 export interface AnswerPublishResult {
   status: "published";
   notified: boolean;
+  createdNotifications?: CreatedAnswerNotification[] | undefined;
   threadPublicId: string;
   threadItemPublicId: string;
 }
@@ -350,6 +360,7 @@ export async function handleAnswerSubmission({
   createThreadPublicId = () => createPublicId("thr"),
   formData,
   now = new Date(),
+  publishRealtime = publishNotificationSignal,
   questionPublicId,
   session,
   store = createDrizzleAnswerStore(),
@@ -361,6 +372,7 @@ export async function handleAnswerSubmission({
   createId?: () => string;
   createThreadPublicId?: () => string;
   createThreadItemPublicId?: () => string;
+  publishRealtime?: RealtimeNotificationPublisher;
   now?: Date;
 }): Promise<AnswerActionResult> {
   const values = getAnswerFormValues(formData);
@@ -428,6 +440,19 @@ export async function handleAnswerSubmission({
   if (publish.status === "denied") {
     return deniedResult(values, publish.reason);
   }
+
+  for (const created of publish.createdNotifications ?? []) {
+    publishRealtime({
+      recipientUserId: created.recipientUserId,
+      kind: "created",
+      type: created.type,
+    });
+  }
+
+  publishRealtime({
+    recipientUserId: session.user.id,
+    kind: "sync",
+  });
 
   return {
     status: "published",
@@ -630,6 +655,7 @@ export function createDrizzleAnswerStore(
           })
           .where(eq(questions.id, params.question.id));
 
+        const createdNotifications: CreatedAnswerNotification[] = [];
         const notification = firstPublish
           ? createQuestionAnsweredNotificationForQuestion({
               actorUserId: params.actorUserId,
@@ -642,14 +668,22 @@ export function createDrizzleAnswerStore(
           : undefined;
 
         if (notification !== undefined) {
-          await transaction
+          const [inserted] = await transaction
             .insert(notifications)
             .values(notification)
-            .onConflictDoNothing();
+            .onConflictDoNothing()
+            .returning({ recipientUserId: notifications.recipientUserId });
+
+          if (inserted !== undefined) {
+            createdNotifications.push({
+              recipientUserId: inserted.recipientUserId,
+              type: "question_answered",
+            });
+          }
         }
 
         if (firstPublish && isFollowUpQuestion(params.question)) {
-          await createFollowUpAnsweredNotifications({
+          const followUpCreated = await createFollowUpAnsweredNotifications({
             currentAskerUserId: params.question.askerUserId,
             item,
             now: params.now,
@@ -658,11 +692,13 @@ export function createDrizzleAnswerStore(
             thread,
             transaction,
           });
+          createdNotifications.push(...followUpCreated);
         }
 
         return {
           status: "published",
           notified: notification !== undefined,
+          createdNotifications,
           threadPublicId: thread.publicId,
           threadItemPublicId: item.publicId,
         };
@@ -1008,9 +1044,10 @@ async function createFollowUpAnsweredNotifications({
     threadId: thread.id,
     transaction,
   });
+  const createdNotifications: CreatedAnswerNotification[] = [];
 
   for (const recipientUserId of participantUserIds) {
-    await transaction
+    const [inserted] = await transaction
       .insert(notifications)
       .values(
         createFollowUpAnsweredNotification({
@@ -1023,8 +1060,18 @@ async function createFollowUpAnsweredNotifications({
           now,
         }),
       )
-      .onConflictDoNothing();
+      .onConflictDoNothing()
+      .returning({ recipientUserId: notifications.recipientUserId });
+
+    if (inserted !== undefined) {
+      createdNotifications.push({
+        recipientUserId: inserted.recipientUserId,
+        type: "follow_up_answered",
+      });
+    }
   }
+
+  return createdNotifications;
 }
 
 async function findFollowUpAnsweredRecipientUserIds({

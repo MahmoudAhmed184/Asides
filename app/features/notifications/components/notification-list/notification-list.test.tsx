@@ -52,6 +52,41 @@ describe("NotificationList", () => {
     expect(screen.queryByRole("link", { name: /liker/i })).not.toBeInTheDocument();
   });
 
+  it("renders question_received copy with Answer modal link for inbox items and Inbox fallback for filtered items", async () => {
+    const { router } = renderNotificationList({
+      notifications: [
+        createNotificationView({
+          id: "notif_inbox_question",
+          type: "question_received",
+          actor: undefined,
+          isRead: true,
+          targetHref: "/answer/qst_1",
+        }),
+        createNotificationView({
+          id: "notif_filtered_question",
+          type: "question_received",
+          actor: undefined,
+          targetHref: "/filtered",
+        }),
+      ],
+    });
+
+    expect(screen.getAllByText("You received a new question.")).toHaveLength(2);
+    const answerLink = screen.getByRole("link", { name: "Answer" });
+    expect(answerLink).toHaveAttribute("href", "/answer/qst_1");
+    expect(screen.getByRole("link", { name: "Inbox" })).toHaveAttribute(
+      "href",
+      "/filtered",
+    );
+
+    fireEvent.click(answerLink);
+
+    await waitFor(() => {
+      expect(router.state.location.search).toBe("?answerQuestionId=qst_1");
+    });
+    expect(router.state.location.mask?.pathname).toBe("/answer/qst_1");
+  });
+
   it("opens thread notifications with contextual modal params", async () => {
     const { router } = renderNotificationList({
       notifications: [

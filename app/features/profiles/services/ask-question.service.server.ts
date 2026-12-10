@@ -2,8 +2,16 @@ import type { ZodError } from "zod";
 import { and, eq, or, type SQL } from "drizzle-orm";
 
 import { getRuntimeDatabase, type RuntimeDatabase } from "~/db/client.server";
-import { blocks, mutedPhrases, questions } from "~/db/schema";
+import { blocks, mutedPhrases, notifications, questions } from "~/db/schema";
 import type { CurrentSessionSummary } from "~/features/auth/services/auth.service.server";
+import {
+  createQuestionReceivedNotification,
+  type QuestionReceivedNotification,
+} from "~/features/notifications/services/notification.service.server";
+import {
+  publishNotificationSignal,
+  type RealtimeNotificationPublisher,
+} from "~/features/notifications/services/realtime-publisher.server";
 import { normalizeQuestionGenerationText } from "~/features/question-generation/question-generation-normalize";
 import { normalizeMutedPhrase } from "~/features/moderation/validations/moderation.validations";
 import {
@@ -93,7 +101,10 @@ export interface NewPublicQuestion {
 }
 
 export interface PublicQuestionStore {
-  createQuestion(question: NewPublicQuestion): Promise<void>;
+  createQuestion(params: {
+    question: NewPublicQuestion;
+    notification?: QuestionReceivedNotification | undefined;
+  }): Promise<{ notificationCreated: boolean }>;
 }
 
 export type QuestionSafetyDecision = "allow" | "filter" | "drop";
@@ -121,11 +132,13 @@ type RateLimitCheck = typeof checkRateLimit;
 
 export async function submitPublicQuestion({
   createId = createDatabaseId,
+  createNotificationId = createDatabaseId,
   createQuestionPublicId = () => createPublicId("qst"),
   formData,
   minimumSubmitMilliseconds,
   now = new Date(),
   profileStore,
+  publishRealtime = publishNotificationSignal,
   rateLimiter = checkRateLimit,
   request,
   safetyDecider = decideQuestionSafety,
@@ -146,7 +159,9 @@ export async function submitPublicQuestion({
       ) => Promise<QuestionSafetyDecision> | QuestionSafetyDecision)
     | undefined;
   createId?: (() => string) | undefined;
+  createNotificationId?: (() => string) | undefined;
   createQuestionPublicId?: (() => string) | undefined;
+  publishRealtime?: RealtimeNotificationPublisher | undefined;
   now?: Date | undefined;
   minimumSubmitMilliseconds?: number | undefined;
 }): Promise<PublicQuestionSubmissionResult> {
@@ -276,20 +291,40 @@ export async function submitPublicQuestion({
   }
 
   const publicId = createQuestionPublicId();
+  const question = createNewPublicQuestion({
+    id: createId(),
+    publicId,
+    identityMode: permission.identityMode,
+    profile: resolution.profile,
+    requestInfo,
+    session,
+    status: safetyDecision === "filter" ? "filtered" : "inbox",
+    text: parsed.value.question,
+    now,
+  });
+  const notification = createQuestionReceivedNotification({
+    id: createNotificationId(),
+    recipientUserId: question.recipientUserId,
+    askerUserId: question.askerUserId,
+    identityMode: question.identityMode,
+    questionId: question.id,
+    questionStatus: question.status,
+    now,
+  });
 
-  await store.createQuestion(
-    createNewPublicQuestion({
-      id: createId(),
-      publicId,
-      identityMode: permission.identityMode,
-      profile: resolution.profile,
-      requestInfo,
-      session,
-      status: safetyDecision === "filter" ? "filtered" : "inbox",
-      text: parsed.value.question,
-      now,
-    }),
-  );
+  const creation = await store.createQuestion({ question, notification });
+
+  if (
+    notification !== undefined &&
+    question.status === "inbox" &&
+    creation.notificationCreated
+  ) {
+    publishRealtime({
+      recipientUserId: question.recipientUserId,
+      kind: "created",
+      type: "question_received",
+    });
+  }
 
   return {
     status: "created",
@@ -395,8 +430,22 @@ export function createDrizzlePublicQuestionStore(
   database: RuntimeDatabase = getRuntimeDatabase(),
 ): PublicQuestionStore {
   return {
-    async createQuestion(question) {
-      await database.insert(questions).values(question);
+    async createQuestion({ notification, question }) {
+      return database.transaction(async (transaction) => {
+        await transaction.insert(questions).values(question);
+
+        if (notification === undefined) {
+          return { notificationCreated: false };
+        }
+
+        const [inserted] = await transaction
+          .insert(notifications)
+          .values(notification)
+          .onConflictDoNothing()
+          .returning({ id: notifications.id });
+
+        return { notificationCreated: inserted !== undefined };
+      });
     },
   };
 }

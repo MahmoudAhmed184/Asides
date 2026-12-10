@@ -5,6 +5,7 @@ import { getRuntimeDatabase, type RuntimeDatabase } from "~/db/client.server";
 import {
   blocks,
   follows,
+  notifications,
   questions,
   reports,
   threadItems,
@@ -12,7 +13,11 @@ import {
 } from "~/db/schema";
 import type {
   CompletedProfileSessionSummary
-} from "~/features/auth/services/auth.service.server";;
+} from "~/features/auth/services/auth.service.server";
+import {
+  publishNotificationSignal,
+  type RealtimeNotificationPublisher,
+} from "~/features/notifications/services/realtime-publisher.server";
 import {
   inboxActionFormSchema,
   reportReasonValues,
@@ -151,6 +156,7 @@ export async function handleInboxAction({
   createId = createDatabaseId,
   formData,
   now = new Date(),
+  publishRealtime = publishNotificationSignal,
   session,
   store = createDrizzleInboxActionStore(),
 }: {
@@ -158,6 +164,7 @@ export async function handleInboxAction({
   session: CompletedProfileSessionSummary;
   store?: InboxActionStore;
   createId?: () => string;
+  publishRealtime?: RealtimeNotificationPublisher;
   now?: Date;
 }): Promise<InboxActionResult> {
   const values = getInboxActionFormValues(formData);
@@ -192,6 +199,7 @@ export async function handleInboxAction({
     createId,
     form: parsed.value,
     now,
+    publishRealtime,
     question: question.question,
     session,
     store,
@@ -270,6 +278,15 @@ export function createDrizzleInboxActionStore(
               eq(threads.status, "draft"),
             ),
           );
+
+        await transaction
+          .delete(notifications)
+          .where(
+            and(
+              eq(notifications.questionId, questionId),
+              isNull(notifications.readAt),
+            ),
+          );
       });
     },
     async restoreFilteredQuestion({ questionId, updatedAt }) {
@@ -330,6 +347,7 @@ async function executeInboxAction({
   createId,
   form,
   now,
+  publishRealtime,
   question,
   session,
   store,
@@ -338,6 +356,7 @@ async function executeInboxAction({
   createId: () => string;
   form: InboxActionFormSubmission;
   now: Date;
+  publishRealtime: RealtimeNotificationPublisher;
   question: InboxActionQuestion;
   session: CompletedProfileSessionSummary;
   store: InboxActionStore;
@@ -348,6 +367,10 @@ async function executeInboxAction({
       questionId: question.id,
       deletedAt: now,
       deletedBy: "recipient",
+    });
+    publishRealtime({
+      recipientUserId: session.user.id,
+      kind: "sync",
     });
 
     return {
@@ -364,6 +387,10 @@ async function executeInboxAction({
     await store.restoreFilteredQuestion({
       questionId: question.id,
       updatedAt: now,
+    });
+    publishRealtime({
+      recipientUserId: session.user.id,
+      kind: "sync",
     });
 
     return {

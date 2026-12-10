@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { CompletedProfileSessionSummary } from "~/features/auth/services/auth.service.server";
+import type { RealtimeNotificationPublisher } from "~/features/notifications/services/realtime-publisher.server";
 import {
   handleFollowAction,
   type FollowActionStore,
@@ -60,6 +61,42 @@ describe("like actions", () => {
         actorUserId: "user_actor",
         ownerUserId: "user_owner",
         threadItemId: "item_1",
+      },
+    ]);
+  });
+
+  it("emits answer_liked and profile_followed realtime signals only when notifications are created", async () => {
+    const signals: Parameters<RealtimeNotificationPublisher>[0][] = [];
+    const likes = createLikeStore();
+    const follows = createFollowStore();
+
+    await submitLike({
+      publishRealtime: (signal) => signals.push(signal),
+      store: likes.store,
+    });
+    await submitLike({
+      publishRealtime: (signal) => signals.push(signal),
+      store: likes.store,
+    });
+    await submitFollow({
+      publishRealtime: (signal) => signals.push(signal),
+      store: follows.store,
+    });
+    await submitFollow({
+      publishRealtime: (signal) => signals.push(signal),
+      store: follows.store,
+    });
+
+    expect(signals).toEqual([
+      {
+        recipientUserId: "user_owner",
+        kind: "created",
+        type: "answer_liked",
+      },
+      {
+        recipientUserId: "user_target",
+        kind: "created",
+        type: "profile_followed",
       },
     ]);
   });
@@ -360,11 +397,13 @@ describe("social feed", () => {
 
 async function submitLike({
   intent = "like",
+  publishRealtime,
   session = completedSession,
   store,
   rateLimiter,
 }: {
   intent?: "like" | "unlike";
+  publishRealtime?: RealtimeNotificationPublisher;
   session?: CompletedProfileSessionSummary;
   store: LikeActionStore;
   rateLimiter?: (options: RateLimitOptions) => Promise<RateLimitDecision>;
@@ -379,6 +418,7 @@ async function submitLike({
     createId: () => "notification_1",
     formData,
     now,
+    ...(publishRealtime === undefined ? {} : { publishRealtime }),
     session,
     store,
     ...(rateLimiter === undefined ? {} : { rateLimiter }),
@@ -476,12 +516,14 @@ function createLikeableAnswer(
 
 async function submitFollow({
   intent = "follow",
+  publishRealtime,
   session = completedSession,
   store,
   username = "target",
   rateLimiter,
 }: {
   intent?: "follow" | "unfollow";
+  publishRealtime?: RealtimeNotificationPublisher;
   session?: CompletedProfileSessionSummary;
   store: FollowActionStore;
   username?: string;
@@ -497,6 +539,7 @@ async function submitFollow({
     createId: () => "notification_1",
     formData,
     now,
+    ...(publishRealtime === undefined ? {} : { publishRealtime }),
     session,
     store,
     ...(rateLimiter === undefined ? {} : { rateLimiter }),

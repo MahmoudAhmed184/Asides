@@ -17,6 +17,10 @@ import {
   createFollowUpAskedNotification,
   type FollowUpAskedNotification,
 } from "~/features/notifications/services/notification.service.server";
+import {
+  publishNotificationSignal,
+  type RealtimeNotificationPublisher,
+} from "~/features/notifications/services/realtime-publisher.server";
 import type { QuestionIdentityMode } from "~/features/profiles/services/ask-permissions.service.server";
 import {
   ASK_MINIMUM_SUBMIT_MILLISECONDS,
@@ -211,7 +215,7 @@ export interface FollowUpStore {
   createFollowUpQuestion(params: {
     question: NewFollowUpQuestion;
     notification: NewFollowUpNotification | undefined;
-  }): Promise<void>;
+  }): Promise<{ notificationCreated: boolean }>;
 }
 
 type RateLimitCheck = typeof checkRateLimit;
@@ -295,6 +299,7 @@ export async function submitThreadFollowUp({
   formData,
   minimumSubmitMilliseconds,
   now = new Date(),
+  publishRealtime = publishNotificationSignal,
   rateLimiter = checkRateLimit,
   request,
   safetyDecider = decideQuestionSafety,
@@ -318,6 +323,7 @@ export async function submitThreadFollowUp({
   createId?: (() => string) | undefined;
   createQuestionPublicId?: (() => string) | undefined;
   createNotificationId?: (() => string) | undefined;
+  publishRealtime?: RealtimeNotificationPublisher | undefined;
   now?: Date | undefined;
   minimumSubmitMilliseconds?: number | undefined;
 }): Promise<FollowUpSubmissionResult> {
@@ -450,17 +456,30 @@ export async function submitThreadFollowUp({
     thread,
   });
 
-  await store.createFollowUpQuestion({
-    question,
-    notification: createFollowUpAskedNotification({
-      id: createNotificationId(),
-      recipientUserId: thread.ownerUserId,
-      actorUserId: session.status === "authenticated" ? session.user.id : null,
-      threadId: thread.id,
-      questionId: question.id,
-      now,
-    }),
+  const notification = createFollowUpAskedNotification({
+    id: createNotificationId(),
+    recipientUserId: thread.ownerUserId,
+    actorUserId: session.status === "authenticated" ? session.user.id : null,
+    threadId: thread.id,
+    questionId: question.id,
+    now,
   });
+  const creation = await store.createFollowUpQuestion({
+    question,
+    notification,
+  });
+
+  if (
+    notification !== undefined &&
+    question.status === "inbox" &&
+    creation.notificationCreated
+  ) {
+    publishRealtime({
+      recipientUserId: thread.ownerUserId,
+      kind: "created",
+      type: "follow_up_asked",
+    });
+  }
 
   return {
     status: "created",
@@ -539,15 +558,20 @@ export function createDrizzleFollowUpStore(
       }));
     },
     async createFollowUpQuestion({ notification, question }) {
-      await database.transaction(async (transaction) => {
+      return database.transaction(async (transaction) => {
         await transaction.insert(questions).values(question);
 
-        if (notification !== undefined) {
-          await transaction
-            .insert(notifications)
-            .values(notification)
-            .onConflictDoNothing();
+        if (notification === undefined) {
+          return { notificationCreated: false };
         }
+
+        const [inserted] = await transaction
+          .insert(notifications)
+          .values(notification)
+          .onConflictDoNothing()
+          .returning({ id: notifications.id });
+
+        return { notificationCreated: inserted !== undefined };
       });
     },
   };

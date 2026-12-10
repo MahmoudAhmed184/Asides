@@ -7,6 +7,10 @@ import type {
 } from "~/features/auth/services/auth.service.server";;
 import { createProfileFollowedNotification } from "~/features/notifications/services/notification.service.server";
 import {
+  publishNotificationSignal,
+  type RealtimeNotificationPublisher,
+} from "~/features/notifications/services/realtime-publisher.server";
+import {
   followActionSchema,
   followIntentValues,
   getSafeReturnTo,
@@ -102,6 +106,7 @@ export async function handleFollowAction({
   createId = createDatabaseId,
   formData,
   now = new Date(),
+  publishRealtime = publishNotificationSignal,
   session,
   store = createDrizzleFollowActionStore(),
   rateLimiter = checkRateLimit,
@@ -111,6 +116,7 @@ export async function handleFollowAction({
   store?: FollowActionStore;
   createId?: () => string;
   now?: Date;
+  publishRealtime?: RealtimeNotificationPublisher;
   rateLimiter?: (options: RateLimitOptions) => Promise<RateLimitDecision>;
 }): Promise<FollowActionResult> {
   const values = getFollowActionFormValues(formData);
@@ -151,6 +157,7 @@ export async function handleFollowAction({
     createId,
     form: parsed.value,
     now,
+    publishRealtime,
     session,
     store,
     target: target.profile,
@@ -280,6 +287,7 @@ async function mutateFollow({
   createId,
   form,
   now,
+  publishRealtime,
   session,
   store,
   target,
@@ -287,6 +295,7 @@ async function mutateFollow({
   createId: () => string;
   form: FollowActionSubmission;
   now: Date;
+  publishRealtime: RealtimeNotificationPublisher;
   session: CompletedProfileSessionSummary;
   store: FollowActionStore;
   target: FollowTargetProfile;
@@ -302,7 +311,15 @@ async function mutateFollow({
     });
   }
 
-  await store.followProfile(params);
+  const mutation = await store.followProfile(params);
+
+  if (mutation.notificationCreated) {
+    publishRealtime({
+      recipientUserId: target.userId,
+      kind: "created",
+      type: "profile_followed",
+    });
+  }
 
   return successResult({
     form,

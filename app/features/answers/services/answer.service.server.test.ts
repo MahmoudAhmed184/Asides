@@ -6,6 +6,7 @@ import {
   decodePublicAnswerCursor,
   PUBLIC_PROFILE_ANSWER_PAGE_SIZE,
   handleAnswerSubmission,
+  type CreatedAnswerNotification,
   isConcurrentAnswerPublishConflict,
   loadAnswerEditor,
   loadDraftAnswers,
@@ -18,6 +19,7 @@ import {
 } from "~/features/answers/services/answer.service.server";
 import type { QuestionTextMode } from "~/features/answers/validations/answer.validations";
 import type { CompletedProfileSessionSummary } from "~/features/auth/services/auth.service.server";
+import type { RealtimeNotificationPublisher } from "~/features/notifications/services/realtime-publisher.server";
 import type { FollowUpPermission } from "~/features/settings/validations/settings.validations";
 
 const now = new Date("2026-05-31T12:00:00.000Z");
@@ -505,6 +507,53 @@ describe("answer workflows", () => {
         type: "follow_up_answered",
       }),
     ]);
+
+    const realtimeSignals: Parameters<RealtimeNotificationPublisher>[0][] = [];
+    const followUpPublishStore = createAnswerStore({
+      items: [createThreadItem()],
+      participantUserIds: ["user_initial", "user_other"],
+      question: createFollowUpQuestion({
+        askerUserId: "user_current",
+        askerProfileId: "profile_current",
+        identityMode: "account_anonymous",
+      }),
+      thread: createThread(),
+    });
+    await submitAnswer({
+      formData: createAnswerFormData({
+        intent: "publish",
+        answerText: "Follow-up realtime answer",
+      }),
+      ids: [
+        "item_follow_up_2",
+        "notification_answered_2",
+        "notification_participant_3",
+        "notification_participant_4",
+      ],
+      publishRealtime: (signal) => realtimeSignals.push(signal),
+      store: followUpPublishStore.store,
+    });
+    expect(realtimeSignals).toEqual([
+      {
+        recipientUserId: "user_current",
+        kind: "created",
+        type: "question_answered",
+      },
+      {
+        recipientUserId: "user_initial",
+        kind: "created",
+        type: "follow_up_answered",
+      },
+      {
+        recipientUserId: "user_other",
+        kind: "created",
+        type: "follow_up_answered",
+      },
+      {
+        recipientUserId: "user_1",
+        kind: "sync",
+      },
+    ]);
   });
 
   it("rejects other-owner and deleted questions without leaking existence", async () => {
@@ -838,11 +887,13 @@ describe("createPublicPublishedAnswerPage", () => {
 async function submitAnswer({
   formData,
   ids = ["thread_id_1", "item_id_1", "notification_id_1"],
+  publishRealtime,
   session = completedSession,
   store,
 }: {
   formData: FormData;
   ids?: string[];
+  publishRealtime?: RealtimeNotificationPublisher;
   session?: CompletedProfileSessionSummary;
   store: AnswerStore;
 }) {
@@ -856,6 +907,7 @@ async function submitAnswer({
     createThreadPublicId: () => threadPublicIds.shift() ?? "thr_extra",
     formData,
     now,
+    ...(publishRealtime === undefined ? {} : { publishRealtime }),
     questionPublicId: "qst_1",
     session,
     store,
@@ -1082,6 +1134,8 @@ function createAnswerStore({
       question.threadFollowUpPermissionOverride =
         thread.followUpPermissionOverride;
 
+      const createdNotifications: CreatedAnswerNotification[] = [];
+
       if (
         firstPublish &&
         question.askerUserId !== null &&
@@ -1102,6 +1156,10 @@ function createAnswerStore({
           readAt: null,
           createdAt: params.now,
           expiresAt: addDays(params.now, 180),
+        });
+        createdNotifications.push({
+          recipientUserId: question.askerUserId,
+          type: "question_answered",
         });
       }
 
@@ -1124,12 +1182,17 @@ function createAnswerStore({
             createdAt: params.now,
             expiresAt: addDays(params.now, 180),
           });
+          createdNotifications.push({
+            recipientUserId,
+            type: "follow_up_answered",
+          });
         }
       }
 
       return Promise.resolve({
         status: "published",
         notified: firstPublish && question.askerUserId !== null,
+        createdNotifications,
         threadPublicId: thread.publicId,
         threadItemPublicId: published.item.publicId,
       });

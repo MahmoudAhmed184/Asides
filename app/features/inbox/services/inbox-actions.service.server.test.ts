@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 
 import type {
   CompletedProfileSessionSummary
-} from "~/features/auth/services/auth.service.server";;
+} from "~/features/auth/services/auth.service.server";
+import type { RealtimeNotificationPublisher } from "~/features/notifications/services/realtime-publisher.server";
 import {
   handleInboxAction,
   type InboxActionQuestion,
@@ -348,16 +349,40 @@ describe("handleInboxAction", () => {
     expect(inbox.blocks).toEqual([]);
   });
 
+  it("emits sync signals on recipient delete and restore", async () => {
+    const signals: Parameters<RealtimeNotificationPublisher>[0][] = [];
+    const inbox = createInboxActionStore({
+      question: createQuestion({ status: "filtered" }),
+    });
+
+    await submitInboxAction({
+      formData: createActionFormData({ intent: "restore" }),
+      publishRealtime: (signal) => signals.push(signal),
+      store: inbox.store,
+    });
+    await submitInboxAction({
+      formData: createActionFormData({ intent: "delete" }),
+      publishRealtime: (signal) => signals.push(signal),
+      store: inbox.store,
+    });
+
+    expect(signals).toEqual([
+      { recipientUserId: "user_1", kind: "sync" },
+      { recipientUserId: "user_1", kind: "sync" },
+    ]);
+  });
 });
 
 async function submitInboxAction({
   createIds = ["id_1", "id_2", "id_3"],
   formData,
+  publishRealtime,
   session = completedSession,
   store,
 }: {
   createIds?: string[];
   formData: FormData;
+  publishRealtime?: RealtimeNotificationPublisher;
   session?: CompletedProfileSessionSummary;
   store: InboxActionStore;
 }) {
@@ -365,6 +390,7 @@ async function submitInboxAction({
     createId: () => createIds.shift() ?? "extra_id",
     formData,
     now,
+    ...(publishRealtime === undefined ? {} : { publishRealtime }),
     session,
     store,
   });

@@ -171,6 +171,7 @@ const nonShellMutatingActionExactPathnames = new Set([
   "/likes",
   "/follows",
   "/reports",
+  "/settings/notifications",
   "/settings/privacy",
   "/settings/safety",
   "/settings/question-generation",
@@ -395,6 +396,10 @@ export function Layout({ children }: { children: ReactNode }) {
       <head>
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <meta name="theme-color" content="#4c2882" />
+        <link href="/favicon.ico" rel="icon" />
+        <link href="/apple-touch-icon.png" rel="apple-touch-icon" />
+        <link href="/manifest.webmanifest" rel="manifest" />
         <script dangerouslySetInnerHTML={{ __html: themeBootstrapScript }} />
         <Meta />
         <Links />
@@ -479,6 +484,8 @@ export default function App({ loaderData }: Route.ComponentProps) {
         <Suspense fallback={null}>
           <LazyAppShellNavigationHost
             onUnreadCountChange={handleUnreadCountChange}
+            realtimeDevStreamEnabled={loaderData.app.realtimeDevStreamEnabled}
+            realtimeEnabled={loaderData.app.realtimeEnabled}
           />
         </Suspense>
       )}

@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 
 import type {
   AuthenticatedSessionSummary
-} from "~/features/auth/services/auth.service.server";;
+} from "~/features/auth/services/auth.service.server";
+import type { RealtimeNotificationPublisher } from "~/features/notifications/services/realtime-publisher.server";
 import {
   anonymizeOwnQuestion,
   deleteOwnQuestion,
@@ -116,6 +117,33 @@ describe("deleteOwnQuestion", () => {
 
     expect(result).toEqual({ status: "updated" });
     expect(regret.deleted).toEqual([{ questionId: "question_1", now }]);
+  });
+
+  it("emits silent sync signals to the recipient on regret delete and anonymize", async () => {
+    const signals: Parameters<RealtimeNotificationPublisher>[0][] = [];
+    const regret = createRegretStore({
+      question: createQuestion({ recipientUserId: "user_recipient" }),
+    });
+
+    await anonymizeOwnQuestion({
+      publicId: "qst_1",
+      publishRealtime: (signal) => signals.push(signal),
+      session: completedSession,
+      store: regret.store,
+      now,
+    });
+    await deleteOwnQuestion({
+      publicId: "qst_1",
+      publishRealtime: (signal) => signals.push(signal),
+      session: completedSession,
+      store: regret.store,
+      now,
+    });
+
+    expect(signals).toEqual([
+      { recipientUserId: "user_recipient", kind: "sync" },
+      { recipientUserId: "user_recipient", kind: "sync" },
+    ]);
   });
 
   it("denies draft and answered questions", async () => {

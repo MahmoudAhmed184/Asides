@@ -5,6 +5,8 @@ import {
   ASK_TIMING_TOKEN_MAX_AGE_MILLISECONDS,
   createAskTimingToken,
 } from "~/features/profiles/services/ask-friction.service.server";
+import type { QuestionReceivedNotification } from "~/features/notifications/services/notification.service.server";
+import type { RealtimeNotificationPublisher } from "~/features/notifications/services/realtime-publisher.server";
 import {
   decideQuestionSafety,
   getPublicAskFlashForResult,
@@ -442,6 +444,89 @@ describe("submitPublicQuestion", () => {
       status: "created",
     });
     expect(questions.created[0]?.status).toBe("filtered");
+    expect(questions.notifications).toEqual([]);
+  });
+
+  it("creates question_received notifications for inbox asks while protecting anonymity and suppressing self-asks", async () => {
+    const guestStore = createQuestionStore();
+    await submitQuestion({
+      questionStore: guestStore.store,
+      session: anonymousSession,
+    });
+    expect(guestStore.notifications).toEqual([
+      expect.objectContaining({
+        id: "notification_1",
+        recipientUserId: "user_1",
+        type: "question_received",
+        actorUserId: null,
+        questionId: "question_1",
+      }),
+    ]);
+
+    const accountAnonStore = createQuestionStore();
+    await submitQuestion({
+      formData: createQuestionFormData({ identityMode: "anonymous" }),
+      questionStore: accountAnonStore.store,
+      session: completedSession,
+    });
+    expect(accountAnonStore.notifications).toEqual([
+      expect.objectContaining({
+        recipientUserId: "user_1",
+        type: "question_received",
+        actorUserId: null,
+        questionId: "question_1",
+      }),
+    ]);
+
+    const attributedStore = createQuestionStore();
+    await submitQuestion({
+      formData: createQuestionFormData({ identityMode: "attributed" }),
+      questionStore: attributedStore.store,
+      session: completedSession,
+    });
+    expect(attributedStore.notifications).toEqual([
+      expect.objectContaining({
+        recipientUserId: "user_1",
+        type: "question_received",
+        actorUserId: "user_2",
+        questionId: "question_1",
+      }),
+    ]);
+
+    const selfStore = createQuestionStore();
+    await submitQuestion({
+      formData: createQuestionFormData({ identityMode: "attributed" }),
+      questionStore: selfStore.store,
+      session: ownerSession,
+    });
+    expect(selfStore.created).toHaveLength(1);
+    expect(selfStore.notifications).toEqual([]);
+  });
+
+  it("emits realtime question_received signals only for inbox notifications after commit", async () => {
+    const signals: Parameters<RealtimeNotificationPublisher>[0][] = [];
+
+    await submitQuestion({
+      publishRealtime: (signal) => signals.push(signal),
+      session: anonymousSession,
+    });
+    await submitQuestion({
+      publishRealtime: (signal) => signals.push(signal),
+      safetyDecider: () => "filter",
+      session: anonymousSession,
+    });
+    await submitQuestion({
+      publishRealtime: (signal) => signals.push(signal),
+      session: ownerSession,
+    });
+
+    expect(signals).toEqual([
+      {
+        recipientUserId: "user_1",
+        kind: "created",
+        type: "question_received",
+      },
+    ]);
   });
 });
 
@@ -462,6 +547,7 @@ describe("decideQuestionSafety", () => {
 async function submitQuestion({
   formData = createQuestionFormData(),
   profile = createProfile(),
+  publishRealtime,
   questionStore = createQuestionStore().store,
   rateLimiter = () => Promise.resolve({ allowed: true }),
   safetyDecider,
@@ -470,6 +556,7 @@ async function submitQuestion({
 }: {
   formData?: FormData;
   profile?: PublicProfile;
+  publishRealtime?: RealtimeNotificationPublisher;
   questionStore?: PublicQuestionStore;
   rateLimiter?: (options: RateLimitOptions) => Promise<RateLimitDecision>;
   safetyDecider?: Parameters<typeof submitPublicQuestion>[0]["safetyDecider"];
@@ -478,6 +565,7 @@ async function submitQuestion({
 } = {}) {
   return submitPublicQuestion({
     createId: createIdSequence(["question_1"]),
+    createNotificationId: createIdSequence(["notification_1"]),
     createQuestionPublicId: () => "question_public_1",
     formData,
     now,
@@ -485,6 +573,7 @@ async function submitQuestion({
       profiles: [profile],
       viewerFollowsProfile,
     }),
+    ...(publishRealtime === undefined ? {} : { publishRealtime }),
     rateLimiter,
     request: createRequest(),
     safetyDecider: safetyDecider ?? (() => "allow"),
@@ -551,15 +640,22 @@ function createProfileStore({
 
 function createQuestionStore() {
   const created: NewPublicQuestion[] = [];
+  const notifications: QuestionReceivedNotification[] = [];
   const store: PublicQuestionStore = {
-    createQuestion(question) {
+    createQuestion({ notification, question }) {
       created.push(question);
-      return Promise.resolve();
+
+      if (notification !== undefined) {
+        notifications.push(notification);
+      }
+
+      return Promise.resolve({ notificationCreated: notification !== undefined });
     },
   };
 
   return {
     created,
+    notifications,
     store,
   };
 }

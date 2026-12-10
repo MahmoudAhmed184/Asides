@@ -7,11 +7,13 @@ const serverOnlyDependencies = [
   "@better-auth/kysely-adapter",
   "@google/genai",
   "@resvg/resvg-wasm",
+  "@vercel/functions",
   "better-auth",
   "drizzle-orm",
   "kysely",
   "pg",
   "satori",
+  "web-push",
 ];
 
 const reactVendorPattern =

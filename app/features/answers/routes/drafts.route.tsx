@@ -18,6 +18,10 @@ import {
   handleInboxAction,
   type InboxActionResult,
 } from "~/features/inbox/services/inbox-actions.service.server";
+import {
+  useBroadcastSyncOnSuccess,
+  useRealtimeRouteData,
+} from "~/features/notifications/use-realtime-route-data";
 import { isThreadModalOnlySearchParamChange } from "~/features/threads/thread-modal";
 
 import type { Route } from "./+types/drafts.route";
@@ -120,13 +124,22 @@ function getActionPathname(formAction: string) {
 
 export default function DraftsRoute({ loaderData }: Route.ComponentProps) {
   const actionData = useActionData<typeof action>();
+  const liveLoaderData = useRealtimeRouteData({
+    href: "/drafts",
+    loaderData,
+  });
+
+  useBroadcastSyncOnSuccess(
+    actionData?.draft,
+    actionData?.draft.status === "deleted",
+  );
 
   return (
     <InboxWorkflowShell
       active="drafts"
-      counts={{ drafts: loaderData.drafts.drafts.length }}
-      description={`Continue private drafts before publishing them to @${loaderData.drafts.profile.username}.`}
-      locked={loaderData.isSuspended}
+      counts={{ drafts: liveLoaderData.drafts.drafts.length }}
+      description={`Continue private drafts before publishing them to @${liveLoaderData.drafts.profile.username}.`}
+      locked={liveLoaderData.isSuspended}
     >
       <ActionToast
         message={getDraftActionMessage(actionData?.draft)}
@@ -134,8 +147,8 @@ export default function DraftsRoute({ loaderData }: Route.ComponentProps) {
         trigger={actionData?.draft}
       />
       <DraftsList
-        disabled={loaderData.isSuspended}
-        drafts={loaderData.drafts.drafts}
+        disabled={liveLoaderData.isSuspended}
+        drafts={liveLoaderData.drafts.drafts}
       />
     </InboxWorkflowShell>
   );
