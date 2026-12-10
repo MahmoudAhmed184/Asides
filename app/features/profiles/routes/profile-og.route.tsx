@@ -66,7 +66,6 @@ export async function loader({ params, request }: Route.LoaderArgs) {
     loaderHeaders: new Headers({
       "Cache-Control": cacheControl,
       "Content-Length": String(png.byteLength),
-      "Content-Security-Policy": "default-src 'none'; sandbox",
       "Content-Type": "image/png",
       "X-Content-Type-Options": "nosniff",
     }),
@@ -83,7 +82,6 @@ function createUnavailableOgResponse() {
   const headers = createPublicNoindexHeaders({
     loaderHeaders: new Headers({
       "Cache-Control": "no-store",
-      "Content-Security-Policy": "default-src 'none'; sandbox",
       "X-Content-Type-Options": "nosniff",
     }),
     noindex: true,

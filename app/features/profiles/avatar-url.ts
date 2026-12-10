@@ -1,5 +1,6 @@
 const proxiedAvatarHost = "lh3.googleusercontent.com";
 const googleAvatarSizeModifier = "=s192-c";
+const googleOgAvatarSizeModifier = "=s256-c";
 
 export function getAvatarImageSource(avatarUrl: string) {
   return isAllowedProxiedAvatarUrl(avatarUrl)
@@ -15,6 +16,18 @@ export function normalizeAvatarFetchUrl(source: string) {
     !/=s\d+/.test(parsedUrl.pathname)
   ) {
     parsedUrl.pathname = `${parsedUrl.pathname}${googleAvatarSizeModifier}`;
+  }
+
+  return parsedUrl.toString();
+}
+
+export function normalizeOgAvatarFetchUrl(source: string) {
+  const parsedUrl = new URL(source);
+
+  if (parsedUrl.hostname.toLowerCase() === proxiedAvatarHost) {
+    parsedUrl.pathname = parsedUrl.pathname.includes("=")
+      ? parsedUrl.pathname.replace(/=[^/]*$/, googleOgAvatarSizeModifier)
+      : `${parsedUrl.pathname}${googleOgAvatarSizeModifier}`;
   }
 
   return parsedUrl.toString();
