@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
 
 import type { CompletedProfileSessionSummary } from "~/features/auth/services/auth.service.server";
+import type { RealtimeNotificationPublisher } from "~/features/notifications/services/realtime-publisher.server";
 import {
   createNotificationExpiresAt,
   createQuestionAnsweredNotificationForQuestion,
+  createQuestionReceivedNotification,
   getUnreadNotificationCount,
   handleNotificationAction,
   loadNotifications,
@@ -82,6 +84,84 @@ describe("notification helpers", () => {
     expect(createNotificationExpiresAt(now)).toEqual(
       new Date("2026-11-27T12:00:00.000Z"),
     );
+  });
+
+  it("creates question_received notifications while protecting anonymity, self-asks, and filtered questions", () => {
+    expect(
+      createQuestionReceivedNotification({
+        id: "notif_guest",
+        recipientUserId: "owner_user",
+        askerUserId: null,
+        identityMode: "guest_anonymous",
+        questionId: "question_1",
+        questionStatus: "inbox",
+        now,
+      }),
+    ).toMatchObject({
+      id: "notif_guest",
+      recipientUserId: "owner_user",
+      type: "question_received",
+      actorUserId: null,
+      questionId: "question_1",
+    });
+
+    expect(
+      createQuestionReceivedNotification({
+        id: "notif_account_anon",
+        recipientUserId: "owner_user",
+        askerUserId: "asker_user",
+        identityMode: "account_anonymous",
+        questionId: "question_2",
+        questionStatus: "inbox",
+        now,
+      }),
+    ).toMatchObject({
+      recipientUserId: "owner_user",
+      type: "question_received",
+      actorUserId: null,
+      questionId: "question_2",
+    });
+
+    expect(
+      createQuestionReceivedNotification({
+        id: "notif_attributed",
+        recipientUserId: "owner_user",
+        askerUserId: "asker_user",
+        identityMode: "account_attributed",
+        questionId: "question_3",
+        questionStatus: "inbox",
+        now,
+      }),
+    ).toMatchObject({
+      recipientUserId: "owner_user",
+      type: "question_received",
+      actorUserId: "asker_user",
+      questionId: "question_3",
+    });
+
+    expect(
+      createQuestionReceivedNotification({
+        id: "notif_self",
+        recipientUserId: "owner_user",
+        askerUserId: "owner_user",
+        identityMode: "account_attributed",
+        questionId: "question_4",
+        questionStatus: "inbox",
+        now,
+      }),
+    ).toBeUndefined();
+
+    expect(
+      createQuestionReceivedNotification({
+        id: "notif_filtered",
+        recipientUserId: "owner_user",
+        askerUserId: "asker_user",
+        identityMode: "account_attributed",
+        questionId: "question_5",
+        questionStatus: "filtered",
+        now,
+      }),
+    ).toBeUndefined();
   });
 });
 
@@ -168,6 +248,80 @@ describe("notification loading and actions", () => {
         id: "filtered_follow_up",
         isRead: false,
         targetHref: "/filtered",
+      }),
+    ]);
+  });
+
+  it("masks non-attributed question_received actors and resolves safe question target links", async () => {
+    const notifications = createNotificationStore({
+      rows: [
+        createNotificationRow({
+          id: "anonymous_question",
+          type: "question_received",
+          actorUserId: "asker_user",
+          actorUsername: "asker",
+          actorDisplayName: "Asker",
+          actorIsActive: true,
+          questionIdentityMode: "account_anonymous",
+          questionPublicId: "qst_inbox",
+          questionStatus: "inbox",
+          threadPublicId: null,
+          threadStatus: null,
+          threadItemPublicId: null,
+          threadItemStatus: null,
+        }),
+        createNotificationRow({
+          id: "attributed_question",
+          type: "question_received",
+          actorUserId: "asker_user",
+          actorUsername: "asker",
+          actorDisplayName: "Asker",
+          actorIsActive: true,
+          questionIdentityMode: "account_attributed",
+          questionPublicId: "qst_draft",
+          questionStatus: "draft",
+          threadPublicId: null,
+          threadStatus: null,
+          threadItemPublicId: null,
+          threadItemStatus: null,
+        }),
+        createNotificationRow({
+          id: "answered_question",
+          type: "question_received",
+          questionPublicId: "qst_answered",
+          questionStatus: "answered",
+          threadPublicId: null,
+          threadStatus: null,
+          threadItemPublicId: null,
+          threadItemStatus: null,
+        }),
+      ],
+    });
+
+    const page = await loadNotifications({
+      now,
+      session: completedSession,
+      store: notifications.store,
+    });
+
+    expect(page.notifications).toEqual([
+      expect.objectContaining({
+        id: "anonymous_question",
+        actor: undefined,
+        targetHref: "/answer/qst_inbox",
+      }),
+      expect.objectContaining({
+        id: "attributed_question",
+        actor: {
+          displayName: "Asker",
+          username: "asker",
+          avatarUrl: null,
+        },
+        targetHref: "/answer/qst_draft",
+      }),
+      expect.objectContaining({
+        id: "answered_question",
+        targetHref: undefined,
       }),
     ]);
   });
@@ -282,6 +436,37 @@ describe("notification loading and actions", () => {
     expect(
       notifications.rows.find((row) => row.id === "theirs_unread")?.readAt,
     ).toBeNull();
+  });
+
+  it("emits sync signals when marking one or all notifications read", async () => {
+    const signals: Parameters<RealtimeNotificationPublisher>[0][] = [];
+    const notifications = createNotificationStore({
+      rows: [createNotificationRow({ id: "mine" })],
+    });
+
+    await handleNotificationAction({
+      formData: createActionFormData({
+        intent: "mark_read",
+        notificationId: "mine",
+        redirectTo: "notifications",
+      }),
+      now,
+      publishRealtime: (signal) => signals.push(signal),
+      session: completedSession,
+      store: notifications.store,
+    });
+    await handleNotificationAction({
+      formData: createActionFormData({ intent: "mark_all_read" }),
+      now,
+      publishRealtime: (signal) => signals.push(signal),
+      session: completedSession,
+      store: notifications.store,
+    });
+
+    expect(signals).toEqual([
+      { recipientUserId: "user_1", kind: "sync" },
+      { recipientUserId: "user_1", kind: "sync" },
+    ]);
   });
 });
 

@@ -24,6 +24,10 @@ import {
   type LikeIntent,
 } from "~/features/social/validations/social.validations";
 import { createAnswerLikedNotification } from "~/features/notifications/services/notification.service.server";
+import {
+  publishNotificationSignal,
+  type RealtimeNotificationPublisher,
+} from "~/features/notifications/services/realtime-publisher.server";
 import { isPublicThreadItemVisible } from "~/features/threads/thread-visibility";
 import { createDatabaseId } from "~/lib/ids.server";
 import { parseFormData } from "~/lib/zod-form";
@@ -121,6 +125,7 @@ export async function handleLikeAction({
   createId = createDatabaseId,
   formData,
   now = new Date(),
+  publishRealtime = publishNotificationSignal,
   session,
   store = createDrizzleLikeActionStore(),
   rateLimiter = checkRateLimit,
@@ -130,6 +135,7 @@ export async function handleLikeAction({
   store?: LikeActionStore;
   createId?: () => string;
   now?: Date;
+  publishRealtime?: RealtimeNotificationPublisher;
   rateLimiter?: (options: RateLimitOptions) => Promise<RateLimitDecision>;
 }): Promise<LikeActionResult> {
   const values = getLikeActionFormValues(formData);
@@ -180,6 +186,7 @@ export async function handleLikeAction({
     createId,
     form: parsed.value,
     now,
+    publishRealtime,
     session,
     store,
   });
@@ -319,12 +326,14 @@ async function mutateLike({
   createId,
   form,
   now,
+  publishRealtime,
   session,
   store,
 }: {
   answer: LikeableAnswer;
   form: LikeActionSubmission;
   now: Date;
+  publishRealtime: RealtimeNotificationPublisher;
   session: CompletedProfileSessionSummary;
   store: LikeActionStore;
   createId: () => string;
@@ -342,6 +351,14 @@ async function mutateLike({
   }
 
   const mutation = await store.likeAnswer(params);
+
+  if (mutation.notificationCreated) {
+    publishRealtime({
+      recipientUserId: answer.ownerUserId,
+      kind: "created",
+      type: "answer_liked",
+    });
+  }
 
   return successResult({
     form,

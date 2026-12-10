@@ -13,6 +13,10 @@ import {
 } from "~/db/schema";
 import type { notificationTypeValues } from "~/db/schema";
 import type { CompletedProfileSessionSummary } from "~/features/auth/services/auth.service.server";
+import {
+  publishNotificationSignal,
+  type RealtimeNotificationPublisher,
+} from "~/features/notifications/services/realtime-publisher.server";
 import { notificationActionSchema } from "~/features/notifications/validations/notification.validations";
 import { parseFormData } from "~/lib/zod-form";
 
@@ -34,6 +38,13 @@ export interface NotificationInsert {
   createdAt: Date;
   expiresAt: Date;
 }
+
+export type QuestionReceivedNotification = NotificationInsert & {
+  type: "question_received";
+  threadId: null;
+  threadItemId: null;
+  questionId: string;
+};
 
 export type QuestionAnsweredNotification = NotificationInsert & {
   type: "question_answered";
@@ -170,6 +181,45 @@ export interface NotificationActionFieldErrors {
 
 export function createNotificationExpiresAt(now: Date) {
   return addDays(now, NOTIFICATION_RETENTION_DAYS);
+}
+
+export function createQuestionReceivedNotification({
+  askerUserId,
+  id,
+  identityMode,
+  now,
+  questionId,
+  questionStatus,
+  recipientUserId,
+}: {
+  id: string;
+  recipientUserId: string;
+  askerUserId: string | null;
+  identityMode: "guest_anonymous" | "account_anonymous" | "account_attributed";
+  questionId: string;
+  questionStatus: "inbox" | "filtered";
+  now: Date;
+}): QuestionReceivedNotification | undefined {
+  if (questionStatus === "filtered") {
+    return undefined;
+  }
+
+  if (askerUserId !== null && askerUserId === recipientUserId) {
+    return undefined;
+  }
+
+  return {
+    id,
+    recipientUserId,
+    type: "question_received",
+    actorUserId: identityMode === "account_attributed" ? askerUserId : null,
+    threadId: null,
+    threadItemId: null,
+    questionId,
+    readAt: null,
+    createdAt: now,
+    expiresAt: createNotificationExpiresAt(now),
+  };
 }
 
 export function createQuestionAnsweredNotification({
@@ -395,12 +445,14 @@ export async function getUnreadNotificationCount({
 export async function handleNotificationAction({
   formData,
   now = new Date(),
+  publishRealtime = publishNotificationSignal,
   session,
   store = createDrizzleNotificationStore(),
 }: {
   formData: FormData;
   session: CompletedProfileSessionSummary;
   store?: NotificationStore;
+  publishRealtime?: RealtimeNotificationPublisher;
   now?: Date;
 }): Promise<NotificationActionResult> {
   const parsed = parseFormData(notificationActionSchema, formData);
@@ -414,6 +466,10 @@ export async function handleNotificationAction({
       now,
       recipientUserId: session.user.id,
     });
+    publishRealtime({
+      recipientUserId: session.user.id,
+      kind: "sync",
+    });
 
     return {
       status: "marked_all_read",
@@ -426,6 +482,10 @@ export async function handleNotificationAction({
       id: parsed.value.notificationId,
       now,
       recipientUserId: session.user.id,
+    });
+    publishRealtime({
+      recipientUserId: session.user.id,
+      kind: "sync",
     });
 
     return {
@@ -451,6 +511,10 @@ export async function handleNotificationAction({
     id: parsed.value.notificationId,
     now,
     recipientUserId: session.user.id,
+  });
+  publishRealtime({
+    recipientUserId: session.user.id,
+    kind: "sync",
   });
 
   return {
@@ -598,7 +662,7 @@ function toNotificationActor(row: NotificationRow) {
   }
 
   if (
-    row.type === "follow_up_asked" &&
+    (row.type === "follow_up_asked" || row.type === "question_received") &&
     row.questionIdentityMode !== "account_attributed"
   ) {
     return undefined;
@@ -620,8 +684,9 @@ function toNotificationTargetHref(
     case "follow_up_answered":
     case "answer_liked":
       return getPublishedThreadItemHref(row);
+    case "question_received":
     case "follow_up_asked":
-      return getFollowUpAskedHref(row);
+      return getQuestionInboxTargetHref(row);
     case "profile_followed":
       return actor === undefined ? undefined : `/${actor.username}`;
   }
@@ -644,7 +709,7 @@ function getPublishedThreadItemHref(row: NotificationRow) {
   return `/${row.ownerUsername}/a/${row.threadPublicId}#item-${row.threadItemPublicId}`;
 }
 
-function getFollowUpAskedHref(row: NotificationRow) {
+function getQuestionInboxTargetHref(row: NotificationRow) {
   if (row.questionDeletedAt !== null || row.questionPublicId === null) {
     return undefined;
   }

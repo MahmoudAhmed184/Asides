@@ -14,6 +14,7 @@ import { EmptyState } from "~/components/shared/empty-state/empty-state";
 import { ToastResultInput } from "~/components/shared/toast-result/toast-result-input";
 import { Button } from "~/components/ui/button/button";
 import { createAnswerModalLink } from "~/features/answers/answer-modal";
+import { useBroadcastSyncOnSuccess } from "~/features/notifications/use-realtime-route-data";
 import { getAvatarImageSource } from "~/features/profiles/avatar-url";
 import { createThreadModalLink } from "~/features/threads/thread-modal";
 import { formatMediumDateTime } from "~/lib/date-format";
@@ -33,6 +34,7 @@ const notificationIcons = {
   follow_up_asked: Inbox,
   profile_followed: UserPlus,
   question_answered: PenLine,
+  question_received: Inbox,
 } as const satisfies Record<NotificationView["type"], LucideIcon>;
 
 export function NotificationList({ notifications }: NotificationListProps) {
@@ -73,6 +75,12 @@ function NotificationTimelineItem({
     quiet?: boolean;
   }>();
   const location = useLocation();
+
+  useBroadcastSyncOnSuccess(
+    fetcher.data?.notification,
+    fetcher.data?.notification?.status === "marked_read",
+  );
+
   const unread = !notification.isRead;
   const hasAction = notification.targetHref !== undefined || unread;
   const Icon = notificationIcons[notification.type];
@@ -176,7 +184,10 @@ function NotificationTimelineItem({
                   to={targetLink.to}
                   {...getMaskedTargetLinkProps(targetLink)}
                 >
-                  {getNotificationActionLabel(notification.type)}
+                  {getNotificationActionLabel({
+                    targetHref: notification.targetHref,
+                    type: notification.type,
+                  })}
                 </Link>
               </Button>
             )}
@@ -324,6 +335,8 @@ function ActorAvatar({
 
 function getNotificationMessage(type: NotificationView["type"]) {
   switch (type) {
+    case "question_received":
+      return "You received a new question.";
     case "question_answered":
       return "Your question was answered.";
     case "follow_up_asked":
@@ -337,8 +350,18 @@ function getNotificationMessage(type: NotificationView["type"]) {
   }
 }
 
-function getNotificationActionLabel(type: NotificationView["type"]) {
+function getNotificationActionLabel({
+  targetHref,
+  type,
+}: {
+  type: NotificationView["type"];
+  targetHref: string | undefined;
+}) {
   switch (type) {
+    case "question_received":
+      return targetHref === undefined || targetHref === "/filtered"
+        ? "Inbox"
+        : "Answer";
     case "answer_liked":
       return "Open thread";
     case "follow_up_asked":

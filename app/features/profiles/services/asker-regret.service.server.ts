@@ -1,17 +1,22 @@
 import { and, eq, inArray, isNull } from "drizzle-orm";
 
 import { getRuntimeDatabase, type RuntimeDatabase } from "~/db/client.server";
-import { questions } from "~/db/schema";
+import { notifications, questions } from "~/db/schema";
 import type {
   AuthenticatedSessionSummary
-} from "~/features/auth/services/auth.service.server";;
+} from "~/features/auth/services/auth.service.server";
+import {
+  publishNotificationSignal,
+  type RealtimeNotificationPublisher,
+} from "~/features/notifications/services/realtime-publisher.server";
 import type {
   QuestionIdentityMode
-} from "~/features/profiles/services/ask-permissions.service.server";;
+} from "~/features/profiles/services/ask-permissions.service.server";
 
 export interface RegretQuestion {
   id: string;
   publicId: string;
+  recipientUserId?: string;
   askerUserId: string | null;
   identityMode: QuestionIdentityMode;
   status: "inbox" | "filtered" | "draft" | "answered";
@@ -44,12 +49,14 @@ interface AskerRegretDeniedResult {
 export async function anonymizeOwnQuestion({
   now = new Date(),
   publicId,
+  publishRealtime = publishNotificationSignal,
   session,
   store = createDrizzleAskerRegretStore(),
 }: {
   publicId: string;
   session: AuthenticatedSessionSummary;
   store?: AskerRegretStore;
+  publishRealtime?: RealtimeNotificationPublisher;
   now?: Date;
 }): Promise<AskerRegretResult> {
   const question = await getRegretQuestion({ publicId, session, store });
@@ -68,18 +75,27 @@ export async function anonymizeOwnQuestion({
     return { status: "denied", reason: "closed" };
   }
 
+  if (question.question.recipientUserId !== undefined) {
+    publishRealtime({
+      recipientUserId: question.question.recipientUserId,
+      kind: "sync",
+    });
+  }
+
   return { status: "updated" };
 }
 
 export async function deleteOwnQuestion({
   now = new Date(),
   publicId,
+  publishRealtime = publishNotificationSignal,
   session,
   store = createDrizzleAskerRegretStore(),
 }: {
   publicId: string;
   session: AuthenticatedSessionSummary;
   store?: AskerRegretStore;
+  publishRealtime?: RealtimeNotificationPublisher;
   now?: Date;
 }): Promise<AskerRegretResult> {
   const question = await getRegretQuestion({ publicId, session, store });
@@ -94,6 +110,13 @@ export async function deleteOwnQuestion({
     return { status: "denied", reason: "closed" };
   }
 
+  if (question.question.recipientUserId !== undefined) {
+    publishRealtime({
+      recipientUserId: question.question.recipientUserId,
+      kind: "sync",
+    });
+  }
+
   return { status: "updated" };
 }
 
@@ -106,6 +129,7 @@ export function createDrizzleAskerRegretStore(
         .select({
           id: questions.id,
           publicId: questions.publicId,
+          recipientUserId: questions.recipientUserId,
           askerUserId: questions.askerUserId,
           identityMode: questions.identityMode,
           status: questions.status,
@@ -139,23 +163,31 @@ export function createDrizzleAskerRegretStore(
       return updated.length > 0;
     },
     async deleteQuestionByAsker(questionId, now) {
-      const updated = await database
-        .update(questions)
-        .set({
-          deletedAt: now,
-          deletedBy: "asker",
-          updatedAt: now,
-        })
-        .where(
-          and(
-            eq(questions.id, questionId),
-            inArray(questions.status, ["inbox", "filtered"]),
-            isNull(questions.deletedAt),
-          ),
-        )
-        .returning({ id: questions.id });
+      return database.transaction(async (transaction) => {
+        const updated = await transaction
+          .update(questions)
+          .set({
+            deletedAt: now,
+            deletedBy: "asker",
+            updatedAt: now,
+          })
+          .where(
+            and(
+              eq(questions.id, questionId),
+              inArray(questions.status, ["inbox", "filtered"]),
+              isNull(questions.deletedAt),
+            ),
+          )
+          .returning({ id: questions.id });
 
-      return updated.length > 0;
+        if (updated.length > 0) {
+          await transaction
+            .delete(notifications)
+            .where(eq(notifications.questionId, questionId));
+        }
+
+        return updated.length > 0;
+      });
     },
   };
 }
