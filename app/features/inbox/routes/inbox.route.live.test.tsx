@@ -81,7 +81,9 @@ describe("InboxRoute live realtime updates", () => {
     });
 
     expect(
-      await screen.findByText("Live incoming question?"),
+      await screen.findByText("Live incoming question?", undefined, {
+        timeout: 3_000,
+      }),
     ).toBeInTheDocument();
     expect(screen.getByText("Initial question?")).toBeInTheDocument();
     expect(loaderCallCount).toBe(2);

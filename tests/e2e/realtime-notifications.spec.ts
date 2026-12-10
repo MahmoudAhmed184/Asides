@@ -1,4 +1,10 @@
-import { expect, test, type BrowserContext, type Page } from "@playwright/test";
+import {
+  expect,
+  test,
+  type BrowserContext,
+  type Page,
+  type WebSocket,
+} from "@playwright/test";
 import { Pool } from "pg";
 
 import {
@@ -63,7 +69,7 @@ test.describe("realtime notifications", () => {
     }
     await expect(ownerInboxPage.getByText("0 unread")).toBeVisible();
 
-    await gotoAndWaitForDevStream(ownerInboxPage, "/inbox");
+    await gotoAndWaitForRealtimeStream(ownerInboxPage, "/inbox");
     await expect(
       ownerInboxPage.getByRole("heading", { name: "Inbox" }),
     ).toBeVisible();
@@ -71,7 +77,7 @@ test.describe("realtime notifications", () => {
 
     const ownerFeedPage = await context.newPage();
     attachPageMonitors(ownerFeedPage, "ownerFeedPage", errors);
-    await gotoAndWaitForDevStream(ownerFeedPage, "/feed");
+    await gotoAndWaitForRealtimeStream(ownerFeedPage, "/feed");
     await assertNoHorizontalOverflow(ownerFeedPage);
     await expect(getNotificationsBadgeDot(ownerFeedPage)).toHaveCount(0);
 
@@ -130,7 +136,7 @@ test.describe("realtime notifications", () => {
       ).toBeVisible();
 
       // 3. Notifications route preserves anonymity and reflects live Drop cleanup without reload.
-      await gotoAndWaitForDevStream(ownerFeedPage, "/notifications");
+      await gotoAndWaitForRealtimeStream(ownerFeedPage, "/notifications");
       await assertNoHorizontalOverflow(ownerFeedPage);
       await expect(ownerFeedPage.getByText("2 unread")).toBeVisible();
       const questionNotifications = ownerFeedPage
@@ -163,7 +169,7 @@ test.describe("realtime notifications", () => {
       await expect(questionNotifications).toHaveCount(1, { timeout: 10_000 });
 
       // 4. Multi-tab mark-all-read clears unread dot in the second tab live.
-      await gotoAndWaitForDevStream(ownerInboxPage, "/feed");
+      await gotoAndWaitForRealtimeStream(ownerInboxPage, "/feed");
       await expect(getNotificationsBadgeDot(ownerInboxPage)).toBeVisible();
 
       await ownerFeedPage.getByRole("button", { name: "Mark all read" }).click();
@@ -261,14 +267,65 @@ test.describe("realtime notifications", () => {
   });
 });
 
-async function gotoAndWaitForDevStream(page: Page, path: string) {
-  const devStreamPromise = page.waitForResponse(
-    (response) =>
-      response.url().includes("/api/notifications/dev-stream") &&
-      response.status() === 200,
-  );
-  await page.goto(path);
-  await devStreamPromise;
+async function gotoAndWaitForRealtimeStream(page: Page, path: string) {
+  const state = { joined: false, webSocketOpened: false };
+  let resolveJoined: (() => void) | undefined;
+  const joinedPromise = new Promise<void>((resolve) => {
+    resolveJoined = resolve;
+  });
+
+  const handleWebSocket = (ws: WebSocket) => {
+    if (!ws.url().includes("/realtime/v1/websocket")) {
+      return;
+    }
+    state.webSocketOpened = true;
+    ws.on("framereceived", (frame) => {
+      if (
+        typeof frame.payload === "string" &&
+        frame.payload.includes("phx_reply") &&
+        frame.payload.includes('"status":"ok"') &&
+        !frame.payload.includes("heartbeat")
+      ) {
+        state.joined = true;
+        resolveJoined?.();
+      }
+    });
+  };
+
+  page.on("websocket", handleWebSocket);
+
+  try {
+    const streamResponsePromise = page.waitForResponse(
+      (response) =>
+        (response.url().includes("/api/notifications/dev-stream") ||
+          response.url().includes("/api/notifications/realtime-token")) &&
+        response.status() === 200,
+    );
+    await page.goto(path);
+    const response = await streamResponsePromise;
+    if (
+      response.url().includes("/api/notifications/realtime-token") &&
+      !state.joined
+    ) {
+      await new Promise<void>((resolve, reject) => {
+        const timeoutId = setTimeout(() => {
+          reject(
+            new Error(
+              state.webSocketOpened
+                ? "Timed out waiting for Supabase Realtime channel join"
+                : "Timed out waiting for Supabase Realtime websocket",
+            ),
+          );
+        }, 10_000);
+        void joinedPromise.then(() => {
+          clearTimeout(timeoutId);
+          resolve();
+        });
+      });
+    }
+  } finally {
+    page.off("websocket", handleWebSocket);
+  }
 }
 
 async function submitPublicQuestion({
