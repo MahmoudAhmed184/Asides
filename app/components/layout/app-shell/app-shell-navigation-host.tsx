@@ -1,5 +1,10 @@
-import { useEffect, useMemo, useRef, type ReactNode } from "react";
-import { useFetcher, useLocation, useNavigation } from "react-router";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import {
+  useFetcher,
+  useLocation,
+  useNavigate,
+  useNavigation,
+} from "react-router";
 
 import {
   resolveAppNavigationState,
@@ -12,12 +17,19 @@ import {
   FloatingPillNav,
   type FloatingPillNavItem,
 } from "~/components/layout/floating-pill-nav/floating-pill-nav";
+import {
+  DEFAULT_POLL_INTERVAL_MILLISECONDS,
+  FALLBACK_POLL_INTERVAL_MILLISECONDS,
+  resolveRealtimeMode,
+  showRealtimeNotificationToast,
+  startNotificationRealtimeController,
+  type NotificationRealtimeDependencies,
+} from "~/features/notifications/realtime-client";
 import type {
   AppShellData,
   UnreadNotificationCountData,
 } from "~/types/app-shell-data";
 
-const UNREAD_NOTIFICATION_COUNT_REFRESH_INTERVAL_MILLISECONDS = 60_000;
 const UNREAD_NOTIFICATION_COUNT_ENDPOINT =
   "/api/notifications/unread-count";
 
@@ -31,6 +43,7 @@ export function AppShellDataProvider({
   const unreadCountFetcher = useFetcher<UnreadNotificationCountData>();
   useRefreshUnreadNotificationCount({
     enabled: shell !== undefined,
+    intervalMs: DEFAULT_POLL_INTERVAL_MILLISECONDS,
     load: unreadCountFetcher.load,
     state: unreadCountFetcher.state,
   });
@@ -62,23 +75,133 @@ function mergeUnreadNotificationCount(
 
 export function AppShellNavigationHost({
   onUnreadCountChange,
+  realtimeDependencies,
+  realtimeDevStreamEnabled = false,
+  realtimeEnabled = false,
 }: {
   onUnreadCountChange: (data: UnreadNotificationCountData) => void;
+  realtimeDependencies?: NotificationRealtimeDependencies | undefined;
+  realtimeDevStreamEnabled?: boolean | undefined;
+  realtimeEnabled?: boolean | undefined;
 }) {
   const shell = useAppShellData();
+  const shellProfileHref = shell?.profileHref;
+  const hasAuthenticatedShell = shellProfileHref !== undefined;
+  const location = useLocation();
+  const navigate = useNavigate();
   const unreadCountFetcher = useFetcher<UnreadNotificationCountData>();
+  const mode = resolveRealtimeMode({
+    realtimeDevStreamEnabled,
+    realtimeEnabled,
+  });
+  const [fallbackState, setFallbackState] = useState<{
+    mode: typeof mode;
+    active: boolean;
+  }>({ mode, active: false });
+  const usingPollingFallback =
+    fallbackState.mode === mode && fallbackState.active;
+  const pollingEnabled =
+    hasAuthenticatedShell && (mode === "polling" || usingPollingFallback);
+  const pollIntervalMs = usingPollingFallback
+    ? FALLBACK_POLL_INTERVAL_MILLISECONDS
+    : DEFAULT_POLL_INTERVAL_MILLISECONDS;
+
+  const loadUnreadCountRef = useRef(unreadCountFetcher.load);
+  const unreadFetcherStateRef = useRef(unreadCountFetcher.state);
+  const pendingUnreadReloadRef = useRef(false);
+  const pathnameRef = useRef(location.pathname);
+  const navigateRef = useRef(navigate);
+  const realtimeDependenciesRef = useRef(realtimeDependencies);
+
+  useEffect(() => {
+    loadUnreadCountRef.current = unreadCountFetcher.load;
+    unreadFetcherStateRef.current = unreadCountFetcher.state;
+    pathnameRef.current = location.pathname;
+    navigateRef.current = navigate;
+    realtimeDependenciesRef.current = realtimeDependencies;
+  }, [
+    location.pathname,
+    navigate,
+    realtimeDependencies,
+    unreadCountFetcher.load,
+    unreadCountFetcher.state,
+  ]);
+
+  useEffect(() => {
+    if (
+      hasAuthenticatedShell &&
+      unreadCountFetcher.state === "idle" &&
+      pendingUnreadReloadRef.current
+    ) {
+      pendingUnreadReloadRef.current = false;
+      void loadUnreadCountRef.current(UNREAD_NOTIFICATION_COUNT_ENDPOINT);
+    }
+  }, [hasAuthenticatedShell, unreadCountFetcher.state]);
 
   useRefreshUnreadNotificationCount({
-    enabled: shell !== undefined,
+    enabled: pollingEnabled,
+    intervalMs: pollIntervalMs,
     load: unreadCountFetcher.load,
     state: unreadCountFetcher.state,
   });
+
+  useEffect(() => {
+    if (!hasAuthenticatedShell || mode === "polling") {
+      return;
+    }
+
+    return startNotificationRealtimeController({
+      dependencies: realtimeDependenciesRef.current,
+      mode,
+      onFallbackChange: (active) => {
+        setFallbackState({ mode, active });
+      },
+      onSignal: (signal, { fromBroadcastChannel }) => {
+        if (unreadFetcherStateRef.current === "idle") {
+          void loadUnreadCountRef.current(UNREAD_NOTIFICATION_COUNT_ENDPOINT);
+        } else {
+          pendingUnreadReloadRef.current = true;
+        }
+
+        if (signal.kind === "created" && !fromBroadcastChannel) {
+          showRealtimeNotificationToast({
+            onNavigate: (href) => {
+              void navigateRef.current(href);
+            },
+            pathname: pathnameRef.current,
+            signal,
+          });
+        }
+      },
+    });
+  }, [hasAuthenticatedShell, mode, shellProfileHref]);
 
   useEffect(() => {
     if (unreadCountFetcher.data !== undefined) {
       onUnreadCountChange(unreadCountFetcher.data);
     }
   }, [onUnreadCountChange, unreadCountFetcher.data]);
+
+  const unreadCount = shell?.unreadNotificationCount;
+
+  useEffect(() => {
+    if (!hasAuthenticatedShell || unreadCount === undefined || typeof navigator === "undefined") {
+      return;
+    }
+
+    const badgingNavigator = navigator as Navigator & {
+      setAppBadge?: (contents?: number) => Promise<void>;
+      clearAppBadge?: () => Promise<void>;
+    };
+
+    if (unreadCount > 0) {
+      if (typeof badgingNavigator.setAppBadge === "function") {
+        void badgingNavigator.setAppBadge(unreadCount).catch(() => undefined);
+      }
+    } else if (typeof badgingNavigator.clearAppBadge === "function") {
+      void badgingNavigator.clearAppBadge().catch(() => undefined);
+    }
+  }, [hasAuthenticatedShell, unreadCount]);
 
   return <AppNavigation />;
 }
@@ -139,10 +262,12 @@ export function AppNavigationBar({
 
 function useRefreshUnreadNotificationCount({
   enabled,
+  intervalMs,
   load,
   state,
 }: {
   enabled: boolean;
+  intervalMs: number;
   load: (href: string) => Promise<void>;
   state: "idle" | "loading" | "submitting";
 }) {
@@ -166,10 +291,10 @@ function useRefreshUnreadNotificationCount({
       ) {
         void loadRef.current(UNREAD_NOTIFICATION_COUNT_ENDPOINT);
       }
-    }, UNREAD_NOTIFICATION_COUNT_REFRESH_INTERVAL_MILLISECONDS);
+    }, intervalMs);
 
     return () => {
       window.clearInterval(interval);
     };
-  }, [enabled]);
+  }, [enabled, intervalMs]);
 }

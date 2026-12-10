@@ -24,6 +24,10 @@ import {
 } from "~/features/inbox/services/inbox-actions.service.server";
 import { loadInboxFolder } from "~/features/inbox/queries/inbox.queries.server";
 import { handleInboxGenerationAction } from "~/features/inbox/services/inbox-generation-action.server";
+import {
+  useBroadcastSyncOnSuccess,
+  useRealtimeRouteData,
+} from "~/features/notifications/use-realtime-route-data";
 import { isThreadModalOnlySearchParamChange } from "~/features/threads/thread-modal";
 import { requireTrustedMutationOrigin } from "~/lib/request-origin.server";
 
@@ -167,16 +171,26 @@ function toInboxActionResponsePayload(
 
 export default function InboxRoute({ loaderData }: Route.ComponentProps) {
   const actionData = useActionData<typeof action>();
+  const liveLoaderData = useRealtimeRouteData({
+    href: "/inbox",
+    loaderData,
+  });
+
+  useBroadcastSyncOnSuccess(
+    actionData?.inbox,
+    actionData?.inbox?.status === "deleted" ||
+      actionData?.inbox?.status === "restored",
+  );
 
   return (
     <InboxFolderPage
       actionResult={actionData?.inbox}
-      count={loaderData.questions.length}
+      count={liveLoaderData.questions.length}
       description="Private questions that need attention."
-      disabled={loaderData.isSuspended}
+      disabled={liveLoaderData.isSuspended}
       folder="inbox"
-      generation={loaderData.generation}
-      questions={loaderData.questions}
+      generation={liveLoaderData.generation}
+      questions={liveLoaderData.questions}
     />
   );
 }

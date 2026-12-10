@@ -19,6 +19,10 @@ import {
   type InboxActionResult,
 } from "~/features/inbox/services/inbox-actions.service.server";
 import { loadInboxFolder } from "~/features/inbox/queries/inbox.queries.server";
+import {
+  useBroadcastSyncOnSuccess,
+  useRealtimeRouteData,
+} from "~/features/notifications/use-realtime-route-data";
 import { isThreadModalOnlySearchParamChange } from "~/features/threads/thread-modal";
 
 interface FilteredRouteActionData {
@@ -128,13 +132,23 @@ function getActionPathname(formAction: string) {
 
 export default function FilteredRoute({ loaderData }: Route.ComponentProps) {
   const actionData = useActionData<typeof action>();
+  const liveLoaderData = useRealtimeRouteData({
+    href: "/filtered",
+    loaderData,
+  });
+
+  useBroadcastSyncOnSuccess(
+    actionData?.inbox,
+    actionData?.inbox.status === "deleted" ||
+      actionData?.inbox.status === "restored",
+  );
 
   return (
     <InboxWorkflowShell
       active="filtered"
-      counts={{ filtered: loaderData.questions.length }}
+      counts={{ filtered: liveLoaderData.questions.length }}
       description="Questions held outside the inbox by muted phrases or safety checks."
-      locked={loaderData.isSuspended}
+      locked={liveLoaderData.isSuspended}
     >
       <ActionToast
         message={getInboxErrorToastMessage(actionData?.inbox)}
@@ -143,9 +157,9 @@ export default function FilteredRoute({ loaderData }: Route.ComponentProps) {
       />
 
       <InboxList
-        disabled={loaderData.isSuspended}
+        disabled={liveLoaderData.isSuspended}
         folder="filtered"
-        questions={loaderData.questions}
+        questions={liveLoaderData.questions}
       />
     </InboxWorkflowShell>
   );
