@@ -189,15 +189,22 @@ export async function sendSupabaseBroadcastSignal({
     signal.type === undefined
       ? { kind: signal.kind }
       : { kind: signal.kind, type: signal.type };
+  // Supabase sb_secret_* keys authenticate via apikey only; legacy service_role JWTs also accept Bearer auth.
+  const headers: Record<string, string> = isJwtToken(serviceRoleKey)
+    ? {
+        apikey: serviceRoleKey,
+        Authorization: `Bearer ${serviceRoleKey}`,
+        "Content-Type": "application/json",
+      }
+    : {
+        apikey: serviceRoleKey,
+        "Content-Type": "application/json",
+      };
 
   try {
     const response = await fetchImpl(endpoint, {
       method: "POST",
-      headers: {
-        apikey: serviceRoleKey,
-        Authorization: `Bearer ${serviceRoleKey}`,
-        "Content-Type": "application/json",
-      },
+      headers,
       body: JSON.stringify({
         messages: [
           {
@@ -318,6 +325,10 @@ function signRealtimeJwt({
 
 function encodeBase64UrlJson(value: Record<string, string | number>) {
   return Buffer.from(JSON.stringify(value), "utf8").toString("base64url");
+}
+
+function isJwtToken(value: string) {
+  return /^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(value);
 }
 
 function getDevNotificationEmitter() {

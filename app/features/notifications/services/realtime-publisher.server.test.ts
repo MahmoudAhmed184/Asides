@@ -101,11 +101,13 @@ describe("realtime-publisher.server", () => {
     expect(signatureValid).toBe(true);
   });
 
-  it("posts private non-PII broadcast messages to Supabase Realtime", async () => {
+  it("posts private non-PII broadcast messages using Bearer + apikey for legacy service_role JWTs", async () => {
+    const legacyServiceRoleJwt =
+      "eyJhbGciOiJIUzI1NiJ9.eyJyb2xlIjoic2VydmljZV9yb2xlIn0.signature";
     const environment = parseServerEnv({
       SUPABASE_URL: "https://project.supabase.co/",
       SUPABASE_ANON_KEY: "anon_key_1",
-      SUPABASE_SERVICE_ROLE_KEY: "service_role_key_1",
+      SUPABASE_SERVICE_ROLE_KEY: legacyServiceRoleJwt,
       SUPABASE_JWT_SECRET: "super-secret-jwt-key-value",
     });
     const fetchMock = vi
@@ -131,8 +133,8 @@ describe("realtime-publisher.server", () => {
     expect(url).toBe("https://project.supabase.co/realtime/v1/api/broadcast");
     expect(init?.method).toBe("POST");
     expect(init?.headers).toEqual({
-      apikey: "service_role_key_1",
-      Authorization: "Bearer service_role_key_1",
+      apikey: legacyServiceRoleJwt,
+      Authorization: `Bearer ${legacyServiceRoleJwt}`,
       "Content-Type": "application/json",
     });
     expect(typeof init?.body).toBe("string");
@@ -148,6 +150,34 @@ describe("realtime-publisher.server", () => {
           },
         },
       ],
+    });
+  });
+
+  it("authenticates modern sb_secret_* keys via apikey only without Bearer header", async () => {
+    const environment = parseServerEnv({
+      SUPABASE_URL: "https://project.supabase.co/",
+      SUPABASE_ANON_KEY: "sb_publishable_test_key",
+      SUPABASE_SERVICE_ROLE_KEY: "sb_secret_test_key_123",
+      SUPABASE_JWT_SECRET: "super-secret-jwt-key-value",
+    });
+    const fetchMock = vi
+      .fn<typeof fetch>()
+      .mockResolvedValue(new Response(null, { status: 202 }));
+
+    await sendSupabaseBroadcastSignal({
+      environment,
+      fetchImpl: fetchMock,
+      signal: {
+        recipientUserId: "user_1",
+        kind: "sync",
+      },
+    });
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    const [, init] = fetchMock.mock.calls[0] ?? [];
+    expect(init?.headers).toEqual({
+      apikey: "sb_secret_test_key_123",
+      "Content-Type": "application/json",
     });
   });
 
