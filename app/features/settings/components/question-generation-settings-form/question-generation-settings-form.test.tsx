@@ -120,6 +120,28 @@ describe("QuestionGenerationSettingsForm", () => {
     ).not.toBeInTheDocument();
   });
 
+  it("offers Gemini 4 Hydrogen in the active model dropdown", () => {
+    renderSettingsForm();
+
+    const activeModel = screen.getByRole("combobox", { name: "Active model" });
+    fireEvent.click(activeModel);
+
+    const hydrogenOption = screen.getByRole("option", {
+      name: "Gemini 4 Hydrogen",
+    });
+    expect(hydrogenOption).toBeInTheDocument();
+
+    fireEvent.click(hydrogenOption);
+
+    expect(activeModel).toHaveTextContent("Gemini 4 Hydrogen");
+    expect(
+      screen.getByRole("form", { name: "Connect Gemini" }),
+    ).toHaveFormValues({ modelPreference: "gemini-4-hydrogen" });
+    expect(
+      screen.getByRole("form", { name: "Question generation preferences" }),
+    ).toHaveFormValues({ modelPreference: "gemini-4-hydrogen" });
+  });
+
   it("clears the credential after each completed submission", () => {
     function Harness() {
       const [submission, setSubmission] = useState(0);

@@ -17,6 +17,7 @@ describe("question generation schema", () => {
     );
     expect(questionGenerationModelPreferenceEnum.enumValues).toEqual([
       "auto",
+      "gemini-4-hydrogen",
       "gemini-3.8-flash",
       "gemini-3.5-flash-lite",
     ]);
@@ -41,6 +42,7 @@ describe("question generation schema", () => {
     }
     const modelCheckSql = new PgDialect().sqlToQuery(modelUsedCheck.value).sql;
     for (const model of [
+      "gemini-4-hydrogen",
       "gemini-3.8-flash",
       "gemini-3.6-flash",
       "gemini-3.5-flash",

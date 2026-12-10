@@ -76,6 +76,32 @@ describe("generateGeminiQuestions", () => {
     expect(result.modelUsed).toBe("gemini-3.5-flash-lite");
   });
 
+  it("uses LOW thinking level for gemini-4-hydrogen", async () => {
+    let observedModel: unknown;
+    let observedThinkingLevel: unknown;
+    const result = await generateGeminiQuestions({
+      apiKey: "test-key",
+      preference: "gemini-4-hydrogen",
+      requestedCount: 3,
+      context: createContext(),
+      clientFactory: () => ({
+        models: {
+          generateContent: ({ model, config }) => {
+            observedModel = model;
+            observedThinkingLevel = config.thinkingConfig?.thinkingLevel;
+            return Promise.resolve({
+              text: JSON.stringify({ questions: questions() }),
+            });
+          },
+        },
+      }),
+    });
+
+    expect(observedModel).toBe("gemini-4-hydrogen");
+    expect(observedThinkingLevel).toBe(ThinkingLevel.LOW);
+    expect(result.modelUsed).toBe("gemini-4-hydrogen");
+  });
+
   it("caps maxOutputTokens and sends compact tuple context within 12_000 UTF-8 bytes", async () => {
     let observedContents = "";
     let observedMaxOutputTokens: number | undefined;
@@ -151,6 +177,7 @@ describe("generateGeminiQuestions", () => {
     ["Auto 400 API_KEY_INVALID", "auto", { status: 400, message: JSON.stringify({ error: { code: 400, status: "INVALID_ARGUMENT", details: [{ reason: "API_KEY_INVALID" }] } }) }, "provider_invalid_credential"],
     ["Auto quota", "auto", { status: 429 }, "provider_quota"],
     ["explicit unavailable", "gemini-3.8-flash", { status: 404 }, "provider_model_unavailable"],
+    ["explicit Gemini 4 Hydrogen unavailable", "gemini-4-hydrogen", { status: 404 }, "provider_model_unavailable"],
     ["Auto timeout", "auto", { name: "TimeoutError" }, "provider_timeout"],
     ["HTTP 504 timeout", "auto", { status: 504 }, "provider_timeout"],
     ["SDK abort timeout", "gemini-3.8-flash", { name: "AbortError" }, "provider_timeout"],

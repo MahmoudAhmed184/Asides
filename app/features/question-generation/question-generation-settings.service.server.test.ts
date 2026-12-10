@@ -129,25 +129,48 @@ describe("question generation settings", () => {
   });
 
   it("does not fall back during explicit model validation", async () => {
+    for (const explicitModel of ["gemini-4-hydrogen", "gemini-3.8-flash"] as const) {
+      const stores = createRepository();
+      const modelsChecked: string[] = [];
+      const result = await submitQuestionGenerationSettings({
+        formData: createFormData({
+          intent: "connect",
+          geminiApiKey: "test-key-not-to-store",
+          modelPreference: explicitModel,
+        }),
+        repository: stores.repository,
+        rateLimiter: allowRateLimit,
+        session,
+        validateCredential: ({ model }) => {
+          modelsChecked.push(model);
+          return Promise.resolve({ status: "failed", reason: "model_unavailable" } as const);
+        },
+      });
+
+      expect(modelsChecked).toEqual([explicitModel]);
+      expect(result.status).toBe("provider_model_unavailable");
+    }
+  });
+
+  it("saves Gemini 4 Hydrogen as an explicit model preference", async () => {
     const stores = createRepository();
-    const modelsChecked: string[] = [];
     const result = await submitQuestionGenerationSettings({
       formData: createFormData({
-        intent: "connect",
-        geminiApiKey: "test-key-not-to-store",
-        modelPreference: "gemini-3.8-flash",
+        intent: "save_preferences",
+        modelPreference: "gemini-4-hydrogen",
+        questionInterests: "Design",
       }),
+      now,
       repository: stores.repository,
       rateLimiter: allowRateLimit,
       session,
-      validateCredential: ({ model }) => {
-        modelsChecked.push(model);
-        return Promise.resolve({ status: "failed", reason: "model_unavailable" } as const);
-      },
     });
 
-    expect(modelsChecked).toEqual(["gemini-3.8-flash"]);
-    expect(result.status).toBe("provider_model_unavailable");
+    expect(result).toMatchObject({
+      status: "preferences_saved",
+      values: { modelPreference: "gemini-4-hydrogen" },
+    });
+    expect(stores.preferences[0]?.modelPreference).toBe("gemini-4-hydrogen");
   });
 
   it("returns a safe configuration error when credential encryption is unavailable", async () => {

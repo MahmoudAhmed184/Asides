@@ -156,4 +156,27 @@ describe("question generation preferences validation", () => {
       topic: "", language: "english", style, requestedCount: 10,
     }).success).toBe(true);
   });
+
+  it.each([
+    "auto",
+    "gemini-4-hydrogen",
+    "gemini-3.8-flash",
+    "gemini-3.5-flash-lite",
+  ])("accepts supported model preference %s", (modelPreference) => {
+    expect(
+      questionGenerationPreferencesSchema.safeParse({
+        modelPreference,
+        questionInterests: "",
+      }).success,
+    ).toBe(true);
+  });
+
+  it("rejects unsupported model preferences", () => {
+    expect(
+      questionGenerationPreferencesSchema.safeParse({
+        modelPreference: "gemini-unknown",
+        questionInterests: "",
+      }).success,
+    ).toBe(false);
+  });
 });

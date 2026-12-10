@@ -1,0 +1,3 @@
+ALTER TYPE "public"."question_generation_model_preference" ADD VALUE 'gemini-4-hydrogen' BEFORE 'gemini-3.8-flash';--> statement-breakpoint
+ALTER TABLE "question_generation_batches" DROP CONSTRAINT "question_generation_batches_model_used_check";--> statement-breakpoint
+ALTER TABLE "question_generation_batches" ADD CONSTRAINT "question_generation_batches_model_used_check" CHECK ("question_generation_batches"."model_used" in ('gemini-4-hydrogen', 'gemini-3.8-flash', 'gemini-3.6-flash', 'gemini-3.5-flash', 'gemini-3.5-flash-lite', 'gemini-3.1-flash-lite'));

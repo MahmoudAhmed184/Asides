@@ -62,4 +62,26 @@ describe("question-generation migration", () => {
       ),
     ).toBe(true);
   });
+
+  it("adds gemini-4-hydrogen to model preference enum and batch model_used check", async () => {
+    const addHydrogenMigration = await readFile(
+      resolve("drizzle/0024_add-gemini-4-hydrogen.sql"),
+      "utf8",
+    );
+    const journal = JSON.parse(
+      await readFile(resolve("drizzle/meta/_journal.json"), "utf8"),
+    );
+
+    expect(addHydrogenMigration).toContain(
+      `ALTER TYPE "public"."question_generation_model_preference" ADD VALUE 'gemini-4-hydrogen' BEFORE 'gemini-3.8-flash'`,
+    );
+    expect(addHydrogenMigration).toContain(
+      `CHECK ("question_generation_batches"."model_used" in ('gemini-4-hydrogen', 'gemini-3.8-flash', 'gemini-3.6-flash', 'gemini-3.5-flash', 'gemini-3.5-flash-lite', 'gemini-3.1-flash-lite'))`,
+    );
+    expect(
+      journal.entries.some(
+        (entry) => entry.tag === "0024_add-gemini-4-hydrogen",
+      ),
+    ).toBe(true);
+  });
 });
