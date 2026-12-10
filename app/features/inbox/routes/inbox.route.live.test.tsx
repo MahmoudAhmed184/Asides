@@ -73,6 +73,13 @@ describe("InboxRoute live realtime updates", () => {
       screen.queryByText("Live incoming question?"),
     ).not.toBeInTheDocument();
 
+    // Flush React passive useEffect hooks after RouterProvider commits before emitting signals.
+    await act(async () => {
+      await new Promise((resolve) => {
+        setTimeout(resolve, 0);
+      });
+    });
+
     act(() => {
       emitRealtimeNotificationSignal({
         kind: "created",
