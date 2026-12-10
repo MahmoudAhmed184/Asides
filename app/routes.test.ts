@@ -21,6 +21,7 @@ describe("route config", () => {
     expect(paths.indexOf("settings/profile")).toBeLessThan(usernameIndex);
     expect(paths.indexOf("settings/privacy")).toBeLessThan(usernameIndex);
     expect(paths.indexOf("settings/safety")).toBeLessThan(usernameIndex);
+    expect(paths.indexOf("settings/notifications")).toBeLessThan(usernameIndex);
     expect(paths.indexOf("settings/account")).toBeLessThan(usernameIndex);
   });
 
@@ -29,6 +30,9 @@ describe("route config", () => {
     const usernameIndex = paths.indexOf(":username");
 
     expect(paths.indexOf("api/avatar")).toBeLessThan(usernameIndex);
+    expect(paths.indexOf("api/notifications/push-subscription")).toBeLessThan(
+      usernameIndex,
+    );
     expect(paths.indexOf("api/og/profile/:username")).toBeLessThan(
       usernameIndex,
     );

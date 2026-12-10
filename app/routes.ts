@@ -33,6 +33,7 @@ export default [
       route("profile", "features/settings/routes/profile.route.tsx"),
       route("privacy", "features/settings/routes/privacy.route.tsx"),
       route("safety", "features/settings/routes/safety.route.tsx"),
+      route("notifications", "features/settings/routes/notifications.route.tsx"),
       route(
         "question-generation",
         "features/settings/routes/question-generation.route.tsx",
@@ -59,6 +60,18 @@ export default [
   route(
     "api/notifications/unread-count",
     "features/notifications/routes/unread-count.route.ts",
+  ),
+  route(
+    "api/notifications/realtime-token",
+    "features/notifications/routes/realtime-token.route.ts",
+  ),
+  route(
+    "api/notifications/dev-stream",
+    "features/notifications/routes/dev-stream.route.ts",
+  ),
+  route(
+    "api/notifications/push-subscription",
+    "features/notifications/routes/push-subscription.route.ts",
   ),
   route("api/auth/*", "features/auth/routes/auth.$.route.ts"),
   route(

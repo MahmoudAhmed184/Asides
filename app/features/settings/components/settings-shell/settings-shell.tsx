@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import {
+  Bell,
   LockKeyhole,
   MessageCircleQuestionMark,
   Settings2,
@@ -39,6 +40,13 @@ const settingsLinks = [
     icon: ShieldCheck,
     description:
       "Pause intake, filter phrases, and review sender blocks created from private-question moderation.",
+  },
+  {
+    to: "/settings/notifications",
+    label: "Notifications",
+    icon: Bell,
+    description:
+      "Choose which activity sends push notifications and manage connected devices.",
   },
   {
     to: "/settings/question-generation",
@@ -93,15 +101,15 @@ export function SettingsShell({ isSuspended, children }: SettingsShellProps) {
 }
 
 function SettingsNavigation() {
-  // Show all six tabs in a compact 3-column segmented grid on narrow viewports
-  // so labels never slice mid-word at a horizontal scroll edge, then stack as
-  // a sticky rail from md upward.
+  // Show settings tabs in a compact segmented grid on narrow viewports so
+  // labels never slice mid-word at a horizontal scroll edge, then stack as a
+  // sticky rail from md upward.
   return (
     <nav
       aria-label="Settings navigation"
       className="min-w-0 md:sticky md:top-6"
     >
-      <div className="grid grid-cols-3 gap-1 rounded-2xl border bg-card p-1.5 shadow-card md:flex md:flex-col md:gap-0.5 md:p-2">
+      <div className="grid grid-cols-2 gap-1 rounded-2xl border bg-card p-1.5 shadow-card sm:grid-cols-3 md:flex md:flex-col md:gap-0.5 md:p-2">
         {settingsLinks.map((link) => (
           <SettingsNavigationLink
             icon={link.icon}
