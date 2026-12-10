@@ -3,6 +3,7 @@ export * from "~/db/schema/auth";
 export * from "~/db/schema/events";
 export * from "~/db/schema/moderation";
 export * from "~/db/schema/profiles";
+export * from "~/db/schema/push-notifications";
 export * from "~/db/schema/question-generation";
 export * from "~/db/schema/questions";
 export * from "~/db/schema/social";

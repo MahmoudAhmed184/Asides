@@ -35,6 +35,7 @@ export const questionTextModeValues = [
 ] as const;
 
 export const notificationTypeValues = [
+  "question_received",
   "question_answered",
   "follow_up_asked",
   "follow_up_answered",

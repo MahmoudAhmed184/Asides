@@ -199,6 +199,8 @@ export function getBetaResetStatements() {
     "delete from likes where profile_id like 'beta_%' or thread_item_id like 'beta_%'",
     "delete from follows where follower_profile_id like 'beta_%' or followed_profile_id like 'beta_%'",
     "delete from blocks where id like 'beta_%' or owner_profile_id like 'beta_%' or owner_user_id like 'beta_%' or blocked_user_id like 'beta_%' or blocked_profile_id like 'beta_%' or source_question_id like 'beta_%'",
+    "delete from push_subscriptions where id like 'beta_%' or user_id like 'beta_%'",
+    "delete from notification_preferences where user_id like 'beta_%'",
     "delete from notifications where id like 'beta_%' or recipient_user_id like 'beta_%' or actor_user_id like 'beta_%' or thread_id like 'beta_%' or thread_item_id like 'beta_%' or question_id like 'beta_%'",
     "delete from pinned_answers where profile_id like 'beta_%' or thread_item_id like 'beta_%'",
     "delete from thread_items where id like 'beta_%' or public_id like 'beta_%' or thread_id like 'beta_%' or question_id like 'beta_%'",

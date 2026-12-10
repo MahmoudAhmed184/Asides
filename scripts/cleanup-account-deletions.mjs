@@ -279,6 +279,14 @@ async function executeCleanupStatements({ client, email, now, profileId, userId 
       values: [userId],
     },
     {
+      sql: "/* cleanup: delete_push_subscriptions */ delete from push_subscriptions where user_id = $1",
+      values: [userId],
+    },
+    {
+      sql: "/* cleanup: delete_notification_preferences */ delete from notification_preferences where user_id = $1",
+      values: [userId],
+    },
+    {
       sql: "/* cleanup: unlink_actor_notifications */ update notifications set actor_user_id = null where actor_user_id = $1",
       values: [userId],
     },

@@ -48,6 +48,8 @@ describe("cleanupExpiredAccountDeletions", () => {
     expect(state.answer_like_notifications).toEqual([]);
     expect(state.question_generation_settings).toEqual([]);
     expect(state.question_generation_batches).toEqual([]);
+    expect(state.push_subscriptions).toEqual([]);
+    expect(state.notification_preferences).toEqual([]);
     expect(state.questions.find((question) => question.id === "owner_answered"))
       .toMatchObject({ deleted_at: null });
     expect(state.questions.find((question) => question.id === "recipient_unanswered"))
@@ -198,6 +200,17 @@ function createState(overrides = {}) {
         id: "batch_1",
         owner_user_id: "user_1",
         profile_id: "profile_1",
+      },
+    ],
+    push_subscriptions: [
+      {
+        id: "push_1",
+        user_id: "user_1",
+      },
+    ],
+    notification_preferences: [
+      {
+        user_id: "user_1",
       },
     ],
     questions: [
@@ -454,6 +467,20 @@ function applyCleanupMutation(state, text, values) {
     "question_generation_batches",
     "cleanup: delete_question_generation_batches",
     (row) => row.owner_user_id === values[0],
+    text,
+  );
+  deleteMatching(
+    state,
+    "push_subscriptions",
+    "cleanup: delete_push_subscriptions",
+    (row) => row.user_id === values[0],
+    text,
+  );
+  deleteMatching(
+    state,
+    "notification_preferences",
+    "cleanup: delete_notification_preferences",
+    (row) => row.user_id === values[0],
     text,
   );
 
