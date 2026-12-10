@@ -1,9 +1,23 @@
 const proxiedAvatarHost = "lh3.googleusercontent.com";
+const googleAvatarSizeModifier = "=s192-c";
 
 export function getAvatarImageSource(avatarUrl: string) {
   return isAllowedProxiedAvatarUrl(avatarUrl)
     ? `/api/avatar?src=${encodeURIComponent(avatarUrl)}`
     : avatarUrl;
+}
+
+export function normalizeAvatarFetchUrl(source: string) {
+  const parsedUrl = new URL(source);
+
+  if (
+    parsedUrl.hostname.toLowerCase() === proxiedAvatarHost &&
+    !/=s\d+/.test(parsedUrl.pathname)
+  ) {
+    parsedUrl.pathname = `${parsedUrl.pathname}${googleAvatarSizeModifier}`;
+  }
+
+  return parsedUrl.toString();
 }
 
 export function isAllowedProxiedAvatarUrl(avatarUrl: string) {

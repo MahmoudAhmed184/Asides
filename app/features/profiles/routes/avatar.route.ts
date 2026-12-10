@@ -1,11 +1,13 @@
 import { createHash } from "node:crypto";
 
-import { isAllowedProxiedAvatarUrl } from "~/features/profiles/avatar-url";
+import {
+  isAllowedProxiedAvatarUrl,
+  normalizeAvatarFetchUrl,
+} from "~/features/profiles/avatar-url";
 
 const avatarFetchTimeoutMilliseconds = 5_000;
 const maxAvatarBytes = 512 * 1024;
 const defaultAvatarAcceptHeader = "image/avif,image/webp,image/*;q=0.8";
-const googleAvatarSizeModifier = "=s192-c";
 const proxiedAvatarCacheControl =
   "public, max-age=86400, stale-while-revalidate=604800";
 
@@ -104,19 +106,6 @@ async function fetchAvatar(source: string, request: Request) {
   } catch {
     return null;
   }
-}
-
-function normalizeAvatarFetchUrl(source: string) {
-  const parsedUrl = new URL(source);
-
-  if (
-    parsedUrl.hostname.toLowerCase() === "lh3.googleusercontent.com" &&
-    !/=s\d+/.test(parsedUrl.pathname)
-  ) {
-    parsedUrl.pathname = `${parsedUrl.pathname}${googleAvatarSizeModifier}`;
-  }
-
-  return parsedUrl.toString();
 }
 
 function createUpstreamAvatarHeaders(request: Request) {

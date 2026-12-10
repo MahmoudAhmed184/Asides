@@ -3,10 +3,13 @@ import { describe, expect, it } from "vitest";
 import {
   getAvatarImageSource,
   isAllowedProxiedAvatarUrl,
+  normalizeAvatarFetchUrl,
 } from "~/features/profiles/avatar-url";
 
 const googleAvatarUrl =
   "https://lh3.googleusercontent.com/a/ACg8ocIVrWHnyKsZGGZrxpIR8fiKduMaw3vKa-cNU7f6XOi4e1jFHcA=s96-c";
+const unsizedGoogleAvatarUrl =
+  "https://lh3.googleusercontent.com/a/ACg8ocIVrWHnyKsZGGZrxpIR8fiKduMaw3vKa-cNU7f6XOi4e1jFHcA";
 
 describe("avatar URL helpers", () => {
   it("rewrites Google account avatars to the same-origin proxy", () => {
@@ -36,5 +39,15 @@ describe("avatar URL helpers", () => {
       ),
     ).toBe(false);
     expect(isAllowedProxiedAvatarUrl("not a url")).toBe(false);
+  });
+
+  it("normalizes unsized Google avatar URLs to =s192-c while preserving sized and custom URLs", () => {
+    expect(normalizeAvatarFetchUrl(unsizedGoogleAvatarUrl)).toBe(
+      `${unsizedGoogleAvatarUrl}=s192-c`,
+    );
+    expect(normalizeAvatarFetchUrl(googleAvatarUrl)).toBe(googleAvatarUrl);
+    expect(normalizeAvatarFetchUrl("https://cdn.example.com/avatar.png")).toBe(
+      "https://cdn.example.com/avatar.png",
+    );
   });
 });
