@@ -25,6 +25,16 @@ Required runtime values on Vercel:
 - `QUESTION_GENERATION_ACTIVE_ENCRYPTION_KEY_VERSION`, a version present in
   that keyring
 
+Optional real-time and Web Push environment values on Vercel:
+
+- `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, plus either
+  `SUPABASE_JWT_SECRET` (HS256) or `SUPABASE_REALTIME_JWT_PRIVATE_KEY` +
+  `SUPABASE_REALTIME_JWT_KID` (ES256) for Supabase Realtime Private Broadcast
+  delivery (when unset, notifications fall back to conditional `ETag` polling).
+- `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, and `VAPID_SUBJECT` (`mailto:...` or
+  `https:...`, generated via `npx web-push generate-vapid-keys`) for opt-in Web
+  Push notifications (when unset, push registration and delivery stay disabled).
+
 `PUBLIC_BETA_NOINDEX=true` keeps beta pages out of search results through
 headers and meta tags. Do not add a sitemap route during beta.
 
@@ -69,6 +79,12 @@ question-generation defaults and fallback models to `gemini-3.8-flash` and
 selectable model list and batch check constraint. Apply migrations through
 `DIRECT_DATABASE_URL` before deploying application code that can generate
 questions.
+
+Migration 0025 adds `"question_received"` to `notification_type` and creates the
+guarded `asides_user_notifications_select` policy on `realtime.messages`.
+Migration 0026 adds `push_subscriptions` and `notification_preferences` with
+row-level security enabled and privileges revoked from `anon` and
+`authenticated`.
 
 For a production rollout:
 
