@@ -1,6 +1,13 @@
+import { generateKeyPairSync } from "node:crypto";
 import { describe, expect, it } from "vitest";
+import { generateVAPIDKeys } from "web-push";
 
-import { DEVELOPMENT_AUTH_SECRET, parseServerEnv } from "~/lib/env.server";
+import {
+  DEVELOPMENT_AUTH_SECRET,
+  isSupabaseRealtimeConfigured,
+  isWebPushConfigured,
+  parseServerEnv,
+} from "~/lib/env.server";
 
 describe("parseServerEnv", () => {
   it("provides local development defaults without secrets", () => {
@@ -153,5 +160,136 @@ describe("parseServerEnv", () => {
     });
 
     expect(environment.BETTER_AUTH_SECRET).toBe("x".repeat(32));
+  });
+
+  it("parses optional Supabase Realtime HS256 and ES256 configurations cleanly", () => {
+    const emptyEnvironment = parseServerEnv({});
+    expect(isSupabaseRealtimeConfigured(emptyEnvironment)).toBe(false);
+
+    const hsEnvironment = parseServerEnv({
+      SUPABASE_URL: "https://project.supabase.co",
+      SUPABASE_ANON_KEY: "anon_key",
+      SUPABASE_SERVICE_ROLE_KEY: "service_role_key",
+      SUPABASE_JWT_SECRET: "jwt_secret_value",
+    });
+    expect(isSupabaseRealtimeConfigured(hsEnvironment)).toBe(true);
+
+    const { privateKey } = generateKeyPairSync("ec", {
+      namedCurve: "prime256v1",
+    });
+    const pemWithEscapedNewlines = privateKey
+      .export({ type: "pkcs8", format: "pem" })
+      .replaceAll("\n", "\\n");
+    const esEnvironment = parseServerEnv({
+      SUPABASE_URL: "https://project.supabase.co",
+      SUPABASE_ANON_KEY: "anon_key",
+      SUPABASE_SERVICE_ROLE_KEY: "service_role_key",
+      SUPABASE_REALTIME_JWT_PRIVATE_KEY: pemWithEscapedNewlines,
+      SUPABASE_REALTIME_JWT_KID: "kid-1",
+    });
+    expect(isSupabaseRealtimeConfigured(esEnvironment)).toBe(true);
+    expect(esEnvironment.SUPABASE_REALTIME_JWT_PRIVATE_KEY?.asymmetricKeyType).toBe(
+      "ec",
+    );
+
+    const jwkEnvironment = parseServerEnv({
+      SUPABASE_URL: "https://project.supabase.co",
+      SUPABASE_ANON_KEY: "anon_key",
+      SUPABASE_SERVICE_ROLE_KEY: "service_role_key",
+      SUPABASE_REALTIME_JWT_PRIVATE_KEY: JSON.stringify(
+        privateKey.export({ format: "jwk" }),
+      ),
+      SUPABASE_REALTIME_JWT_KID: "kid-2",
+    });
+    expect(isSupabaseRealtimeConfigured(jwkEnvironment)).toBe(true);
+  });
+
+  it("rejects partial or invalid Supabase Realtime configuration", () => {
+    expect(() =>
+      parseServerEnv({
+        SUPABASE_URL: "https://project.supabase.co",
+      }),
+    ).toThrow(/SUPABASE_ANON_KEY/);
+
+    const { privateKey } = generateKeyPairSync("ec", {
+      namedCurve: "prime256v1",
+    });
+    expect(() =>
+      parseServerEnv({
+        SUPABASE_URL: "https://project.supabase.co",
+        SUPABASE_ANON_KEY: "anon_key",
+        SUPABASE_SERVICE_ROLE_KEY: "service_role_key",
+        SUPABASE_REALTIME_JWT_PRIVATE_KEY: privateKey.export({
+          type: "pkcs8",
+          format: "pem",
+        }),
+      }),
+    ).toThrow(/SUPABASE_REALTIME_JWT_KID/);
+
+    expect(() =>
+      parseServerEnv({
+        SUPABASE_URL: "https://project.supabase.co",
+        SUPABASE_ANON_KEY: "anon_key",
+        SUPABASE_SERVICE_ROLE_KEY: "service_role_key",
+        SUPABASE_REALTIME_JWT_PRIVATE_KEY: "not-a-valid-key",
+        SUPABASE_REALTIME_JWT_KID: "kid-1",
+      }),
+    ).toThrow(/SUPABASE_REALTIME_JWT_PRIVATE_KEY/);
+  });
+
+  it("parses optional VAPID Web Push configuration cleanly", () => {
+    const emptyEnvironment = parseServerEnv({});
+    expect(isWebPushConfigured(emptyEnvironment)).toBe(false);
+
+    const vapidKeys = generateVAPIDKeys();
+    const mailtoEnv = parseServerEnv({
+      VAPID_PUBLIC_KEY: vapidKeys.publicKey,
+      VAPID_PRIVATE_KEY: vapidKeys.privateKey,
+      VAPID_SUBJECT: "mailto:notifications@asides.example",
+    });
+    expect(isWebPushConfigured(mailtoEnv)).toBe(true);
+    expect(mailtoEnv.VAPID_PUBLIC_KEY).toBe(vapidKeys.publicKey);
+    expect(mailtoEnv.VAPID_PRIVATE_KEY).toBe(vapidKeys.privateKey);
+
+    const httpsEnv = parseServerEnv({
+      VAPID_PUBLIC_KEY: vapidKeys.publicKey,
+      VAPID_PRIVATE_KEY: vapidKeys.privateKey,
+      VAPID_SUBJECT: "https://asides.example",
+    });
+    expect(isWebPushConfigured(httpsEnv)).toBe(true);
+  });
+
+  it("rejects partial or invalid VAPID Web Push configuration", () => {
+    const vapidKeys = generateVAPIDKeys();
+
+    expect(() =>
+      parseServerEnv({
+        VAPID_PUBLIC_KEY: vapidKeys.publicKey,
+      }),
+    ).toThrow(/VAPID_PRIVATE_KEY/);
+
+    expect(() =>
+      parseServerEnv({
+        VAPID_PUBLIC_KEY: "not-a-vapid-key",
+        VAPID_PRIVATE_KEY: vapidKeys.privateKey,
+        VAPID_SUBJECT: "mailto:notifications@asides.example",
+      }),
+    ).toThrow(/VAPID_PUBLIC_KEY/);
+
+    expect(() =>
+      parseServerEnv({
+        VAPID_PUBLIC_KEY: vapidKeys.publicKey,
+        VAPID_PRIVATE_KEY: "short",
+        VAPID_SUBJECT: "mailto:notifications@asides.example",
+      }),
+    ).toThrow(/VAPID_PRIVATE_KEY/);
+
+    expect(() =>
+      parseServerEnv({
+        VAPID_PUBLIC_KEY: vapidKeys.publicKey,
+        VAPID_PRIVATE_KEY: vapidKeys.privateKey,
+        VAPID_SUBJECT: "http://asides.example",
+      }),
+    ).toThrow(/VAPID_SUBJECT/);
   });
 });

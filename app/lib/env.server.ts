@@ -1,3 +1,4 @@
+import { createPrivateKey, type KeyObject } from "node:crypto";
 import { z } from "zod";
 
 export const DEVELOPMENT_AUTH_SECRET =
@@ -33,6 +34,42 @@ const optionalQuestionGenerationEncryptionKeys = z.preprocess(
 const optionalQuestionGenerationEncryptionKeyVersion = z.preprocess(
   emptyStringToUndefined,
   z.coerce.number().int().positive().max(2_147_483_647).optional(),
+);
+
+const optionalRealtimePrivateKey = z.preprocess(
+  emptyStringToUndefined,
+  z
+    .string()
+    .min(1)
+    .transform((value, context) => parseRealtimePrivateKey(value, context))
+    .optional(),
+);
+
+const optionalVapidPublicKey = z.preprocess(
+  emptyStringToUndefined,
+  z
+    .string()
+    .min(1)
+    .transform((value, context) => parseVapidPublicKey(value, context))
+    .optional(),
+);
+
+const optionalVapidPrivateKey = z.preprocess(
+  emptyStringToUndefined,
+  z
+    .string()
+    .min(1)
+    .transform((value, context) => parseVapidPrivateKey(value, context))
+    .optional(),
+);
+
+const optionalVapidSubject = z.preprocess(
+  emptyStringToUndefined,
+  z
+    .string()
+    .min(1)
+    .transform((value, context) => parseVapidSubject(value, context))
+    .optional(),
 );
 
 const booleanFromEnvironment = z.preprocess((value) => {
@@ -112,11 +149,22 @@ const baseServerEnvSchema = z.object({
   QUESTION_GENERATION_ENCRYPTION_KEYS: optionalQuestionGenerationEncryptionKeys,
   QUESTION_GENERATION_ACTIVE_ENCRYPTION_KEY_VERSION:
     optionalQuestionGenerationEncryptionKeyVersion,
+  SUPABASE_URL: optionalUrl,
+  SUPABASE_ANON_KEY: optionalString,
+  SUPABASE_SERVICE_ROLE_KEY: optionalString,
+  SUPABASE_JWT_SECRET: optionalString,
+  SUPABASE_REALTIME_JWT_PRIVATE_KEY: optionalRealtimePrivateKey,
+  SUPABASE_REALTIME_JWT_KID: optionalString,
+  VAPID_PUBLIC_KEY: optionalVapidPublicKey,
+  VAPID_PRIVATE_KEY: optionalVapidPrivateKey,
+  VAPID_SUBJECT: optionalVapidSubject,
 });
 
 export const serverEnvSchema = baseServerEnvSchema
   .superRefine((environment, context) => {
     validateQuestionGenerationEncryptionConfiguration(environment, context);
+    validateRealtimeConfiguration(environment, context);
+    validateVapidConfiguration(environment, context);
 
     const isStrictProduction =
       environment.NODE_ENV === "production" &&
@@ -168,6 +216,40 @@ export function parseServerEnv(environment: NodeJS.ProcessEnv): ServerEnv {
 }
 
 export const serverEnv = parseServerEnv(process.env);
+
+export function isSupabaseRealtimeConfigured(
+  environment: Pick<
+    ServerEnv,
+    | "SUPABASE_URL"
+    | "SUPABASE_ANON_KEY"
+    | "SUPABASE_SERVICE_ROLE_KEY"
+    | "SUPABASE_JWT_SECRET"
+    | "SUPABASE_REALTIME_JWT_PRIVATE_KEY"
+    | "SUPABASE_REALTIME_JWT_KID"
+  > = serverEnv,
+) {
+  return (
+    environment.SUPABASE_URL !== undefined &&
+    environment.SUPABASE_ANON_KEY !== undefined &&
+    environment.SUPABASE_SERVICE_ROLE_KEY !== undefined &&
+    (environment.SUPABASE_JWT_SECRET !== undefined ||
+      (environment.SUPABASE_REALTIME_JWT_PRIVATE_KEY !== undefined &&
+        environment.SUPABASE_REALTIME_JWT_KID !== undefined))
+  );
+}
+
+export function isWebPushConfigured(
+  environment: Pick<
+    ServerEnv,
+    "VAPID_PUBLIC_KEY" | "VAPID_PRIVATE_KEY" | "VAPID_SUBJECT"
+  > = serverEnv,
+) {
+  return (
+    environment.VAPID_PUBLIC_KEY !== undefined &&
+    environment.VAPID_PRIVATE_KEY !== undefined &&
+    environment.VAPID_SUBJECT !== undefined
+  );
+}
 
 function requireNonDefaultAuthSecret(
   context: z.RefinementCtx,
@@ -356,6 +438,247 @@ function validateQuestionGenerationEncryptionConfiguration(
       message:
         "QUESTION_GENERATION_ACTIVE_ENCRYPTION_KEY_VERSION must exist in QUESTION_GENERATION_ENCRYPTION_KEYS",
       path: ["QUESTION_GENERATION_ACTIVE_ENCRYPTION_KEY_VERSION"],
+    });
+  }
+}
+
+function parseRealtimePrivateKey(
+  value: string,
+  context: z.RefinementCtx,
+): KeyObject {
+  const normalized = value.trim().replaceAll("\\n", "\n");
+
+  try {
+    const key = normalized.startsWith("{")
+      ? createPrivateKey({
+          key: JSON.parse(normalized) as JsonWebKey,
+          format: "jwk",
+        })
+      : createPrivateKey(normalized);
+
+    if (
+      key.asymmetricKeyType !== "ec" ||
+      key.asymmetricKeyDetails?.namedCurve !== "prime256v1"
+    ) {
+      context.addIssue({
+        code: "custom",
+        message:
+          "SUPABASE_REALTIME_JWT_PRIVATE_KEY must be an EC P-256 (ES256) private key",
+      });
+      return z.NEVER;
+    }
+
+    return key;
+  } catch {
+    context.addIssue({
+      code: "custom",
+      message:
+        "SUPABASE_REALTIME_JWT_PRIVATE_KEY must be a valid PEM or JWK EC P-256 private key",
+    });
+    return z.NEVER;
+  }
+}
+
+function validateRealtimeConfiguration(
+  environment: {
+    SUPABASE_URL?: string | undefined;
+    SUPABASE_ANON_KEY?: string | undefined;
+    SUPABASE_SERVICE_ROLE_KEY?: string | undefined;
+    SUPABASE_JWT_SECRET?: string | undefined;
+    SUPABASE_REALTIME_JWT_PRIVATE_KEY?: KeyObject | undefined;
+    SUPABASE_REALTIME_JWT_KID?: string | undefined;
+  },
+  context: z.RefinementCtx,
+) {
+  const hasAnyRealtimeVar =
+    environment.SUPABASE_URL !== undefined ||
+    environment.SUPABASE_ANON_KEY !== undefined ||
+    environment.SUPABASE_SERVICE_ROLE_KEY !== undefined ||
+    environment.SUPABASE_JWT_SECRET !== undefined ||
+    environment.SUPABASE_REALTIME_JWT_PRIVATE_KEY !== undefined ||
+    environment.SUPABASE_REALTIME_JWT_KID !== undefined;
+
+  if (!hasAnyRealtimeVar) {
+    return;
+  }
+
+  if (environment.SUPABASE_URL === undefined) {
+    context.addIssue({
+      code: "custom",
+      message:
+        "SUPABASE_URL is required when Supabase Realtime is configured",
+      path: ["SUPABASE_URL"],
+    });
+  }
+
+  if (environment.SUPABASE_ANON_KEY === undefined) {
+    context.addIssue({
+      code: "custom",
+      message:
+        "SUPABASE_ANON_KEY is required when Supabase Realtime is configured",
+      path: ["SUPABASE_ANON_KEY"],
+    });
+  }
+
+  if (environment.SUPABASE_SERVICE_ROLE_KEY === undefined) {
+    context.addIssue({
+      code: "custom",
+      message:
+        "SUPABASE_SERVICE_ROLE_KEY is required when Supabase Realtime is configured",
+      path: ["SUPABASE_SERVICE_ROLE_KEY"],
+    });
+  }
+
+  if (
+    environment.SUPABASE_REALTIME_JWT_PRIVATE_KEY !== undefined &&
+    environment.SUPABASE_REALTIME_JWT_KID === undefined
+  ) {
+    context.addIssue({
+      code: "custom",
+      message:
+        "SUPABASE_REALTIME_JWT_KID is required when SUPABASE_REALTIME_JWT_PRIVATE_KEY is configured",
+      path: ["SUPABASE_REALTIME_JWT_KID"],
+    });
+  }
+
+  if (
+    environment.SUPABASE_REALTIME_JWT_KID !== undefined &&
+    environment.SUPABASE_REALTIME_JWT_PRIVATE_KEY === undefined
+  ) {
+    context.addIssue({
+      code: "custom",
+      message:
+        "SUPABASE_REALTIME_JWT_PRIVATE_KEY is required when SUPABASE_REALTIME_JWT_KID is configured",
+      path: ["SUPABASE_REALTIME_JWT_PRIVATE_KEY"],
+    });
+  }
+
+  if (
+    environment.SUPABASE_JWT_SECRET === undefined &&
+    environment.SUPABASE_REALTIME_JWT_PRIVATE_KEY === undefined
+  ) {
+    context.addIssue({
+      code: "custom",
+      message:
+        "SUPABASE_JWT_SECRET or SUPABASE_REALTIME_JWT_PRIVATE_KEY + SUPABASE_REALTIME_JWT_KID is required when Supabase Realtime is configured",
+      path: ["SUPABASE_JWT_SECRET"],
+    });
+  }
+}
+
+function parseVapidPublicKey(value: string, context: z.RefinementCtx) {
+  const trimmed = value.trim();
+  const decoded = decodeBase64UrlWithoutPadding(trimmed);
+
+  if (decoded?.length !== 65 || decoded[0] !== 0x04) {
+    context.addIssue({
+      code: "custom",
+      message:
+        "VAPID_PUBLIC_KEY must be an unpadded base64url-encoded 65-byte P-256 public key",
+    });
+    return z.NEVER;
+  }
+
+  return trimmed;
+}
+
+function parseVapidPrivateKey(value: string, context: z.RefinementCtx) {
+  const trimmed = value.trim();
+  const decoded = decodeBase64UrlWithoutPadding(trimmed);
+
+  if (decoded?.length !== 32) {
+    context.addIssue({
+      code: "custom",
+      message:
+        "VAPID_PRIVATE_KEY must be an unpadded base64url-encoded 32-byte P-256 private key",
+    });
+    return z.NEVER;
+  }
+
+  return trimmed;
+}
+
+function parseVapidSubject(value: string, context: z.RefinementCtx) {
+  const trimmed = value.trim();
+
+  try {
+    const parsed = new URL(trimmed);
+
+    if (parsed.protocol === "https:") {
+      return trimmed;
+    }
+
+    if (parsed.protocol === "mailto:") {
+      const address = parsed.pathname.trim();
+      const [localPart, domainPart] = address.split("@");
+
+      if (
+        address.split("@").length === 2 &&
+        (localPart?.length ?? 0) > 0 &&
+        domainPart?.includes(".") === true
+      ) {
+        return trimmed;
+      }
+    }
+  } catch {
+    // Handled below with a custom validation issue.
+  }
+
+  context.addIssue({
+    code: "custom",
+    message:
+      "VAPID_SUBJECT must be a valid mailto: email URI or https: URL",
+  });
+  return z.NEVER;
+}
+
+function decodeBase64UrlWithoutPadding(value: string) {
+  if (!/^[A-Za-z0-9_-]+$/.test(value)) {
+    return undefined;
+  }
+
+  const decoded = Buffer.from(value, "base64url");
+  return decoded.toString("base64url") === value ? decoded : undefined;
+}
+
+function validateVapidConfiguration(
+  environment: {
+    VAPID_PUBLIC_KEY?: string | undefined;
+    VAPID_PRIVATE_KEY?: string | undefined;
+    VAPID_SUBJECT?: string | undefined;
+  },
+  context: z.RefinementCtx,
+) {
+  const hasAnyVapidVar =
+    environment.VAPID_PUBLIC_KEY !== undefined ||
+    environment.VAPID_PRIVATE_KEY !== undefined ||
+    environment.VAPID_SUBJECT !== undefined;
+
+  if (!hasAnyVapidVar) {
+    return;
+  }
+
+  if (environment.VAPID_PUBLIC_KEY === undefined) {
+    context.addIssue({
+      code: "custom",
+      message: "VAPID_PUBLIC_KEY is required when Web Push is configured",
+      path: ["VAPID_PUBLIC_KEY"],
+    });
+  }
+
+  if (environment.VAPID_PRIVATE_KEY === undefined) {
+    context.addIssue({
+      code: "custom",
+      message: "VAPID_PRIVATE_KEY is required when Web Push is configured",
+      path: ["VAPID_PRIVATE_KEY"],
+    });
+  }
+
+  if (environment.VAPID_SUBJECT === undefined) {
+    context.addIssue({
+      code: "custom",
+      message: "VAPID_SUBJECT is required when Web Push is configured",
+      path: ["VAPID_SUBJECT"],
     });
   }
 }

@@ -1,13 +1,24 @@
-import { serverEnv, type ServerEnv } from "~/lib/env.server";
+import {
+  isSupabaseRealtimeConfigured,
+  isWebPushConfigured,
+  serverEnv,
+  type ServerEnv,
+} from "~/lib/env.server";
 import type { AuthProviderStatus, PublicAppConfig } from "~/lib/config.types";
 
 export function getPublicAppConfig(
   environment: ServerEnv = serverEnv,
 ): PublicAppConfig {
+  const realtimeEnabled = isSupabaseRealtimeConfigured(environment);
+
   return {
     appName: environment.APP_NAME,
     appUrl: environment.APP_URL,
     betaNoindex: environment.PUBLIC_BETA_NOINDEX,
+    realtimeEnabled,
+    realtimeDevStreamEnabled:
+      !realtimeEnabled && environment.NODE_ENV !== "production",
+    webPushEnabled: isWebPushConfigured(environment),
   };
 }
 
