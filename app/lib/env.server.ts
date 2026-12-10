@@ -109,8 +109,6 @@ const baseServerEnvSchema = z.object({
   TRUSTED_ORIGINS: trustedOriginsFromEnvironment,
   GOOGLE_CLIENT_ID: optionalString,
   GOOGLE_CLIENT_SECRET: optionalString,
-  RESEND_API_KEY: optionalString,
-  AUTH_EMAIL_FROM: optionalString,
   QUESTION_GENERATION_ENCRYPTION_KEYS: optionalQuestionGenerationEncryptionKeys,
   QUESTION_GENERATION_ACTIVE_ENCRYPTION_KEY_VERSION:
     optionalQuestionGenerationEncryptionKeyVersion,
@@ -146,8 +144,6 @@ export const serverEnvSchema = baseServerEnvSchema
       environment.GOOGLE_CLIENT_SECRET,
       "GOOGLE_CLIENT_SECRET",
     );
-    requireProductionValue(context, environment.RESEND_API_KEY, "RESEND_API_KEY");
-    requireProductionValue(context, environment.AUTH_EMAIL_FROM, "AUTH_EMAIL_FROM");
     requireProductionValue(context, environment.CRON_SECRET, "CRON_SECRET");
   })
   .transform((environment) => {

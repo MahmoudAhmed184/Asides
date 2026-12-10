@@ -1,4 +1,3 @@
-export * from "~/db/schema/access";
 export * from "~/db/schema/answers";
 export * from "~/db/schema/auth";
 export * from "~/db/schema/events";

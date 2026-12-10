@@ -20,8 +20,6 @@ Required runtime values on Vercel:
 - `TRUSTED_PROXY_HOPS=1` (fallback X-Forwarded-For proxy depth)
 - `GOOGLE_CLIENT_ID`
 - `GOOGLE_CLIENT_SECRET`
-- `RESEND_API_KEY`
-- `AUTH_EMAIL_FROM`
 - `QUESTION_GENERATION_ENCRYPTION_KEYS`, a JSON object that maps positive
   numeric versions to base64-encoded 32-byte keys
 - `QUESTION_GENERATION_ACTIVE_ENCRYPTION_KEY_VERSION`, a version present in
@@ -67,7 +65,7 @@ Migration 0018 adds owner question-generation settings and batch tables.
 Migration 0021 removes question-level generation provenance so generated items
 use the ordinary anonymous-question schema, migration 0022 upgrades the
 question-generation defaults and fallback models to `gemini-3.8-flash` and
-`gemini-3.6-flash`, and migration 0023 adds `gemini-4-hydrogen` to the
+`gemini-3.6-flash`, and migration 0024 adds `gemini-4-hydrogen` to the
 selectable model list and batch check constraint. Apply migrations through
 `DIRECT_DATABASE_URL` before deploying application code that can generate
 questions.
@@ -167,7 +165,6 @@ mobile profile and inbox checks.
 External smoke still needs real service credentials:
 
 - Google OAuth sign-in
-- Resend magic-link delivery
 - Vercel preview and production routing
 - Supabase branch migration on the target deployment
 - A dedicated non-production Gemini project and API key
@@ -225,9 +222,8 @@ must report zero horizontal overflow and no console, page, or server errors.
 Vercel runs `/api/cron/cleanup` daily at 03:00 UTC. The route requires the
 `Authorization: Bearer $CRON_SECRET` header and uses `DIRECT_DATABASE_URL` (or
 the runtime database URL as a fallback). It anonymizes expired deletion
-requests, deletes expired notifications and stale rate-limit counters, releases
-failed-signup invite claims after 30 minutes, and scrubs expired question safety
-metadata. Configure the same `CRON_SECRET` in
+requests, deletes expired notifications and stale rate-limit counters, and
+scrubs expired question safety metadata. Configure the same `CRON_SECRET` in
 the Vercel project before enabling the beta; a missing secret causes production
 startup validation to fail.
 

@@ -29,9 +29,8 @@ export default function TermsRoute() {
         <aside className="flex h-fit flex-col gap-3 rounded-2xl border bg-card p-4 text-sm leading-6 text-muted-foreground shadow-card sm:p-6">
           <p className="font-semibold text-foreground">Beta policy</p>
           <p>
-            A practical placeholder for invite-controlled beta use. Final
-            counsel-approved legal copy is still required and is not provided by
-            the app.
+            A practical placeholder for beta use. Final counsel-approved legal
+            copy is still required and is not provided by the app.
           </p>
           <p className="border-t pt-3 font-mono text-xs text-muted-foreground">
             Service rules · Noindex beta
@@ -51,9 +50,8 @@ export default function TermsRoute() {
               <p className="text-muted-foreground">
                 The final Terms of Service must be completed before any
                 external beta. This placeholder captures the product
-                requirements that accounts are invite-controlled, users must be
-                at least 16 unless a stricter local requirement applies, and
-                users under 13 are prohibited.
+                requirements that users must be at least 16 unless a stricter
+                local requirement applies, and users under 13 are prohibited.
               </p>
             </section>
             <section className="flex flex-col gap-3 p-4 sm:p-7">

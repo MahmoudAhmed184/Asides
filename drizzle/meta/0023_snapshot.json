@@ -1,175 +1,9 @@
 {
-  "id": "e700132b-14ba-4bc9-9fbd-cec7de6e6a27",
+  "id": "3c93c613-442d-4cca-8560-fc0d65c90337",
   "prevId": "bf2e7c57-17db-4d72-a611-339fe6d38759",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
-    "public.invite_codes": {
-      "name": "invite_codes",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "text",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "code_hash": {
-          "name": "code_hash",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "used_by_user_id": {
-          "name": "used_by_user_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "used_at": {
-          "name": "used_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "expires_at": {
-          "name": "expires_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {
-        "invite_codes_code_hash_unique": {
-          "name": "invite_codes_code_hash_unique",
-          "columns": [
-            {
-              "expression": "code_hash",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "invite_codes_used_by_user_id_idx": {
-          "name": "invite_codes_used_by_user_id_idx",
-          "columns": [
-            {
-              "expression": "used_by_user_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "invite_codes_used_by_user_id_users_id_fk": {
-          "name": "invite_codes_used_by_user_id_users_id_fk",
-          "tableFrom": "invite_codes",
-          "tableTo": "users",
-          "columnsFrom": [
-            "used_by_user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.waitlist_entries": {
-      "name": "waitlist_entries",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "text",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "email": {
-          "name": "email",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "status": {
-          "name": "status",
-          "type": "waitlist_status",
-          "typeSchema": "public",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'pending'"
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {
-        "waitlist_entries_email_unique": {
-          "name": "waitlist_entries_email_unique",
-          "columns": [
-            {
-              "expression": "email",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "waitlist_entries_status_idx": {
-          "name": "waitlist_entries_status_idx",
-          "columns": [
-            {
-              "expression": "status",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {},
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
     "public.notifications": {
       "name": "notifications",
       "schema": "",
@@ -3094,7 +2928,7 @@
         },
         "question_generation_batches_model_used_check": {
           "name": "question_generation_batches_model_used_check",
-          "value": "\"question_generation_batches\".\"model_used\" in ('gemini-4-hydrogen', 'gemini-3.8-flash', 'gemini-3.6-flash', 'gemini-3.5-flash', 'gemini-3.5-flash-lite', 'gemini-3.1-flash-lite')"
+          "value": "\"question_generation_batches\".\"model_used\" in ('gemini-3.8-flash', 'gemini-3.6-flash', 'gemini-3.5-flash', 'gemini-3.5-flash-lite', 'gemini-3.1-flash-lite')"
         },
         "question_generation_batches_token_counts_check": {
           "name": "question_generation_batches_token_counts_check",
@@ -3964,15 +3798,6 @@
     }
   },
   "enums": {
-    "public.waitlist_status": {
-      "name": "waitlist_status",
-      "schema": "public",
-      "values": [
-        "pending",
-        "invited",
-        "dismissed"
-      ]
-    },
     "public.notification_type": {
       "name": "notification_type",
       "schema": "public",
@@ -4111,7 +3936,6 @@
       "schema": "public",
       "values": [
         "auto",
-        "gemini-4-hydrogen",
         "gemini-3.8-flash",
         "gemini-3.5-flash-lite"
       ]

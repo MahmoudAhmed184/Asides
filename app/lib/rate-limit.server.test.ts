@@ -10,7 +10,7 @@ describe("checkRateLimit", () => {
 
   it("blocks after the configured threshold", async () => {
     const options = {
-      key: "test:magic-link:email",
+      key: "test:rate-limit:email",
       max: 2,
       storage: "memory" as const,
       windowSeconds: 60,

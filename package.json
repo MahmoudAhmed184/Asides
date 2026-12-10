@@ -25,7 +25,6 @@
     "db:seed:demo": "DEMO_SEED_CONFIRM=seed-demo-account DEMO_SEED_SCOPE=local node scripts/seed-demo-account.mjs",
     "admin:promote": "node scripts/promote-admin.mjs promote",
     "admin:demote": "node scripts/promote-admin.mjs demote",
-    "auth:invite": "node scripts/create-invite-code.mjs",
     "account:cleanup-deletions": "node scripts/cleanup-account-deletions.mjs",
     "prototype:dev": "vite --config design/prototype/vite.config.ts",
     "prototype:build": "vite build --config design/prototype/vite.config.ts"

@@ -10,5 +10,4 @@ export interface PublicAppConfig {
 export interface AuthProviderStatus {
   databaseConfigured: boolean;
   googleConfigured: boolean;
-  emailMagicLinkConfigured: boolean;
 }

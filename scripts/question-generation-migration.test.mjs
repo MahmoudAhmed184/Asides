@@ -65,7 +65,7 @@ describe("question-generation migration", () => {
 
   it("adds gemini-4-hydrogen to model preference enum and batch model_used check", async () => {
     const addHydrogenMigration = await readFile(
-      resolve("drizzle/0023_add-gemini-4-hydrogen.sql"),
+      resolve("drizzle/0024_add-gemini-4-hydrogen.sql"),
       "utf8",
     );
     const journal = JSON.parse(
@@ -80,7 +80,7 @@ describe("question-generation migration", () => {
     );
     expect(
       journal.entries.some(
-        (entry) => entry.tag === "0023_add-gemini-4-hydrogen",
+        (entry) => entry.tag === "0024_add-gemini-4-hydrogen",
       ),
     ).toBe(true);
   });

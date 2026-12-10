@@ -49,7 +49,7 @@ export function PublicShell({
                 <PublicSessionEntry session={session} />
               ) : (
                 <span className="font-mono text-xs text-muted-foreground">
-                  Invite-only beta
+                  Public beta
                 </span>
               )}
             </nav>
@@ -61,7 +61,7 @@ export function PublicShell({
       </main>
       <footer className="border-t bg-surface/60">
         <div className="mx-auto flex w-full max-w-6xl flex-col gap-2.5 px-4 py-5 text-sm text-muted-foreground sm:flex-row sm:items-center sm:justify-between sm:px-6 sm:py-6 lg:px-8">
-          <p>Invite-only beta</p>
+          <p>Public beta</p>
           <div className="flex items-center gap-5 sm:hidden">
             <Link
               className="inline-flex min-h-10 items-center py-2 hover:text-foreground"

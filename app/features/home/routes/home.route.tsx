@@ -1,45 +1,15 @@
 import type { ComponentProps, ReactNode } from "react";
-import type { ShouldRevalidateFunctionArgs } from "react-router";
-import { data, Form, Link, redirect, useActionData } from "react-router";
+import { Link, redirect } from "react-router";
 
 import { PublicShell } from "~/components/layout/public-shell/public-shell";
-import { PendingButton } from "~/components/shared/pending-button/pending-button";
-import {
-  Alert,
-  AlertDescription,
-  AlertTitle,
-} from "~/components/ui/alert/alert";
 import {
   Avatar,
   AvatarFallback,
 } from "~/components/ui/avatar/avatar";
 import { Button } from "~/components/ui/button/button";
-import { Field, FieldError, FieldLabel } from "~/components/ui/field/field";
-import { Input } from "~/components/ui/input/input";
 import { Separator } from "~/components/ui/separator/separator";
-import { getAuthProviderStatus } from "~/lib/config.server";
 import { getCurrentSessionSummaryFromContext } from "~/features/auth/services/auth.service.server";
-import { parseFormData } from "~/lib/zod-form";
-import { submitWaitlistEntry } from "~/features/home/services/waitlist.service.server";
-import { waitlistSubmissionSchema } from "~/features/home/validations/waitlist.validations";
 import type { Route } from "./+types/home.route";
-
-interface WaitlistActionData {
-  waitlist:
-    | {
-        status: "submitted";
-        message: string;
-      }
-    | {
-        status: "rate_limited";
-        message: string;
-        retryAfterSeconds: number;
-      }
-    | {
-        status: "invalid" | "disabled";
-        message: string;
-      };
-}
 
 export function loader({ context }: Route.LoaderArgs) {
   const session = getCurrentSessionSummaryFromContext(context);
@@ -50,75 +20,14 @@ export function loader({ context }: Route.LoaderArgs) {
     );
   }
 
-  return {
-    databaseConfigured: getAuthProviderStatus().databaseConfigured,
-  };
-}
-
-export function shouldRevalidate({
-  actionStatus,
-  defaultShouldRevalidate,
-  formMethod,
-}: ShouldRevalidateFunctionArgs) {
-  if (
-    formMethod === undefined ||
-    (actionStatus !== undefined && actionStatus >= 400)
-  ) {
-    return false;
-  }
-
-  return defaultShouldRevalidate;
-}
-
-export async function action({ request }: Route.ActionArgs) {
-  const auth = getAuthProviderStatus();
-
-  if (!auth.databaseConfigured) {
-    return data<WaitlistActionData>(
-      {
-        waitlist: {
-          status: "disabled",
-          message:
-            "Request access is unavailable until the database is configured.",
-        },
-      },
-      { status: 503 },
-    );
-  }
-
-  const formData = await request.formData();
-  const parsed = parseFormData(waitlistSubmissionSchema, formData);
-
-  if (!parsed.ok) {
-    return data<WaitlistActionData>(
-      {
-        waitlist: {
-          status: "invalid",
-          message: "Enter a valid email address.",
-        },
-      },
-      { status: 400 },
-    );
-  }
-
-  const waitlist = await submitWaitlistEntry({
-    email: parsed.value.email,
-    request,
-  });
-
-  return data<WaitlistActionData>(
-    { waitlist },
-    { status: waitlist.status === "rate_limited" ? 429 : 200 },
-  );
+  return null;
 }
 
 export function meta() {
   return [{ title: "Asides" }];
 }
 
-export default function HomeRoute({ loaderData }: Route.ComponentProps) {
-  const actionData = useActionData<typeof action>();
-
+export default function HomeRoute() {
   return (
     <PublicShell>
       <div className="mx-auto flex w-full max-w-6xl flex-col gap-8 pb-0 sm:gap-10 sm:pb-2">
@@ -133,10 +42,7 @@ export default function HomeRoute({ loaderData }: Route.ComponentProps) {
                 inbox, and only the answers you publish become public threads.
               </p>
             </div>
-            <WaitlistForm
-              disabled={!loaderData.databaseConfigured}
-              result={actionData?.waitlist}
-            />
+            <HeroSignInCallToAction />
           </div>
 
           <HeroDemo />
@@ -152,87 +58,22 @@ export default function HomeRoute({ loaderData }: Route.ComponentProps) {
   );
 }
 
-function WaitlistForm({
-  disabled,
-  result,
-}: {
-  disabled: boolean;
-  result: WaitlistActionData["waitlist"] | undefined;
-}) {
-  const submitted = result?.status === "submitted";
-  const errorMessage =
-    result !== undefined && result.status !== "submitted"
-      ? result.message
-      : undefined;
-
+function HeroSignInCallToAction() {
   return (
-    <Form
-      aria-label="Request beta access"
-      className="flex max-w-lg flex-col gap-3"
-      id="request-access"
-      method="post"
-    >
-      {submitted ? (
-        <Alert variant="success">
-          <CircleCheck aria-hidden="true" />
-          <AlertTitle>You&apos;re on the list</AlertTitle>
-          <AlertDescription>
-            Invites go out in batches — we&apos;ll email you when yours is
-            ready.
-          </AlertDescription>
-        </Alert>
-      ) : (
-        <>
-          <Field data-disabled={disabled ? true : undefined}>
-            <FieldLabel className="sr-only" htmlFor="waitlist-email">
-              Email
-            </FieldLabel>
-            <div className="flex flex-col gap-2 sm:flex-row">
-              <Input
-                aria-describedby="waitlist-note waitlist-error"
-                aria-invalid={errorMessage !== undefined || undefined}
-                autoComplete="email"
-                className="h-11 sm:flex-1"
-                disabled={disabled}
-                id="waitlist-email"
-                inputMode="email"
-                name="email"
-                placeholder="you@example.com"
-                required
-                type="email"
-              />
-              <PendingButton
-                className="h-11 px-6"
-                disabled={disabled}
-                pendingText="Requesting…"
-                type="submit"
-              >
-                Request an invite
-                <ArrowRight data-icon="inline-end" />
-              </PendingButton>
-            </div>
-            <FieldError id="waitlist-error" message={errorMessage} />
-          </Field>
-          {disabled ? (
-            <Alert variant="warning">
-              <AlertDescription>
-                Access requests are temporarily unavailable.
-              </AlertDescription>
-            </Alert>
-          ) : null}
-        </>
-      )}
-      <p className="text-sm leading-6 text-muted-foreground" id="waitlist-note">
-        Invites are reviewed in batches — joining the waitlist doesn&apos;t
-        create an account.{" "}
-        <Link
-          className="font-semibold text-primary underline-offset-4 hover:underline"
-          to="/login"
-        >
-          Have an invite? Sign in
-        </Link>
+    <div className="flex max-w-lg flex-col gap-3">
+      <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center">
+        <Button asChild className="h-11 px-6" size="lg">
+          <Link to="/login">
+            Get started
+            <ArrowRight data-icon="inline-end" />
+          </Link>
+        </Button>
+      </div>
+      <p className="text-sm leading-6 text-muted-foreground">
+        Sign in with Google to claim your username. Anyone can ask you
+        questions without creating an account.
       </p>
-    </Form>
+    </div>
   );
 }
 
@@ -456,17 +297,14 @@ function ClosingCallToAction() {
         Open your own question inbox
       </h2>
       <p className="max-w-md text-base leading-7 text-muted-foreground">
-        Request an invite, claim your username, and share one link.
+        Sign in with Google, claim your username, and share one link.
       </p>
       <div className="mt-1 flex w-full max-w-xs flex-col gap-2.5 sm:w-auto sm:max-w-none sm:flex-row sm:gap-3">
         <Button asChild className="px-6" size="lg">
-          <a href="#request-access">
-            Request an invite
+          <Link to="/login">
+            Sign in with Google
             <ArrowRight data-icon="inline-end" />
-          </a>
-        </Button>
-        <Button asChild className="px-6" size="lg" variant="outline">
-          <Link to="/login">Sign in</Link>
+          </Link>
         </Button>
       </div>
     </section>
