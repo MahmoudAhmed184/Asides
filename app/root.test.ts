@@ -184,6 +184,7 @@ describe("root revalidation", () => {
     "/likes",
     "/follows",
     "/reports",
+    "/settings/notifications",
     "/settings/privacy",
     "/settings/safety",
     "/settings/question-generation",
