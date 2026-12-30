@@ -119,15 +119,15 @@ function HeroDemo() {
             <div className="flex min-w-0 items-center gap-2.5">
               <Avatar className="size-8 border bg-secondary">
                 <AvatarFallback className="text-xs font-semibold text-primary">
-                  M
+                  H
                 </AvatarFallback>
               </Avatar>
               <div className="min-w-0 leading-tight">
                 <p className="text-sm font-semibold text-foreground">
-                  Maya Chen
+                  Hana Mansour
                 </p>
                 <p className="font-mono text-xs text-muted-foreground">
-                  @mayachen
+                  @hanamansour
                 </p>
               </div>
             </div>
@@ -161,7 +161,7 @@ const howItWorksSteps = [
     number: "01",
     title: "Share your link",
     description:
-      "Put your profile link wherever people already follow you. Anyone can ask — no account needed.",
+      "Put your profile link wherever people already follow you. Anyone can ask without creating an account.",
   },
   {
     number: "02",
@@ -224,7 +224,7 @@ const trustPoints = [
   {
     title: "Anonymous, with accountability",
     description:
-      "Askers are anonymous to you and to readers — never to the platform. Abuse is traceable and actionable.",
+      "Askers stay anonymous to you and to readers, never to the platform. Abuse remains traceable and actionable.",
     icon: <EyeOff aria-hidden="true" />,
   },
   {
